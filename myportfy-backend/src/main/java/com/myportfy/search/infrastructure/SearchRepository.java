@@ -21,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Consultas da busca global. Ranking simples e previsível:
  * correspondência exata, depois prefixo, depois parcial;
  * postagens desempatam por recência. Somente colunas públicas
- * são projetadas (nunca e-mail/senha). LIKE escapado.
+ * são projetadas (nunca e-mail/senha). LIKE escapado. O
+ * casamento é sem acento nos dois sentidos ({@link AccentFold}):
+ * termo e coluna passam pela mesma dobra de caracteres.
  *
  * <p>Transação readOnly por método (#1002): a conexão do pool só
  * fica presa durante as consultas da própria seção, nunca durante
@@ -80,11 +82,11 @@ public class SearchRepository {
     }
 
     private Map<String, Object> params(String query) {
-        String lower = query.toLowerCase();
+        String folded = AccentFold.foldTerm(query);
         Map<String, Object> p = new HashMap<>();
-        p.put("exact", lower);
-        p.put("prefix", escapeLike(lower) + "%");
-        p.put("contains", "%" + escapeLike(lower) + "%");
+        p.put("exact", folded);
+        p.put("prefix", escapeLike(folded) + "%");
+        p.put("contains", "%" + escapeLike(folded) + "%");
         return p;
     }
 
@@ -138,9 +140,9 @@ public class SearchRepository {
                 switch (filters.sort()) {
                     case NEWEST -> " order by u.created_at desc, u.username";
                     case OLDEST -> " order by u.created_at asc, u.username";
-                    case RELEVANCE -> " order by case when lower(u.username) = :exact then 0"
-                            + " when lower(u.username) like :prefix escape '\\' then 1"
-                            + " when lower(u.full_name) like :prefix escape '\\' then 2"
+                    case RELEVANCE -> " order by case when " + AccentFold.sql("u.username") + " = :exact then 0"
+                            + " when " + AccentFold.sql("u.username") + " like :prefix escape '\\' then 1"
+                            + " when " + AccentFold.sql("u.full_name") + " like :prefix escape '\\' then 2"
                             + " else 3 end, u.username";
                 };
         @SuppressWarnings("unchecked")
@@ -163,8 +165,8 @@ public class SearchRepository {
                                         + " where u.disabled_at is null"
                                         // Silenciado/bloqueado some da busca de quem olha.
                                         + " and " + BlockMuteSql.authorVisible("u.id", ":viewer")
-                                        + " and (lower(u.username) like :contains escape '\\'"
-                                        + " or lower(u.full_name) like :contains escape '\\')"
+                                        + " and (" + AccentFold.sql("u.username") + " like :contains escape '\\'"
+                                        + " or " + AccentFold.sql("u.full_name") + " like :contains escape '\\')"
                                         + filterSql
                                         + orderSql,
                                 Tuple.class),
@@ -216,9 +218,10 @@ public class SearchRepository {
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());
         String where = " from _post post join post.author author"
-                + " where (lower(post.title) like :contains escape '\\'"
-                + " or lower(post.content) like :contains escape '\\'"
-                + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\'))"
+                + " where (" + AccentFold.jpql("post.title") + " like :contains escape '\\'"
+                + " or " + AccentFold.jpql("post.content") + " like :contains escape '\\'"
+                + " or exists (select c from post.categories c where "
+                + AccentFold.jpql("c.name") + " like :contains escape '\\'))"
                 + " and post.hiddenAt is null"
                 + visibleJpql("author.id");
         // Filtros da #1144 dentro da JPQL dos ids: valem para o
@@ -238,8 +241,8 @@ public class SearchRepository {
                 switch (filters.sort()) {
                     case NEWEST -> " order by post.createdAt desc, post.id desc";
                     case OLDEST -> " order by post.createdAt asc, post.id asc";
-                    case RELEVANCE -> " order by case when lower(post.title) = :exact then 0"
-                            + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
+                    case RELEVANCE -> " order by case when " + AccentFold.jpql("post.title") + " = :exact then 0"
+                            + " when " + AccentFold.jpql("post.title") + " like :prefix escape '\\' then 1 else 2 end,"
                             + " post.createdAt desc";
                 };
         @SuppressWarnings("unchecked")
@@ -266,24 +269,25 @@ public class SearchRepository {
                 switch (filters.sort()) {
                     case NEWEST -> " order by t.createdAt desc, owner.username";
                     case OLDEST -> " order by t.createdAt asc, owner.username";
-                    case RELEVANCE -> " order by case when lower(owner.username) = :exact then 0"
-                            + " when lower(owner.username) like :prefix escape '\\' then 1"
-                            + " when lower(t.displayName) like :prefix escape '\\' then 2 else 3 end,"
+                    case RELEVANCE -> " order by case when " + AccentFold.jpql("owner.username") + " = :exact then 0"
+                            + " when " + AccentFold.jpql("owner.username") + " like :prefix escape '\\' then 1"
+                            + " when " + AccentFold.jpql("t.displayName")
+                            + " like :prefix escape '\\' then 2 else 3 end,"
                             + " owner.username";
                 };
         String where = " from _template t join t.owner owner"
-                + " where (lower(owner.username) like :contains escape '\\'"
-                + " or lower(t.displayName) like :contains escape '\\'"
-                + " or lower(t.headline) like :contains escape '\\'"
-                + " or lower(t.bio) like :contains escape '\\'"
+                + " where (" + AccentFold.jpql("owner.username") + " like :contains escape '\\'"
+                + " or " + AccentFold.jpql("t.displayName") + " like :contains escape '\\'"
+                + " or " + AccentFold.jpql("t.headline") + " like :contains escape '\\'"
+                + " or " + AccentFold.jpql("t.bio") + " like :contains escape '\\'"
                 + " or exists (select s from _portfolio_section s where s.template = t"
                 + "   and (s.visible is null or s.visible = true)"
-                + "   and (lower(s.title) like :contains escape '\\'"
-                + "        or lower(s.text) like :contains escape '\\'"
+                + "   and (" + AccentFold.jpql("s.title") + " like :contains escape '\\'"
+                + "        or " + AccentFold.jpql("s.text") + " like :contains escape '\\'"
                 + "        or exists (select i from s.items i"
-                + "                   where lower(i.title) like :contains escape '\\'"
-                + "                      or lower(i.subtitle) like :contains escape '\\'"
-                + "                      or lower(i.description) like :contains escape '\\'))))"
+                + "                   where " + AccentFold.jpql("i.title") + " like :contains escape '\\'"
+                + "                      or " + AccentFold.jpql("i.subtitle") + " like :contains escape '\\'"
+                + "                      or " + AccentFold.jpql("i.description") + " like :contains escape '\\'))))"
                 + visibleJpql("owner.id");
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(

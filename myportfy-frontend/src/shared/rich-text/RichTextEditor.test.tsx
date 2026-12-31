@@ -57,7 +57,7 @@ describe('RichTextEditor autocomplete', () => {
         }}
       />,
     );
-    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const editor = screen.getByRole('combobox', { name: 'Conteúdo' });
     typeInEditor(editor, 'ola #Tec');
 
     const option = screen.getByRole('option', { name: /#Tecnologia/ });
@@ -91,7 +91,7 @@ describe('RichTextEditor autocomplete', () => {
         }}
       />,
     );
-    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const editor = screen.getByRole('combobox', { name: 'Conteúdo' });
     typeInEditor(editor, 'oi @dev');
 
     const option = await screen.findByRole('option', {
@@ -122,7 +122,7 @@ describe('RichTextEditor autocomplete', () => {
           tags={{ categories: [], fetchUsers }}
         />,
       );
-      const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+      const editor = screen.getByRole('combobox', { name: 'Conteúdo' });
       typeInEditor(editor, 'oi @C');
       typeInEditor(editor, 'oi @Ce');
       typeInEditor(editor, 'oi @Cec');
@@ -153,7 +153,7 @@ describe('RichTextEditor autocomplete', () => {
         tags={{ categories: [{ id: 1, name: 'Geral' }] }}
       />,
     );
-    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const editor = screen.getByRole('combobox', { name: 'Conteúdo' });
     typeInEditor(editor, 'Carro #Geral ');
     expect(editor.querySelector('.tag-chip')?.textContent).toBe('#Geral');
     typeInEditor(editor, 'Carro #Geral @cecilia ');
@@ -173,7 +173,7 @@ describe('RichTextEditor autocomplete', () => {
         tags={{ categories: [{ id: 2, name: 'Tecnologia' }] }}
       />,
     );
-    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const editor = screen.getByRole('combobox', { name: 'Conteúdo' });
     const chips = [...editor.querySelectorAll('.tag-chip')].map(
       (chip) => chip.textContent,
     );

@@ -78,11 +78,17 @@ test.describe('feed e publicações', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Conteúdo da jornada E2E #Tecnologia');
-    // O autocomplete da hashtag abre sobre o rodapé do diálogo:
-    // escolher a categoria fecha a lista e vincula o chip.
-    await dialog.getByRole('option', { name: /tecnologia/i }).click();
+    // O autocomplete da hashtag abre em portal fora do diálogo (#1179):
+    // a lista é a listbox que o campo aponta em aria-controls.
+    // Escolher a categoria fecha a lista e vincula o chip.
+    const content = dialog.getByLabel(/conteúdo da publicação/i);
+    await expect(content).toHaveAttribute('aria-controls', /.+/);
+    const listId = await content.getAttribute('aria-controls');
+    const suggestions = page.locator(`[id="${listId}"]`);
+    await expect(suggestions).toHaveAttribute('role', 'listbox');
+    await suggestions.getByRole('option', { name: /tecnologia/i }).click();
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
 
     await expect(page.getByText(title)).toBeVisible();
@@ -106,7 +112,7 @@ test.describe('feed e publicações', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação com foto de celular em resolução real.');
     await dialog.getByLabel(/adicionar imagem/i).setInputFiles({
       name: 'celular.png',
@@ -160,7 +166,7 @@ test.describe('feed e publicações', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação com foto quadrada no feed, sem etapa de recorte.');
     await dialog.getByLabel(/adicionar imagem/i).setInputFiles({
       name: 'natural.png',
@@ -182,7 +188,7 @@ test.describe('feed e publicações', () => {
     await preview.scrollIntoViewIfNeeded();
     const previewBox = await preview.boundingBox();
     const contentBox = await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .boundingBox();
     if (!previewBox || !contentBox) {
       throw new Error('composer sem caixas para comparar a posição');
@@ -263,7 +269,7 @@ test.describe('feed e publicações', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação com três fotos reordenadas no composer.');
     await dialog.getByLabel(/adicionar imagem/i).setInputFiles([
       {
@@ -297,7 +303,7 @@ test.describe('feed e publicações', () => {
     // na ordem de leitura do post publicado (#851): texto → fotos
     // → Publicar, conferido pela ordem no DOM do diálogo.
     const contentHandle = await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .elementHandle();
     const publishHandle = await dialog
       .getByRole('button', { name: /^publicar$/i })
@@ -1609,7 +1615,7 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação com três fotos para o arrasto do carrossel.');
     await dialog.getByLabel(/adicionar imagem/i).setInputFiles([
       {

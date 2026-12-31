@@ -61,12 +61,14 @@ public class AccountEmailSender {
     }
 
     /**
-     * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
-     * saber se o envio falhou para responder com honestidade
-     * (emailConfirmationSent). O custo é o cadastro esperar o provedor.
+     * Quem despacha é o EmailService, de forma assíncrona (#1188):
+     * este método roda na thread do pool, cria o token e entrega.
+     * A resposta do cadastro não espera este envio: a honestidade
+     * dela (emailConfirmationSent) vem da capacidade de entrega do
+     * provedor, conferida sem rede por quem despacha. Falha aqui
+     * dentro só aparece em log; o usuário tem o caminho de reenvio.
      * Sem lock global: cadastros concorrentes nao se serializam atras
-     * da chamada de rede de um deles (timeouts curtos nos provedores
-     * limitam a espera).
+     * da chamada de rede de um deles.
      */
     public void sendAccountConfirmation(User user) {
         String token = UUID.randomUUID().toString();

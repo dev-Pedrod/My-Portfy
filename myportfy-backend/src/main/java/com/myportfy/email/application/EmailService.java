@@ -126,6 +126,7 @@ public class EmailService {
     }
 
     /** E-mails de conta vivem no AccountEmailSender (split por tipo de envio). */
+    @Async
     public void sendAccountConfirmation(User user) {
         accountSender.sendAccountConfirmation(user);
     }
@@ -146,11 +147,13 @@ public class EmailService {
     }
 
     /** Reativacao de conta excluida (#763): token de 1h para o e-mail. */
+    @Async
     public void sendReactivation(String email, String username) {
         accountSender.sendReactivation(email, username);
     }
 
     /** Aviso de exclusao com a janela de 30 dias (#763). */
+    @Async
     public void sendAccountDeleted(String email, String username) {
         accountSender.sendAccountDeleted(email, username);
     }

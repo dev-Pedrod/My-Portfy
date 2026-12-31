@@ -8,17 +8,26 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Reage ao cadastro enviando o e-mail de confirmação. Falha de envio
- * nunca desfaz o cadastro (usuário já salvo): só marca o evento como
- * não enviado, e a API avisa o front em vez de prometer o e-mail.
+ * Reage ao cadastro despachando o e-mail de confirmação. O envio em
+ * si é assíncrono (#1188): o {@code EmailService} roda no pool de
+ * tarefas e a resposta do cadastro nunca espera a chamada HTTP ao
+ * provedor. Falha do provedor depois do despacho nunca desfaz o
+ * cadastro (usuário já salvo) nem marca erro no fluxo: só aparece
+ * em log, e o usuário tem o caminho de reenvio.
+ *
+ * <p>O que a resposta pode afirmar sem esperar o envio é a
+ * capacidade do provedor, conferida localmente, sem rede: o evento
+ * marca {@code confirmationEmailSent} quando o envio foi despachado
+ * para um provedor que entrega a qualquer destinatário. Sem essa
+ * capacidade (ou se o próprio despacho falhar), marca falso e a API
+ * avisa o front em vez de prometer o e-mail.
  *
  * <p>AFTER_COMMIT: quem publica dentro de uma transação (cadastro
- * social, cuja resolução roda em TransactionTemplate) só dispara o
- * envio — chamada HTTP ao provedor — depois do commit, sem segurar
- * conexão JDBC durante o envio e sem confirmar conta que sofreu
- * rollback. Sem transação ativa (cadastro por senha, deliberadamente
- * sem @Transactional), o fallback executa na hora, síncrono, e o
- * chamador continua lendo o resultado no evento.
+ * social, cuja resolução roda em TransactionTemplate) só despacha o
+ * envio depois do commit, sem segurar conexão JDBC durante o envio
+ * e sem confirmar conta que sofreu rollback. Sem transação ativa
+ * (cadastro por senha, deliberadamente sem @Transactional), o
+ * fallback despacha na hora e o chamador lê o resultado no evento.
  */
 @Component
 @Slf4j
@@ -45,7 +54,7 @@ public class UserRegisteredEmailListener {
             event.markConfirmationEmailSent(canDeliver);
         } catch (Exception e) {
             log.error(
-                    "Failed to send confirmation email to user {} (user already saved)",
+                    "Failed to dispatch confirmation email to user {} (user already saved)",
                     event.getUser().getUsername(),
                     e);
             event.markConfirmationEmailSent(false);

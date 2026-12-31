@@ -23,8 +23,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * cadastro social publica UserRegisteredEvent dentro da transação do
  * callback; o envio (HTTP ao provedor) só pode acontecer depois do
  * commit — nunca segurando a conexão, nunca confirmando conta que
- * sofreu rollback. Sem transação (cadastro por senha), o envio segue
- * síncrono e imediato. Sem @Transactional na classe: o teste controla
+ * sofreu rollback. Sem transação (cadastro por senha), o despacho
+ * segue imediato (o envio em si roda no pool assíncrono, #1188;
+ * aqui o EmailService é mock e a verificação é sobre a chamada).
+ * Sem @Transactional na classe: o teste controla
  * as transações de verdade via TransactionTemplate.
  */
 @SpringBootTest

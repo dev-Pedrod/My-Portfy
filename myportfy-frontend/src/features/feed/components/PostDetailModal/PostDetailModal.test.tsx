@@ -295,6 +295,120 @@ describe('PostDetailModal', () => {
   });
 });
 
+// #1183: no PC, a abertura sem seed (link direto, notificação)
+// segurava o diálogo em "Carregando…" por toda a busca do detalhe
+// e só então caía no feed quando o post era só texto: a tela de
+// carregamento era falsa, porque o diálogo nunca ia assentar. A
+// abertura sem seed agora segura o diálogo até o detalhe
+// resolver: o fundo fica como está, post sem foto cai direto no
+// feed (#1109) sem o diálogo ter aparecido, e post com foto (ou o
+// erro) abre o diálogo já com o desfecho. Com seed e no celular,
+// nada muda (blocos acima).
+describe('PostDetailModal no PC por link direto (#1183)', () => {
+  beforeEach(() => {
+    stubViewport(false);
+    seedAuth({
+      user: {
+        publicId: 'user-9',
+        username: 'leitor',
+        fullName: 'Leitor',
+      } as never,
+      authenticated: true,
+      loading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      setUser: vi.fn(),
+      restore: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function FeedProbe() {
+    const location = useLocation();
+    const target = (location.state as { scrollToPostId?: string } | null)
+      ?.scrollToPostId;
+    return <p>Feed destino: {target ?? 'nenhum'}</p>;
+  }
+
+  function renderDirectLink(id: string) {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <MemoryRouter initialEntries={[`/post/${id}`]}>
+            <Routes>
+              <Route path="/feed" element={<FeedProbe />} />
+              <Route path="/post/:id" element={<PostDetailModal />} />
+            </Routes>
+          </MemoryRouter>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    return queryClient;
+  }
+
+  it('enquanto o detalhe carrega, o diálogo não é renderizado (#1183)', () => {
+    vi.mocked(getPostById).mockReturnValue(new Promise(() => {}));
+    renderDirectLink(post.publicId);
+
+    expect(getPostById).toHaveBeenCalledWith(post.publicId);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Carregando publicações'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('detalhe sem foto cai no feed com scrollToPostId sem o diálogo ter sido renderizado (#1183)', async () => {
+    let resolveDetail: (value: never) => void = () => {};
+    vi.mocked(getPostById).mockReturnValue(
+      new Promise((resolve) => {
+        resolveDetail = resolve;
+      }),
+    );
+    renderDirectLink(post.publicId);
+
+    // Com a busca em voo, nenhum diálogo: era aqui que a tela de
+    // carregamento falsa aparecia.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    resolveDetail(post as never);
+    expect(await screen.findByText('Feed destino: post-7')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('detalhe com foto abre o diálogo já resolvido (#1183)', async () => {
+    const imagedPost = {
+      ...post,
+      publicId: 'post-9',
+      imageURL: 'https://exemplo.com/foto.jpg',
+      images: [{ publicId: 'img-1', url: 'https://exemplo.com/foto.jpg' }],
+    };
+    vi.mocked(getPostById).mockResolvedValue(imagedPost as never);
+    renderDirectLink(imagedPost.publicId);
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+  });
+
+  it('erro no detalhe mostra a mensagem no diálogo (#1183)', async () => {
+    vi.mocked(getPostById).mockRejectedValue(new Error('rede caiu'));
+    renderDirectLink(post.publicId);
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Não foi possível carregar essa publicação/),
+    ).toBeInTheDocument();
+  });
+});
+
 // #1109: no PC (>820px) o detalhe muda — post com foto abre no
 // modal de duas colunas e post sem foto nem abre (a rota cai no
 // feed, na posição do post). No celular, nada muda (bloco acima).

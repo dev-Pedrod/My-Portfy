@@ -21,6 +21,11 @@ import {
  * recorte. No PC e no feed NADA muda — a segunda metade desta
  * jornada é a sonda de igualdade com a geometria de hoje.
  *
+ * Atualização (#1176): no feed do celular o retrato 4:5
+ * deixou o abraço de 80% e passou a ocupar a largura cheia,
+ * com a altura na proporção dele; a sonda do feed guarda esse
+ * contrato novo no celular e segue com o de hoje no desktop.
+ *
  * Como na jornada da moldura do feed, a stack E2E não serve os
  * bytes das imagens: a jornada intercepta o pedido de cada foto
  * e entrega um PNG de verdade com as dimensões do caso, porque
@@ -350,7 +355,8 @@ test.describe('foto do post embutido nas Interações (#1065)', () => {
     }
 
     // Celular: full-bleed (#673) — a foto vai de borda a borda
-    // do post; o 4:5 abraça pela altura do quadrado.
+    // do post; desde a #1176 o 4:5 também vai, com a altura na
+    // proporção dele (o abraço de 80% ficou só no desktop).
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/feed');
     for (const photo of cases) {
@@ -358,16 +364,16 @@ test.describe('foto do post embutido nas Interações (#1065)', () => {
       const articleBox = await boxOf(card);
       const imgBox = await boxOf(img);
       if (photo.key === 'retrato45') {
-        // Abraço pela altura do quadrado: largura de 80% do
-        // post e altura do quadrado inteiro (sem afirmar o x —
-        // no celular do feed a moldura abraçada encosta na
-        // esquerda, como hoje).
-        expect(
-          Math.abs(imgBox.width - articleBox.width * 0.8),
-        ).toBeLessThanOrEqual(3);
-        expect(Math.abs(imgBox.height - articleBox.width)).toBeLessThanOrEqual(
+        // Largura cheia (#1176): a moldura ocupa a largura
+        // toda do post (fator 1,0) e a altura segue a
+        // proporção 4:5 da foto (largura / 0.8), sem afirmar
+        // o x — largura cheia encosta nas duas bordas.
+        expect(Math.abs(imgBox.width - articleBox.width)).toBeLessThanOrEqual(
           3,
         );
+        expect(
+          Math.abs(imgBox.height - imgBox.width / 0.8),
+        ).toBeLessThanOrEqual(3);
       } else {
         expectInset(imgBox, articleBox, 0);
         expectFrameHeight(photo, imgBox);
