@@ -22,7 +22,14 @@ test.describe('autenticação', () => {
     // o Pular mantém o padrão (a bolinha).
     await page.getByLabel(/nome completo/i).fill(user.fullName);
     await page.getByRole('button', { name: /^continuar$/i }).click();
-    await expect(page.getByText('Escolha seu avatar')).toBeVisible();
+    // A frase "Escolha seu avatar" aparece duas vezes na página,
+    // pelo desenho aprovado (#1166): é o título grande da coluna de
+    // boas-vindas e o título da etapa dentro do cartão. A jornada
+    // confere o da etapa, então o seletor é o título dentro do
+    // formulário (o da coluna fica fora dele).
+    await expect(
+      page.locator('form').getByRole('heading', { name: 'Escolha seu avatar' }),
+    ).toBeVisible();
     await page.getByRole('button', { name: /^pular$/i }).click();
     await page.getByLabel(/e-mail/i).fill(user.email);
     await page.getByLabel(/nome de usuário/i).fill(user.username);
@@ -103,8 +110,12 @@ test.describe('autenticação', () => {
     await page.getByRole('button', { name: /^continuar$/i }).click();
 
     // A biblioteca abre com a bolinha padrão primeiro e o crédito
-    // da licença no rodapé; escolher marca o anel no item.
-    await expect(page.getByText('Escolha seu avatar')).toBeVisible();
+    // da licença no rodapé; escolher marca o anel no item. O título
+    // conferido é o da etapa, dentro do formulário (a frase também
+    // é o título da coluna de boas-vindas, fora dele).
+    await expect(
+      page.locator('form').getByRole('heading', { name: 'Escolha seu avatar' }),
+    ).toBeVisible();
     await expect(
       page.getByText('Avatares: Personas by Draftbit'),
     ).toBeVisible();
