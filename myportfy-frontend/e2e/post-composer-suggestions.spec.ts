@@ -347,8 +347,10 @@ test.describe('sugestões de # e @ acima da marcação no composer', () => {
     const listBox = await boxOf(list);
     const fieldBox = await boxOf(field);
     expect(listBox.top).toBeGreaterThanOrEqual(fieldBox.bottom - 1);
+    // Desde a #1187 a lista do comentário vai em portal para o body,
+    // e continua abaixo do campo.
     expect(
-      await list.evaluate((element) => element.parentElement !== document.body),
+      await list.evaluate((element) => element.parentElement === document.body),
     ).toBe(true);
   });
 });

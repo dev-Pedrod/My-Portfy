@@ -409,8 +409,11 @@ describe('#1179 sugestões do composer acima da marcação', () => {
       vi.advanceTimersByTime(300);
     });
     const list = screen.getByRole('listbox', { name: 'Sugestões' });
-    expect(field.parentElement!.contains(list)).toBe(true);
-    expect(getComputedStyle(list).position).toBe('absolute');
-    expect(getComputedStyle(list).top).toBe('calc(100% + 6.4px)');
+    // Desde a #1187 a lista do comentário vai em portal para o body,
+    // e continua abaixo do campo.
+    expect(field.parentElement!.contains(list)).toBe(false);
+    expect(list.parentElement).toBe(document.body);
+    expect(getComputedStyle(list).position).toBe('fixed');
+    expect(list.dataset.side).toBe('below');
   });
 });
