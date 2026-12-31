@@ -8,7 +8,11 @@ import {
 } from 'react-router-dom';
 import { FiChevronLeft, FiX } from 'react-icons/fi';
 
-import { useScrollChromeSource } from '../../../../routes/layout/scrollChrome';
+import {
+  useScrollChrome,
+  useScrollChromeSource,
+} from '../../../../routes/layout/scrollChrome';
+import { Navbar } from '../../../../routes/layout/Navbar';
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
@@ -69,26 +73,46 @@ export const PostDetailModal = () => {
     }
   }, [hasBackground, navigate]);
 
-  const dialogRef = useDialogFocus<HTMLDivElement>(close);
-  // #1156: quem rola no post aberto é o diálogo, não a janela (o
-  // corpo fica travado) — a rolagem dele alimenta o mesmo
-  // progresso das barras do app (#758), para o recolhimento valer
-  // também aqui. A régua do módulo só age no celular (≤768px);
-  // no PC o diálogo nem rola (quem rola é a coluna de comentários
-  // do layout largo) e nada muda.
+  const dialogRef = useDialogFocus<HTMLDivElement>(close, !isNarrowViewport);
+  // #1156 (direção aprovada pelo João em 2026-12-30): no celular o
+  // post aberto é uma PÁGINA — quem rola é a janela, igual ao feed,
+  // e as barras do app recolhem e voltam pela régua comum (#758).
+  // O modo página vale até 820px (o mesmo corte do layout de uma
+  // coluna); no PC segue o modal, com a rolagem interna do diálogo
+  // alimentando o progresso das barras pelo gancho abaixo.
+  const pageMode = isNarrowViewport;
   useScrollChromeSource(dialogRef);
+  // Na página, a barra própria do post ("Publicação", sticky)
+  // desce colada na navbar do app: o topo dela acompanha o
+  // progresso de recolhimento — navbar visível, a barra do post
+  // cola embaixo dela (7.2rem, a altura da navbar); navbar
+  // recolhida, a barra do post assume o topo da tela.
+  const chrome = useScrollChrome();
   // No celular com o teclado aberto, a viewport visual encolhe e o
   // diálogo fixo em 100dvh deixava o feed de trás aparecendo numa
   // faixa: o overlay acompanha a área realmente visível.
   const viewportBox = useVisualViewportBox();
 
   useEffect(() => {
+    if (pageMode) {
+      // Página (#1156): o fundo sai de cena (sem desmontar — o
+      // estado e a rolagem dele voltam ao fechar) e a janela rola
+      // o detalhe a partir do topo.
+      const root = document.getElementById('root');
+      const savedY = window.scrollY;
+      if (root) root.style.display = 'none';
+      window.scrollTo(0, 0);
+      return () => {
+        if (root) root.style.display = '';
+        window.scrollTo(0, savedY);
+      };
+    }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [pageMode]);
 
   // #1109: no PC, o detalhe de post sem foto não existe — com o
   // post carregado e sem mídia, a rota troca para o feed, que
@@ -103,6 +127,60 @@ export const PostDetailModal = () => {
   }, [isNarrowViewport, post, hasMedia, detailNotFound, navigate, postId]);
 
   const wideLayout = wide && !showError;
+
+  const detailBody = showError ? (
+    <Styled.Message role="alert">
+      Não foi possível carregar essa publicação. Ela pode ter sido removida.
+    </Styled.Message>
+  ) : post ? (
+    <Post
+      props={post}
+      toggleUpdated={toggleUpdated}
+      variant={wideLayout ? 'detailWide' : 'detail'}
+      highlightCommentId={highlightCommentId}
+    />
+  ) : (
+    <PostSkeleton />
+  );
+
+  const backBar = (
+    <>
+      <Styled.BarSide>
+        <Styled.BackButton type="button" aria-label="Voltar" onClick={close}>
+          <FiChevronLeft aria-hidden="true" size={20} strokeWidth={2.2} />
+        </Styled.BackButton>
+      </Styled.BarSide>
+      <Styled.BarTitle>Publicação</Styled.BarTitle>
+      <Styled.BarSide aria-hidden="true" />
+    </>
+  );
+
+  if (pageMode) {
+    // Página do post no celular (#1156): a navbar do app (com o
+    // menu inferior dentro dela) abre a página como em qualquer
+    // tela, a barra própria do post cola embaixo dela e o conteúdo
+    // rola com a janela. Sem papel de diálogo: é uma página, não
+    // um modal — o menu inferior fica presente e o foco não é
+    // preso. O X do PC segue no DOM (a CSS o esconde no celular),
+    // como no modal.
+    return createPortal(
+      <Styled.PageShell>
+        <Navbar />
+        <Styled.TopBar style={{ top: `calc(${(1 - chrome) * 7.2}rem)` }}>
+          {backBar}
+        </Styled.TopBar>
+        <Styled.CloseButton
+          type="button"
+          aria-label="Fechar publicação"
+          onClick={close}
+        >
+          <FiX aria-hidden="true" size={22} />
+        </Styled.CloseButton>
+        {detailBody}
+      </Styled.PageShell>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <Styled.Overlay
@@ -123,19 +201,7 @@ export const PostDetailModal = () => {
         aria-label="Publicação"
         $wide={wideLayout}
       >
-        <Styled.TopBar>
-          <Styled.BarSide>
-            <Styled.BackButton
-              type="button"
-              aria-label="Voltar"
-              onClick={close}
-            >
-              <FiChevronLeft aria-hidden="true" size={20} strokeWidth={2.2} />
-            </Styled.BackButton>
-          </Styled.BarSide>
-          <Styled.BarTitle>Publicação</Styled.BarTitle>
-          <Styled.BarSide aria-hidden="true" />
-        </Styled.TopBar>
+        <Styled.TopBar>{backBar}</Styled.TopBar>
         <Styled.CloseButton
           type="button"
           aria-label="Fechar publicação"
@@ -143,21 +209,7 @@ export const PostDetailModal = () => {
         >
           <FiX aria-hidden="true" size={22} />
         </Styled.CloseButton>
-        {showError ? (
-          <Styled.Message role="alert">
-            Não foi possível carregar essa publicação. Ela pode ter sido
-            removida.
-          </Styled.Message>
-        ) : post ? (
-          <Post
-            props={post}
-            toggleUpdated={toggleUpdated}
-            variant={wideLayout ? 'detailWide' : 'detail'}
-            highlightCommentId={highlightCommentId}
-          />
-        ) : (
-          <PostSkeleton />
-        )}
+        {detailBody}
       </Styled.Dialog>
     </Styled.Overlay>,
     document.body,

@@ -183,6 +183,26 @@ export const BarTitle = styled.span`
   `}
 `;
 
+/**
+ * Post aberto como PÁGINA no celular (#1156, direção aprovada pelo
+ * João em 2026-12-30): até 820px o detalhe não é mais um diálogo
+ * fixo por cima do feed — ele entra no fluxo do documento e quem
+ * rola é a JANELA, igual ao feed. Com isso as barras do app (a
+ * navbar superior e o menu inferior, renderizados aqui dentro
+ * como em qualquer página) recolhem e voltam pela régua comum da
+ * #758, a foto sobe junto com a página e a barra de endereço do
+ * navegador acompanha a rolagem de verdade. O fundo (a página de
+ * onde o post abriu) sai de cena via display:none enquanto a
+ * página do post vive — estado e posição dele são restaurados ao
+ * fechar (efeito no index.tsx). No PC (≥821px) nada muda: segue o
+ * modal de sempre.
+ */
+export const PageShell = styled.div`
+  position: relative;
+  min-height: 100dvh;
+  background: ${({ theme }) => theme.colors.background};
+`;
+
 export const Message = styled.p`
   ${({ theme }) => css`
     padding: 4.8rem 2.4rem;
