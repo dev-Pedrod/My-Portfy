@@ -65,6 +65,7 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
   - Q4: "aceitar que a lista cubra o cabeçalho do modal e a linha do título enquanto aberta" - criteria SUG-03
 - Ajuste após a implementação, sobre o print desktop-criar-usuario-acima.png: "veja que o popup esta sendo exibido bem longe do de onde esta sendo a marcacao de vdd.." - criteria SUG-01, SUG-02, SUG-03, SUG-04, SUG-05, SUG-06, SUG-11, SUG-16
 - Aprovação dos prints finais, com as listas e o balão colados ao ponto da marcação, para abrir o PR: "Aprovo as listas e o balão colados ao ponto da marcação, pode abrir o PR com auto-merge." - criteria SUG-01, SUG-02, SUG-03, SUG-04, SUG-06, SUG-16
+- Teste como usuário no ambiente publicado, depois do merge do PR #1180: com o `#` ou o `@` logo no início de uma linha nova, depois de Enter ou Shift+Enter, a lista e o balão "Carregando" abriam cerca de 28px acima, presos ao fim da linha anterior, e no computador também alinhados ao fim dessa linha. Causa: quando a marcação é o primeiro caractere de um nó de texto depois de `<br>` ou de um bloco, a posição medida caía no fim do nó de texto anterior. Critério novo SUG-17 - criteria SUG-17
 
 ## User Stories
 
@@ -117,6 +118,7 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
 1. **SUG-14** The change SHALL include a regression test named with #1179 that fails on the current code, where the list opens below the editor, and passes with the fix
 2. **SUG-15** The change SHALL create or update the composer E2E journey in the same PR, covering the list just above the line of the # or @ being typed for `#` and `@` and the "Carregando" balloon, on desktop and mobile
 3. **SUG-16** The system SHALL align the left edge of the suggestion list and of the "Carregando" balloon with the `#` or `@` character being typed, without crossing the viewport edge
+4. **SUG-17** WHEN the `#` or `@` being typed is the first character of a new line, created with Enter or Shift+Enter, or of the first line, THEN the system SHALL place the suggestion list and the "Carregando" balloon just above the line of that `#` or `@`, with the left edge aligned to the character, in "Criar publicação" and "Editar publicação", on mobile and desktop
 
 **Independent Test**: Run the regression test against the code before and after the fix, and run the E2E journey.
 

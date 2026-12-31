@@ -230,6 +230,90 @@ test.describe('sugestões de # e @ acima da marcação no composer', () => {
     await checkSuggestions(page, editor, ' ');
   });
 
+  for (const mode of ['criar', 'editar'] as const) {
+    test(`SUG-17 #1179 ${mode} publicação: marcação no início de uma linha nova fica logo acima dela @smoke`, async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(120_000);
+      const mobile = testInfo.project.name === 'mobile-chromium';
+      await page.setViewportSize(
+        mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+      );
+      const author = await createConfirmedUser('suglinha');
+      let dialog: Locator;
+      if (mode === 'criar') {
+        await applySession(page, author);
+        dialog = await openComposer(page, mobile);
+      } else {
+        const postId = await createPostViaApi(author, {
+          title: 'Post para editar linha nova ' + author.username,
+          content: 'Texto do post editado.',
+        });
+        await applySession(page, author);
+        await page.goto('/feed');
+        const edit = page
+          .getByRole('button', { name: 'Editar publicação' })
+          .first();
+        if (!(await edit.isVisible().catch(() => false))) {
+          await page.goto('/post/' + postId);
+        }
+        await page
+          .getByRole('button', { name: 'Editar publicação' })
+          .first()
+          .click();
+        dialog = page.getByRole('dialog', { name: 'Editar publicação' });
+        await expect(dialog).toBeVisible();
+      }
+      const content = dialog.getByLabel(/conteúdo da publicação/i);
+      const list = page.getByRole('listbox', { name: 'Sugestões' });
+      const tip = page.getByRole('status').filter({ hasText: 'Carregando' });
+      await content.click();
+      if (mode === 'editar') await page.keyboard.press('Control+End');
+      const prefix = mode === 'editar' ? ' ' : '';
+
+      // Início da primeira linha.
+      await page.keyboard.type(prefix + '#');
+      await expect(list).toBeVisible();
+      await expectAboveMarker(page, dialog, list);
+      await page.keyboard.press('Backspace');
+      await expect(list).toBeHidden();
+
+      // Início da segunda linha, depois de Enter e de Shift+Enter. O espaço
+      // no fim da primeira linha faz a marcação no início da linha nova
+      // abrir a lista.
+      for (const breakKey of ['Enter', 'Shift+Enter']) {
+        await page.keyboard.type(prefix + 'Olá pessoal, quero indicar ');
+        await page.keyboard.press(breakKey);
+        await page.keyboard.type('#');
+        await expect(list).toBeVisible();
+        await expectAboveMarker(page, dialog, list);
+        await page.keyboard.press('Control+A');
+        await page.keyboard.press('Backspace');
+        await expect(content).toHaveText('');
+
+        await page.keyboard.type(prefix + 'Olá pessoal, quero indicar ');
+        await page.keyboard.press(breakKey);
+        let release: () => void = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route('**/users/suggestions**', async (route) => {
+          await gate;
+          await route.continue();
+        });
+        await page.keyboard.type('@');
+        await expect(tip).toBeVisible();
+        await expectAboveMarker(page, dialog, tip);
+        release();
+        await expect(list).toBeVisible();
+        await expectAboveMarker(page, dialog, list);
+        await page.unroute('**/users/suggestions**');
+        await page.keyboard.press('Control+A');
+        await page.keyboard.press('Backspace');
+      }
+    });
+  }
+
   test('SUG-13 #1179 comentário: a lista de usuários continua abaixo do campo @smoke', async ({
     page,
   }, testInfo) => {
