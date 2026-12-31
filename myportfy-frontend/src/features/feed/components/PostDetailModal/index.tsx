@@ -36,7 +36,9 @@ export const PostDetailModal = () => {
   // post que já estava na tela no estado da navegação: o
   // modal abre com ele na hora, sem load global nem skeleton, e a
   // busca do detalhe corre em segundo plano. Link direto não traz
-  // seed e cai no skeleton regional do post (#636, #858).
+  // seed: no celular cai no skeleton regional do post (#636,
+  // #858); no PC o diálogo é segurado até o detalhe resolver
+  // (#1183).
   const seed = (location.state as { post?: PostType } | null)?.post;
   const { data: post, error, isError } = usePostDetail(postId, seed);
   // Layout do detalhe (#1109): até 820px, o post aberto é o de
@@ -54,6 +56,18 @@ export const PostDetailModal = () => {
   // o clique) e a mensagem de erro vence o seed.
   const detailNotFound = isError && getApiStatus(error) === 404;
   const showError = detailNotFound || (isError && !post);
+  // #1109: com o detalhe resolvido, sem mídia e fora do celular,
+  // o post não abre no PC: a rota cai no feed (efeito abaixo).
+  const redirectToFeed =
+    !isNarrowViewport && Boolean(post) && !hasMedia && !detailNotFound;
+  // #1183: no PC, a abertura sem seed segura o diálogo até o
+  // detalhe resolver. Enquanto a busca corre, o fundo fica como
+  // está, sem o diálogo em "Carregando…"; resolvido sem foto, a
+  // rota cai no feed sem o diálogo ter aparecido; resolvido com
+  // foto (ou com erro), o diálogo abre já com o desfecho. No
+  // celular e na abertura com seed, o diálogo pinta como sempre.
+  const holdDialog =
+    !isNarrowViewport && !seed && ((!post && !showError) || redirectToFeed);
   const [searchParams] = useSearchParams();
   const highlightCommentId = searchParams.get('comment') ?? undefined;
   const hasBackground = Boolean(
@@ -68,33 +82,36 @@ export const PostDetailModal = () => {
     }
   }, [hasBackground, navigate]);
 
-  const dialogRef = useDialogFocus<HTMLDivElement>(close);
+  const dialogRef = useDialogFocus<HTMLDivElement>(close, !holdDialog);
   // No celular com o teclado aberto, a viewport visual encolhe e o
   // diálogo fixo em 100dvh deixava o feed de trás aparecendo numa
   // faixa: o overlay acompanha a área realmente visível.
   const viewportBox = useVisualViewportBox();
 
   useEffect(() => {
+    if (holdDialog) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [holdDialog]);
 
   // #1109: no PC, o detalhe de post sem foto não existe — com o
   // post carregado e sem mídia, a rota troca para o feed, que
   // rola até a posição do post (state.scrollToPostId, lido pela
   // FeedPage). O 404 continua mostrando a mensagem de erro.
   useEffect(() => {
-    if (isNarrowViewport || !post || hasMedia || detailNotFound) return;
+    if (!redirectToFeed || !post) return;
     navigate('/feed', {
       replace: true,
       state: { scrollToPostId: post.publicId ?? postId },
     });
-  }, [isNarrowViewport, post, hasMedia, detailNotFound, navigate, postId]);
+  }, [redirectToFeed, post, navigate, postId]);
 
   const wideLayout = wide && !showError;
+
+  if (holdDialog) return null;
 
   return createPortal(
     <Styled.Overlay
