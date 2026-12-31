@@ -262,11 +262,12 @@ test.describe('#1187 lista de @ dos comentários', () => {
       mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     );
     const author = await createConfirmedUser('cmlwide');
-    // O caso do relato: @ longo e nome de exibição longo.
+    // O caso do relato: @ longo (no teto de 16 caracteres do
+    // cadastro) e nome de exibição longo.
     const suffix = Math.random().toString(36).slice(2, 7);
     const longUser: E2eUser = {
-      username: `cecilia.xavier.${suffix}`,
-      email: `cecilia.xavier.${suffix}@e2e.local`,
+      username: `cecilia.x.${suffix}`,
+      email: `cecilia.x.${suffix}@e2e.local`,
       fullName: 'Cecilia Fernanda Xavier de Oliveira',
       password: PASSWORD,
       cookieHeader: '',
@@ -290,7 +291,7 @@ test.describe('#1187 lista de @ dos comentários', () => {
     await expect(list).toBeVisible();
     const option = list
       .getByRole('option')
-      .filter({ hasText: '@cecilia.xavier' })
+      .filter({ hasText: '@cecilia.x.' })
       .first();
     await expect(option).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(400);
