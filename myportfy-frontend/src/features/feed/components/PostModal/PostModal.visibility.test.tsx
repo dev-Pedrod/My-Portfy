@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,7 @@ import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { PostModal } from '.';
 import { authValue, renderModal } from './PostModal.test-utils';
+import composerStyles from './styles.ts?raw';
 
 vi.mock('../../api/categories', () => ({
   getCategories: vi.fn(),
@@ -30,6 +31,60 @@ vi.mock('../../api/posts', () => ({
 const visibilityRow = () =>
   screen.getByRole('button', { name: /Contador de visualizações/ });
 
+const OPTION_LABELS = [
+  'Padrão da conta',
+  'Mostrar neste post',
+  'Ocultar neste post',
+];
+
+const tipText = (label: string) => 'Contador de visualizações: ' + label;
+
+// Chip só com ícone: o texto do estado não aparece no botão; o
+// estado atual fica no nome acessível e no tooltip (aria-hidden,
+// fora da árvore de acessibilidade).
+const expectIconOnly = (label: string) => {
+  const chip = visibilityRow();
+  expect(chip).toHaveAccessibleName(tipText(label));
+  // O único texto do botão é o do tooltip: o rótulo visível saiu.
+  expect(chip.textContent?.trim()).toBe(tipText(label));
+  for (const option of OPTION_LABELS) {
+    expect(
+      within(chip).queryByText(option, { selector: 'span:not([aria-hidden])' }),
+    ).toBeNull();
+  }
+};
+
+const tipOf = (chip: HTMLElement) =>
+  chip.querySelector<HTMLElement>('[aria-hidden="true"]:not(svg)');
+
+const renderEdit = (override: string | null) =>
+  renderWithProviders(
+    <>
+      {seedAuth(authValue)}
+      <ToastProvider>
+        <PostModal
+          toggle={vi.fn()}
+          isUpdate
+          postProps={
+            {
+              publicId: 'post-7',
+              title: 'Título antigo',
+              content: 'Conteúdo antigo',
+              categories: [],
+              viewCountVisibilityOverride: override,
+            } as never
+          }
+        />
+      </ToastProvider>
+    </>,
+    '/feed',
+  );
+
+const chooseOption = async (name: RegExp) => {
+  await userEvent.click(visibilityRow());
+  await userEvent.click(await screen.findByRole('radio', { name }));
+};
+
 describe('PostModal - visibilidade do contador (#853, chip da #1042)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -45,18 +100,12 @@ describe('PostModal - visibilidade do contador (#853, chip da #1042)', () => {
 
   it('criação: nasce no padrão da conta e a escolha do painel salva junto do post', async () => {
     renderModal();
-    // Chip compacto na linha do autor (#1042): o nome acessível
-    // carrega o rótulo completo; visível, só o estado.
-    expect(visibilityRow()).toHaveAccessibleName(
-      'Contador de visualizações: Padrão da conta',
-    );
-    expect(visibilityRow()).toHaveTextContent('Padrão da conta');
+    // Chip só com ícone na linha do autor: o nome acessível
+    // carrega o rótulo completo; visível, só ícone e seta.
+    expectIconOnly('Padrão da conta');
 
-    await userEvent.click(visibilityRow());
-    await userEvent.click(
-      await screen.findByRole('radio', { name: /Mostrar neste post/ }),
-    );
-    expect(visibilityRow()).toHaveTextContent('Mostrar neste post');
+    await chooseOption(/Mostrar neste post/);
+    expectIconOnly('Mostrar neste post');
 
     await userEvent.type(
       await screen.findByLabelText(/conteúdo da publicação/i),
@@ -88,31 +137,15 @@ describe('PostModal - visibilidade do contador (#853, chip da #1042)', () => {
   });
 
   it('edição: a linha reflete o override atual e voltar ao padrão manda null explícito', async () => {
-    const postProps = {
-      publicId: 'post-7',
-      title: 'Título antigo',
-      content: 'Conteúdo antigo',
-      categories: [],
-      viewCountVisibilityOverride: 'ONLY_AUTHOR',
-    };
-    renderWithProviders(
-      <>
-        {seedAuth(authValue)}
-        <ToastProvider>
-          <PostModal toggle={vi.fn()} isUpdate postProps={postProps as never} />
-        </ToastProvider>
-      </>,
-      '/feed',
-    );
+    renderEdit('ONLY_AUTHOR');
 
-    expect(await screen.findByText(/Ocultar neste post/)).toBeInTheDocument();
-    expect(visibilityRow()).toHaveTextContent('Ocultar neste post');
+    expect(
+      await screen.findByRole('dialog', { name: 'Editar publicação' }),
+    ).toBeInTheDocument();
+    expectIconOnly('Ocultar neste post');
 
-    await userEvent.click(visibilityRow());
-    await userEvent.click(
-      await screen.findByRole('radio', { name: /Seguir o padrão da conta/ }),
-    );
-    expect(visibilityRow()).toHaveTextContent('Padrão da conta');
+    await chooseOption(/Seguir o padrão da conta/);
+    expectIconOnly('Padrão da conta');
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
@@ -122,5 +155,112 @@ describe('PostModal - visibilidade do contador (#853, chip da #1042)', () => {
         expect.objectContaining({ viewCountVisibilityOverride: null }),
       ),
     );
+  });
+
+  it('CHIP-01 opening create post shows the selector with only the icon and the chevron', () => {
+    renderModal();
+    const chip = visibilityRow();
+    expectIconOnly('Padrão da conta');
+    // Ícone do estado efetivo e seta: dois svg, nenhum texto visível.
+    expect(chip.querySelectorAll('svg')).toHaveLength(2);
+  });
+
+  it('CHIP-02 every option leaves the selector without the option text', async () => {
+    renderModal();
+    expectIconOnly('Padrão da conta');
+    await chooseOption(/Mostrar neste post/);
+    expectIconOnly('Mostrar neste post');
+    await chooseOption(/Ocultar neste post/);
+    expectIconOnly('Ocultar neste post');
+    await chooseOption(/Seguir o padrão da conta/);
+    expectIconOnly('Padrão da conta');
+  });
+
+  it('CHIP-03 the selector keeps the chevron', async () => {
+    renderModal();
+    expect(visibilityRow().querySelectorAll('svg')).toHaveLength(2);
+    await chooseOption(/Ocultar neste post/);
+    expect(visibilityRow().querySelectorAll('svg')).toHaveLength(2);
+  });
+
+  it('CHIP-04 opening the selector shows the three options with their texts', async () => {
+    renderModal();
+    await userEvent.click(visibilityRow());
+    const panel = await screen.findByRole('dialog', {
+      name: 'Visibilidade das visualizações',
+    });
+    expect(within(panel).getByText('Seguir o padrão da conta')).toBeVisible();
+    expect(within(panel).getByText('Mostrar neste post')).toBeVisible();
+    expect(within(panel).getByText('Ocultar neste post')).toBeVisible();
+  });
+
+  it('CHIP-05 the other controls of the create post modal stay in place', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog', { name: 'Criar publicação' });
+    expect(
+      within(dialog).getByRole('button', { name: 'Fechar' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Título' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('0/50')).toBeInTheDocument();
+    expect(
+      within(dialog).getByLabelText(/conteúdo da publicação/i),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: 'Publicar' }),
+    ).toBeInTheDocument();
+    expect(dialog.querySelector('img')).not.toBeNull();
+  });
+
+  it('CHIP-07 the selector names the current option in its accessible name and tooltip', async () => {
+    renderModal();
+    const expectNamed = (label: string) => {
+      const chip = visibilityRow();
+      expect(chip).toHaveAccessibleName(tipText(label));
+      const tip = tipOf(chip);
+      expect(tip).not.toBeNull();
+      expect(tip).toHaveAttribute('aria-hidden', 'true');
+      expect(tip?.textContent?.trim()).toBe(tipText(label));
+    };
+    expectNamed('Padrão da conta');
+    await chooseOption(/Mostrar neste post/);
+    expectNamed('Mostrar neste post');
+    await chooseOption(/Ocultar neste post/);
+    expectNamed('Ocultar neste post');
+  });
+
+  it('CHIP-08 the selector keeps a touch area of at least 44px by 44px', () => {
+    const block =
+      composerStyles.match(
+        /export const ViewChip = styled\.button\x60([\s\S]*?)\x60;/,
+      )?.[1] ?? '';
+    expect(block).toMatch(/min-width: 4\.4rem;/);
+    expect(block).toMatch(/min-height: 4\.4rem;/);
+  });
+
+  it('CHIP-09 choosing an option and publishing saves the post with that option', async () => {
+    renderModal();
+    await chooseOption(/Ocultar neste post/);
+    expectIconOnly('Ocultar neste post');
+    await userEvent.type(
+      await screen.findByLabelText(/conteúdo da publicação/i),
+      'Post com contador oculto',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() =>
+      expect(createPost).toHaveBeenCalledWith(
+        expect.objectContaining({ viewCountVisibilityOverride: 'ONLY_AUTHOR' }),
+      ),
+    );
+  });
+
+  it('CHIP-10 opening edit post shows the same icon-only selector with the current option', async () => {
+    renderEdit('PUBLIC');
+    expect(
+      await screen.findByRole('dialog', { name: 'Editar publicação' }),
+    ).toBeInTheDocument();
+    expectIconOnly('Mostrar neste post');
+    expect(visibilityRow().querySelectorAll('svg')).toHaveLength(2);
   });
 });
