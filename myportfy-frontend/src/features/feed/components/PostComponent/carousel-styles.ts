@@ -104,7 +104,11 @@ export const Dots = styled.div`
   left: 50%;
   bottom: 0.8rem;
   transform: translateX(-50%);
-  z-index: 2;
+  /* Acima do selo de visualizações (z-index 4) DENTRO da moldura
+     (#1159): a moldura (Cover) isola o empilhamento dos controles
+     (#1156), então este 6 só disputa com o que mora na foto — as
+     bolinhas nunca vazam para cima de barras da tela. */
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 0.2rem;

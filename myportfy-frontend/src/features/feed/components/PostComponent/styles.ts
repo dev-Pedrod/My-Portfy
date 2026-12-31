@@ -131,6 +131,15 @@ export const Cover = styled.div<{
   }) => css`
     position: relative;
     overflow: hidden;
+    /* A moldura é um contexto de empilhamento próprio (#1156): os
+       controles sobre a foto (bolinhas com z-index 6 da #1159, selo
+       de visualizações, contador) disputam só entre si, aqui
+       dentro. Sem o isolamento, o z-index das bolinhas escapava
+       para o contexto da tela e elas pintavam POR CIMA da barra
+       superior fixa do post aberto quando a moldura rolava para
+       baixo dela — a foto saía de cena e as bolinhas ficavam
+       flutuando sobre o título "Publicação". */
+    isolation: isolate;
     margin: 1.6rem 2rem 0;
     border-radius: 1.2rem;
     ${

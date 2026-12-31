@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
+import viewCountStyles from './view-count-styles.ts?raw';
 import reactionStyles from './reaction-styles.ts?raw';
 import carouselStyles from './carousel-styles.ts?raw';
 import authorStyles from './author-styles.ts?raw';
@@ -225,5 +226,31 @@ describe('top bar do post aberto no celular (#1037, emenda #1108)', () => {
     // alvo de toque fica acima do mínimo de 44px do celular.
     expect(backButtonBlock).toContain('width: 4.5rem');
     expect(backButtonBlock).toContain('height: 4.5rem');
+  });
+});
+
+describe('bolinhas do carrossel confinadas na moldura (#1156, #1159)', () => {
+  const coverBlock =
+    postCardStyles.match(/export const Cover[\s\S]*?`;/)?.[0] ?? '';
+  const dotsBlock =
+    carouselStyles.match(/export const Dots[\s\S]*?`;/)?.[0] ?? '';
+  const badgeBlock =
+    viewCountStyles.match(/export const Badge[\s\S]*?`;/)?.[0] ?? '';
+
+  it('a moldura isola o empilhamento: os controles da foto não vazam para a tela', () => {
+    // Sem o isolamento, o z-index das bolinhas disputava no
+    // contexto da tela inteira e elas pintavam por cima da barra
+    // fixa "Publicação" quando a moldura rolava para baixo dela
+    // (print do João, 2026-12-30): a foto saía de cena e as
+    // bolinhas ficavam flutuando sobre o título.
+    expect(coverBlock).toContain('isolation: isolate;');
+  });
+
+  it('dentro da moldura, as bolinhas seguem acima do selo e clicáveis (#1159)', () => {
+    const dotsZ = Number(dotsBlock.match(/z-index: (\d+)/)?.[1]);
+    const badgeZ = Number(badgeBlock.match(/z-index: (\d+)/)?.[1]);
+    expect(dotsZ).toBe(6);
+    expect(badgeZ).toBe(4);
+    expect(dotsZ).toBeGreaterThan(badgeZ);
   });
 });
