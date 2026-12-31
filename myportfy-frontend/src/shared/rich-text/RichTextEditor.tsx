@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import {
   SuggestionList,
@@ -63,6 +63,8 @@ export default function RichTextEditor({
 }: Props) {
   const suggestions = useTagSuggestions(tags);
   const editableRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
   const lastEmittedRef = useRef<string | null>(null);
   const decoratedWithRef = useRef<string>('');
   const categoriesKey = (tags?.categories ?? [])
@@ -240,6 +242,7 @@ export default function RichTextEditor({
     emit();
   };
 
+  const listOpen = Boolean(tags) && suggestions.items.length > 0;
   const toolbar = (
     <EditorToolbar
       plain={variant === 'plain'}
@@ -248,16 +251,24 @@ export default function RichTextEditor({
     />
   );
   return (
-    <Wrap $plain={variant === 'plain'}>
+    <Wrap ref={wrapRef} $plain={variant === 'plain'}>
       {toolbar}
       <Editable
         ref={editableRef}
         $rows={rows}
         contentEditable
         suppressContentEditableWarning
-        role="textbox"
+        role={tags ? 'combobox' : 'textbox'}
         aria-multiline="true"
         aria-label={ariaLabel}
+        aria-autocomplete={tags ? 'list' : undefined}
+        aria-expanded={tags ? listOpen : undefined}
+        aria-controls={tags && listOpen ? listId : undefined}
+        aria-activedescendant={
+          tags && suggestions.items.length > 0
+            ? listId + '-' + suggestions.activeIndex
+            : undefined
+        }
         data-placeholder={placeholder ?? ''}
         onInput={emit}
         onClick={() => {
@@ -329,6 +340,10 @@ export default function RichTextEditor({
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}
         onPick={pickSuggestion}
+        anchorRef={tags ? wrapRef : undefined}
+        loading={Boolean(tags) && suggestions.loading}
+        listId={listId}
+        optionIdPrefix={listId}
       />
     </Wrap>
   );
