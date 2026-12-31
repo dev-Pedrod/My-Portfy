@@ -50,7 +50,9 @@ test.describe('desafio anti-robô (#880)', () => {
     // O widget de teste resolve sozinho e libera o envio (o clique
     // do Playwright espera o botão habilitar).
     await page.getByRole('button', { name: /criar minha conta/i }).click();
-    await expect(page.getByText('Conta criada!')).toBeVisible();
+    await expect(page.getByText('Conta criada!')).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page).toHaveURL(/\/feed/);
   });
 

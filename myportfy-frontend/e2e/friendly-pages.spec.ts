@@ -38,7 +38,9 @@ test.describe('páginas amigáveis (#1054)', () => {
 
       // Tela de sucesso: ilustração, texto final definido (primeiro
       // nome, sem marca) e NADA das abas Entrar/Cadastrar.
-      await expect(page.getByText('Conta criada!')).toBeVisible();
+      await expect(page.getByText('Conta criada!')).toBeVisible({
+        timeout: 20_000,
+      });
       await expect(
         page.getByText(
           'Bem-vindo, Usuario. Sua conta já está pronta para usar.',

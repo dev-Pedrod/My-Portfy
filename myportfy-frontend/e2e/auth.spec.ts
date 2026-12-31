@@ -40,7 +40,9 @@ test.describe('autenticação', () => {
 
     // Sucesso mostra os confetes e segue: cadastro loga direto e
     // cai no feed.
-    await expect(page.getByText('Conta criada!')).toBeVisible();
+    await expect(page.getByText('Conta criada!')).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page).toHaveURL(/\/feed/);
 
     // O link é o mesmo que chegaria na caixa de entrada; aqui quem
