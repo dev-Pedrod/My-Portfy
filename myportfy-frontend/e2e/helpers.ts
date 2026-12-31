@@ -320,6 +320,38 @@ export async function createPostViaApi(
 }
 
 /**
+ * Segue pela API (setup de jornada, não o alvo): o mesmo lote que a
+ * tela manda desde a #792. Jornada que lê o feed Seguindo fica
+ * isolada dos posts que outros testes publicam em paralelo (#1182).
+ */
+export async function followViaApi(
+  follower: E2eUser,
+  target: E2eUser,
+): Promise<void> {
+  const me = await expectOk(
+    await api('/users/me', { headers: { Cookie: target.cookieHeader } }),
+    `perfil de ${target.username}`,
+  );
+  const { publicId } = (await me.json()) as { publicId: string };
+  const response = await api('/users/follows/batch', {
+    method: 'POST',
+    headers: { Cookie: follower.cookieHeader },
+    body: JSON.stringify({
+      items: [{ userId: publicId, following: true, at: Date.now() }],
+    }),
+  });
+  await expectOk(response, `${follower.username} seguir ${target.username}`);
+  const body = (await response.json()) as {
+    results?: { status?: string }[];
+  };
+  if (body.results?.[0]?.status === 'DISCARDED') {
+    throw new Error(
+      `${follower.username} seguir ${target.username} descartado`,
+    );
+  }
+}
+
+/**
  * Anexa uma foto ao post pela API (setup de jornada, não o alvo).
  * Desde a #1109, no PC o post aberto é o modal de duas colunas e
  * post SEM foto não abre (é lido no feed; o link direto cai no
