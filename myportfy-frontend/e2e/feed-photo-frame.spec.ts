@@ -21,7 +21,11 @@ import {
  * larga também sai do quadrado (a jornada do celular abaixo é
  * a regressão da #1040; antes ela afirmava o quadrado, pela
  * ordem da época da #924). O retrato que cabe (4:5) abraça
- * pela altura do quadrado: moldura mais estreita, centrada.
+ * pela altura do quadrado: no PC, moldura mais estreita e
+ * centrada; no celular, largura toda com a altura pela
+ * proporção (#1176 — o estreitamento no celular perdia a
+ * centragem para o shorthand de margem do full-bleed e a
+ * moldura colava na esquerda, com a faixa toda à direita).
  * Carrossel em que todas cabem: moldura única na altura da
  * foto que mais precisa.
  *
@@ -235,6 +239,70 @@ test.describe('moldura da foto do feed (#924/#1040)', () => {
     const alta = await measure(page, byKey('alta'));
     expect(alta.fit).toBe('cover');
     expect(Math.abs(alta.height - alta.width)).toBeLessThanOrEqual(2);
+  });
+
+  test('celular: a foto 4:5 ocupa a largura toda do cartão, sem faixa lateral (#1176) @smoke', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await applySession(page, author);
+    await serveRealPhotos(page);
+    await page.goto('/feed');
+
+    const retrato = byKey('retrato45');
+    const img = await revealCover(page, retrato);
+    expect(await img.evaluate((el) => getComputedStyle(el).objectFit)).toBe(
+      'contain',
+    );
+
+    // A moldura é a capa (pai da foto) e o cartão é o artigo.
+    // No celular a moldura é full-bleed (#673): mesma largura e
+    // mesma borda esquerda do cartão. Antes da correção ela
+    // estreitava para 80% (a largura pela proporção da #1040) e
+    // colava na esquerda, porque a margem automática da
+    // centragem era anulada pelo shorthand de margem do
+    // full-bleed: a folga virava uma faixa só, à direita da
+    // foto (#1176, print do João). A espera é pela moldura
+    // assentar na largura cheia depois da medida da foto.
+    const frameToCard = () =>
+      img.evaluate((el) => {
+        const frame = el.parentElement;
+        const card = el.closest('article');
+        if (!frame || !card) return 0;
+        return (
+          frame.getBoundingClientRect().width /
+          card.getBoundingClientRect().width
+        );
+      });
+    await expect.poll(frameToCard).toBeCloseTo(1, 2);
+
+    const geometry = await img.evaluate((el) => {
+      const frame = el.parentElement;
+      const card = el.closest('article');
+      if (!frame || !card) return null;
+      const frameBox = frame.getBoundingClientRect();
+      const cardBox = card.getBoundingClientRect();
+      return {
+        frameWidth: frameBox.width,
+        frameLeft: frameBox.left,
+        frameHeight: frameBox.height,
+        cardWidth: cardBox.width,
+        cardLeft: cardBox.left,
+      };
+    });
+    if (!geometry) throw new Error('capa do 4:5 sem moldura ou cartão');
+    expect(
+      Math.abs(geometry.frameWidth - geometry.cardWidth),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(geometry.frameLeft - geometry.cardLeft),
+    ).toBeLessThanOrEqual(2);
+    // A foto sai inteira: a altura da moldura é a da proporção
+    // (largura × 1000/800), não a do quadrado.
+    expect(
+      Math.abs(geometry.frameHeight - (geometry.frameWidth * 1000) / 800),
+    ).toBeLessThanOrEqual(3);
   });
 
   test('celular: carrossel em que todas cabem abraça a foto que mais precisa (#1040) @smoke', async ({

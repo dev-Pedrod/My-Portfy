@@ -8,9 +8,10 @@ import lombok.Getter;
  * o cadastro não conhece e-mail, e novos efeitos (métricas, boas-vindas)
  * entram como listeners novos sem tocar no UserService.
  *
- * <p>O listener roda de forma síncrona e registra o resultado em
- * {@link #confirmationEmailSent}, porque a resposta do cadastro precisa
- * dizer honestamente se o e-mail saiu ({@code emailConfirmationSent}).
+ * <p>O listener registra em {@link #confirmationEmailSent} o que a
+ * resposta do cadastro pode afirmar sem esperar o envio (#1188): o
+ * envio foi despachado, de forma assíncrona, para um provedor que
+ * entrega a qualquer destinatário ({@code emailConfirmationSent}).
  */
 @Getter
 public class UserRegisteredEvent {

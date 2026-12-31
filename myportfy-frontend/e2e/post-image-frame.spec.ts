@@ -74,7 +74,7 @@ test.describe('ajuste da foto no post (#1014)', () => {
     const composer = page.getByRole('dialog', { name: /criar publicação/i });
     await composer.getByRole('textbox', { name: /^título$/i }).fill(title);
     await composer
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação da jornada do ajuste da foto (#1014).');
     await composer.locator('input[type="file"]').setInputFiles({
       name: 'alta.png',
@@ -404,7 +404,7 @@ test.describe('ajuste da foto com o dedo (#1020)', () => {
     const composer = page.getByRole('dialog', { name: /criar publicação/i });
     await composer.getByRole('textbox', { name: /^título$/i }).fill(title);
     await composer
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação da jornada do dedo no editor (#1020).');
     await composer.locator('input[type="file"]').setInputFiles({
       name: 'alta.png',

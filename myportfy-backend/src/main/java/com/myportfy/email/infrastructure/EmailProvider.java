@@ -38,7 +38,8 @@ public interface EmailProvider {
      * com remetente inválido/ausente. Alimenta o
      * {@code emailConfirmationSent} honesto do cadastro: o site só
      * promete o e-mail de confirmação quando isto é true e o envio
-     * não falhou.
+     * foi despachado (#1188: o envio é assíncrono e a resposta não
+     * espera o desfecho dele).
      */
     boolean canDeliverToAnyRecipient();
 

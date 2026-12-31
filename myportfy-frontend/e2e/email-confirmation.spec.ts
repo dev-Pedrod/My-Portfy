@@ -96,7 +96,7 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
       .getByRole('textbox', { name: /^título$/i })
       .fill('Post sem confirmação');
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Tentativa de publicar sem confirmar o e-mail.');
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(dialog.getByText(/confirmar seu e-mail/i)).toBeVisible({

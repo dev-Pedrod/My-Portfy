@@ -77,9 +77,12 @@
   mesma transação (incrementa `token_version`, revoga os refresh —
   que não voltam — e invalida o cache público do
   autor/portfólio).
-- Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
-  falhou **e** o provedor entrega a qualquer destinatário. Falha de
-  e-mail nunca derruba o cadastro nem é prometida na UI.
+- Cadastro retorna `emailConfirmationSent`: `true` quando o envio
+  foi despachado **e** o provedor entrega a qualquer destinatário.
+  Desde a #1188 o envio é assíncrono: a resposta não espera o
+  provedor, e a falha dele depois do despacho só aparece em log,
+  sem derrubar o cadastro nem ser prometida na UI — se o e-mail
+  não chegar, o usuário usa o reenvio.
 - Confirmação/reset por token com expiração; o banco guarda só o
   hash SHA-256 do token (#1119), como no refresh token — o valor
   cru existe apenas no link do e-mail e a validação hasheia o

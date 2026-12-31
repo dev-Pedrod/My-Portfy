@@ -185,6 +185,41 @@ describe('detalhe: foto centrada quando o teto de 85vh encolhe a caixa (#1149)',
   });
 });
 
+describe('feed no celular: o retrato que cabe não estreita a moldura (#1176)', () => {
+  const coverBlock = postCardStyles.slice(
+    postCardStyles.indexOf('export const Cover'),
+    postCardStyles.indexOf('export const PostImage'),
+  );
+
+  it('o estreitamento do retrato (largura pela proporção + margens automáticas) é só do PC', () => {
+    // A declaração mora dentro da media de desktop. Fora dela,
+    // no celular, ela estreitava a moldura (80% numa 4:5) e a
+    // margem automática da centragem era anulada pelo shorthand
+    // de margem do full-bleed (#673): no CSS gerado a media de
+    // celular sai depois da regra base e o `margin` dela zera as
+    // margens laterais. A moldura estreita colava na esquerda e
+    // a folga inteira virava uma faixa à direita da foto (print
+    // do João). A geometria de tela é a jornada da #1176 em
+    // feed-photo-frame.spec.ts.
+    const narrowing =
+      /@media \(min-width: 821px\) \{\s*width: \$\{\$frameRatio \* 100\}%;\s*margin-left: auto;\s*margin-right: auto;\s*\}/;
+    expect(coverBlock).toMatch(narrowing);
+    // E é a única largura pela proporção da Cover: nenhuma cópia
+    // fora da media pode voltar a estreitar no celular.
+    expect(coverBlock.match(/width: \$\{\$frameRatio \* 100\}%/g)).toHaveLength(
+      1,
+    );
+  });
+
+  it('o abraço pela proporção segue fora de media: é ele que dá a altura da moldura no celular', () => {
+    // Largura toda (full-bleed) × altura pela proporção = a foto
+    // inteira sem faixa, no celular também.
+    expect(coverBlock).toMatch(
+      /aspect-ratio: \$\{\$frameRatio\} \/ 1;\s*max-height: 85vh;/,
+    );
+  });
+});
+
 describe('post action bar right group (#1066)', () => {
   it('a linha ocupa a largura toda e o grupo da direita cola no canto', () => {
     // Sem o flex: 1 na linha, o margin-left: auto do grupo da
