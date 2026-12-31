@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import {
   PASSWORD,
@@ -11,6 +11,23 @@ import {
   emailChangeConfirmationLinkFromMailpit,
   emailChangeReleaseLinkFromMailpit,
 } from './helpers';
+
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
 
 // Post recém-publicado por um autor confirmado: é o mais novo
 // do feed e aparece na primeira página mesmo com a suíte
@@ -264,7 +281,7 @@ test.describe('aviso de e-mail não confirmado no clique (#1068)', () => {
     await applySession(page, user);
 
     await page.goto(`/post/${postId}`);
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    const dialog = detailScope(page);
     await expect(dialog).toBeVisible({ timeout: 20_000 });
 
     const react = dialog.getByRole('button', {
@@ -289,7 +306,7 @@ test.describe('aviso de e-mail não confirmado no clique (#1068)', () => {
     // Round-trip: recarregar a página mantém o post sem a
     // minha reação (nada foi enfileirado nem persistido).
     await page.reload();
-    const reloaded = page.getByRole('dialog', { name: /publicação/i });
+    const reloaded = detailScope(page);
     await expect(
       reloaded.getByRole('button', { name: /reagir à publicação/i }),
     ).toHaveAttribute('aria-pressed', 'false', { timeout: 20_000 });
