@@ -102,9 +102,7 @@ test.describe('seletor de visibilidade só com o olho no composer', () => {
       composer.getByRole('textbox', { name: 'Título' }),
     ).toBeVisible();
     await expect(composer.getByText('0/50')).toBeVisible();
-    await expect(
-      composer.getByRole('textbox', { name: /conteúdo da publicação/i }),
-    ).toBeVisible();
+    await expect(composer.getByLabel(/conteúdo da publicação/i)).toBeVisible();
     await expect(
       composer.getByRole('button', { name: /^publicar$/i }),
     ).toBeVisible();
@@ -167,7 +165,7 @@ test.describe('seletor de visibilidade só com o olho no composer', () => {
     const title = 'Post com seletor só ícone ' + author.username;
     await composer.getByRole('textbox', { name: 'Título' }).fill(title);
     await composer
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Conteúdo publicado com o contador liberado neste post.');
     const created = page.waitForResponse(
       (response) =>
@@ -203,7 +201,7 @@ test.describe('seletor de visibilidade só com o olho no composer', () => {
     const title = 'Post para editar ' + author.username;
     await composer.getByRole('textbox', { name: 'Título' }).fill(title);
     await composer
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Conteúdo do post que será editado.');
     const created = page.waitForResponse(
       (response) =>

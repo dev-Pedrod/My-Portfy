@@ -53,7 +53,7 @@ test.describe('autenticação', () => {
       .getByRole('textbox', { name: /^título$/i })
       .fill(`Post de ${user.username}`);
     await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Primeira publicação após confirmar o e-mail.');
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(page.getByText(`Post de ${user.username}`)).toBeVisible();

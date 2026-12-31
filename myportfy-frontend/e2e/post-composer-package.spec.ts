@@ -102,9 +102,7 @@ test.describe('pacote do composer (#1042)', () => {
       { length: 40 },
       (_, index) => `Linha ${index + 1} do texto longo da jornada.`,
     ).join('\n');
-    await composer
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
-      .fill(longText);
+    await composer.getByLabel(/conteúdo da publicação/i).fill(longText);
 
     const header = composer.locator('header');
     const scrolled = await composer.evaluate((el) => {

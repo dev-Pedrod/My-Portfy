@@ -1,0 +1,221 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+
+/**
+ * Sugestões de #categoria e @pessoa no composer (#1179): a lista abre
+ * acima do editor, inteira e sem corte pelo modal, na criação e na
+ * edição; enquanto a busca de usuários roda, aparece o balão
+ * "Carregando" acima do editor. O comentário mantém a lista abaixo.
+ * Roda nos projetos desktop e mobile.
+ */
+
+type Box = { top: number; bottom: number; left: number; right: number };
+
+async function boxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  return {
+    top: box!.y,
+    bottom: box!.y + box!.height,
+    left: box!.x,
+    right: box!.x + box!.width,
+  };
+}
+
+/** Editor inteiro: a caixa com a barra de formatação e o conteúdo. */
+async function editorBox(dialog: Locator): Promise<Box> {
+  const content = dialog.getByLabel(/conteúdo da publicação/i);
+  const wrap = content.locator('xpath=..');
+  return boxOf(wrap);
+}
+
+async function expectAboveEditor(
+  page: Page,
+  dialog: Locator,
+  floating: Locator,
+) {
+  await expect(floating).toBeVisible();
+  const item = await boxOf(floating);
+  const editor = await editorBox(dialog);
+  const modal = await boxOf(dialog);
+  const viewport = page.viewportSize()!;
+  // Acima do editor.
+  expect(item.bottom).toBeLessThanOrEqual(editor.top);
+  // Inteiro dentro da viewport.
+  expect(item.top).toBeGreaterThanOrEqual(0);
+  expect(item.bottom).toBeLessThanOrEqual(viewport.height);
+  expect(item.left).toBeGreaterThanOrEqual(0);
+  expect(item.right).toBeLessThanOrEqual(viewport.width);
+  // Fora do modal no DOM: o overflow do modal não pode cortá-lo.
+  expect(
+    await floating.evaluate(
+      (element, modalLabel) =>
+        element.closest('[role="dialog"][aria-label="' + modalLabel + '"]') ===
+        null,
+      (await dialog.getAttribute('aria-label')) ?? '',
+    ),
+  ).toBe(true);
+  // Nenhum ancestral com overflow recorta a lista.
+  const clippedBy = await floating.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    let parent = element.parentElement;
+    while (parent && parent !== document.body) {
+      const style = getComputedStyle(parent);
+      if (/(auto|hidden|scroll|clip)/.test(style.overflowY + style.overflowX)) {
+        const box = parent.getBoundingClientRect();
+        if (
+          rect.top < box.top - 0.5 ||
+          rect.bottom > box.bottom + 0.5 ||
+          rect.left < box.left - 0.5 ||
+          rect.right > box.right + 0.5
+        ) {
+          return parent.tagName;
+        }
+      }
+      parent = parent.parentElement;
+    }
+    return null;
+  });
+  expect(clippedBy).toBeNull();
+  expect(modal.bottom).toBeGreaterThan(modal.top);
+}
+
+async function openComposer(page: Page, mobile: boolean) {
+  await page.goto('/feed');
+  await page
+    .getByRole('button', {
+      name: mobile ? 'Nova publicação' : /criar publicação/i,
+    })
+    .first()
+    .click();
+  const composer = page.getByRole('dialog', { name: /criar publicação/i });
+  await expect(composer).toBeVisible();
+  await expect(composer.getByLabel(/conteúdo da publicação/i)).toBeVisible();
+  return composer;
+}
+
+async function checkSuggestions(page: Page, dialog: Locator, prefix: string) {
+  const content = dialog.getByLabel(/conteúdo da publicação/i);
+  const list = page.getByRole('listbox', { name: 'Sugestões' });
+  const tip = page.getByRole('status').filter({ hasText: 'Carregando' });
+
+  // SUG-01, SUG-03, SUG-04, SUG-12: categorias acima, sem balão.
+  await content.click();
+  await page.keyboard.type(prefix + '#');
+  await expect(list).toBeVisible();
+  await expect(list.getByRole('option').first()).toBeVisible();
+  await expect(tip).toHaveCount(0);
+  await expectAboveEditor(page, dialog, list);
+  await expect(content).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Backspace');
+  await expect(list).toBeHidden();
+
+  // SUG-06: balão enquanto a busca de usuários está pendente.
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/users/suggestions**', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.keyboard.type('@');
+  await expect(tip).toBeVisible();
+  await expectAboveEditor(page, dialog, tip);
+
+  // SUG-02, SUG-07: a lista de usuários substitui o balão, acima.
+  release();
+  await expect(list).toBeVisible();
+  await expect(tip).toHaveCount(0);
+  await expect(list.getByRole('option').first()).toBeVisible();
+  await expectAboveEditor(page, dialog, list);
+
+  // SUG-09: escolher com o teclado insere a menção.
+  await page.keyboard.press('Enter');
+  await expect(list).toBeHidden();
+  await expect(content.locator('.tag-chip')).toHaveCount(2);
+  await page.unroute('**/users/suggestions**');
+}
+
+test.describe('sugestões de # e @ acima do editor no composer', () => {
+  test('SUG-01 SUG-02 SUG-03 SUG-04 SUG-06 SUG-07 SUG-09 SUG-12 #1179 criar publicação: listas acima do editor e balão Carregando @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const mobile = testInfo.project.name === 'mobile-chromium';
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    );
+    const author = await createConfirmedUser('sugere');
+    await applySession(page, author);
+    const composer = await openComposer(page, mobile);
+    await checkSuggestions(page, composer, '');
+  });
+
+  test('SUG-01 SUG-02 SUG-04 SUG-06 #1179 editar publicação: listas acima do editor e balão Carregando @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const mobile = testInfo.project.name === 'mobile-chromium';
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    );
+    const author = await createConfirmedUser('sugedit');
+    const postId = await createPostViaApi(author, {
+      title: 'Post para editar sugestões ' + author.username,
+      content: 'Texto do post editado.',
+    });
+    await applySession(page, author);
+    await page.goto('/feed');
+    const edit = page
+      .getByRole('button', { name: 'Editar publicação' })
+      .first();
+    if (!(await edit.isVisible().catch(() => false))) {
+      await page.goto('/post/' + postId);
+    }
+    await page
+      .getByRole('button', { name: 'Editar publicação' })
+      .first()
+      .click();
+    const editor = page.getByRole('dialog', { name: 'Editar publicação' });
+    await expect(editor).toBeVisible();
+    await checkSuggestions(page, editor, ' ');
+  });
+
+  test('SUG-13 #1179 comentário: a lista de usuários continua abaixo do campo @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const mobile = testInfo.project.name === 'mobile-chromium';
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    );
+    const author = await createConfirmedUser('sugcom');
+    await createPostViaApi(author, {
+      title: 'Post com comentário ' + author.username,
+      content: 'Texto do post com comentário.',
+    });
+    await applySession(page, author);
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /comentários/i })
+      .first()
+      .click();
+    const field = page.getByRole('textbox', { name: 'Novo comentário' });
+    await expect(field).toBeVisible();
+    await field.click();
+    await page.keyboard.type('@');
+    const list = page.getByRole('listbox', { name: 'Sugestões' });
+    await expect(list).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Carregando' }),
+    ).toHaveCount(0);
+    const listBox = await boxOf(list);
+    const fieldBox = await boxOf(field);
+    expect(listBox.top).toBeGreaterThanOrEqual(fieldBox.bottom - 1);
+    expect(
+      await list.evaluate((element) => element.parentElement !== document.body),
+    ).toBe(true);
+  });
+});
