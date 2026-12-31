@@ -166,9 +166,20 @@ test.describe('feed e publicações', () => {
     // no modo página (#1156) a casca também abriga a navbar do
     // app, e o primeiro img dela é a logo; dentro do article, o
     // primeiro img é o avatar do autor. A URL mira a foto mesma.
-    await expect(
-      detail.locator('article').locator(`img[src="${created.imageURL}"]`),
-    ).toBeVisible();
+    const photo = detail
+      .locator('article')
+      .locator(`img[src="${created.imageURL}"]`);
+    // O PostImage do detalhe não tem aspect-ratio nem dimensões
+    // antes da carga: a caixa nasce vazia e o toBeVisible lê
+    // "hidden" até o download terminar, e a foto de ~9,7MB passa
+    // do orçamento esperando a caixa nascer. Espera a carga real
+    // primeiro (o idioma das specs de moldura): naturalWidth > 0
+    // afirma que a foto em resolução real carregou, que é o
+    // assunto deste teste; só então a visibilidade é conferida.
+    await expect
+      .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(photo).toBeVisible();
   });
 
   test('prévia abaixo do texto, sem etapa de recorte, e capa quadrada no feed após recarregar @smoke', async ({
