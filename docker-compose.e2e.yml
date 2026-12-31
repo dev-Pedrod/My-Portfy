@@ -1,8 +1,10 @@
-# Stack descartável da suíte E2E (issue #271): front, back, Postgres
-# e stub de e-mail (Mailpit). Nenhum provedor externo real é chamado:
-# e-mail vai para o Mailpit e imagem usa o provedor stub do perfil
-# `e2e` do back. Subir: docker compose -f docker-compose.e2e.yml up
-# --build --wait. Derrubar limpando tudo: ... down -v.
+# Stack descartável da suíte E2E (issue #271): front, back, Postgres,
+# stub de e-mail (Mailpit) e dublê local do siteverify do Turnstile.
+# Nenhum provedor externo real é chamado: e-mail vai para o Mailpit,
+# a verificação anti-robô vai para o dublê local e imagem usa o
+# provedor stub do perfil `e2e` do back. Subir: docker compose -f
+# docker-compose.e2e.yml up --build --wait. Derrubar limpando tudo:
+# ... down -v.
 # Ver docs/e2e.md.
 services:
   db:
@@ -27,6 +29,23 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  # Dublê local do siteverify do Turnstile (#880): o Mailpit é imagem
+  # pronta e não serve endpoint arbitrário, então o dublê é um serviço
+  # próprio mínimo (e2e-stubs/turnstile, Node sem dependências). Ele
+  # confere a secret de teste como o siteverify real e aprova qualquer
+  # token com ela, que é o comportamento da secret oficial de teste.
+  # Só existe dentro da rede do compose: nenhuma porta no host.
+  turnstile-stub:
+    build:
+      context: ./e2e-stubs/turnstile
+    environment:
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
 
   backend:
     build:
@@ -67,6 +86,12 @@ services:
       # widgets de teste) — nenhuma chave real na stack. O par no
       # front é a site key de teste nos args do build abaixo.
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      # Siteverify no dublê local (serviço turnstile-stub acima): sem
+      # a sobrescrita, cada cadastro e recuperação da suíte pagava uma
+      # chamada HTTPS real e síncrona à Cloudflare. Só esta stack
+      # define a variável; produção não define e segue no padrão do
+      # back, a URL real.
+      TURNSTILE_SITEVERIFY_URL: http://turnstile-stub:8080/siteverify
       # A suíte cria dezenas de contas do mesmo IP: limites de abuso
       # sobem só neste ambiente descartável (produção não muda).
       RATE_LIMIT_LOGIN_PER_EMAIL_IP: "100000"
@@ -87,6 +112,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      turnstile-stub:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
       interval: 3s
