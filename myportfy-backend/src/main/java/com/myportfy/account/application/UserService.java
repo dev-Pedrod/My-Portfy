@@ -173,8 +173,9 @@ public class UserService implements org.springframework.security.core.userdetail
     /**
      * Sem @Transactional de propósito: o saveAndFlush commita o usuário
      * antes do e-mail, então uma falha no provedor de e-mail nunca
-     * desfaz o cadastro. Retorna se a confirmação foi enviada de
-     * verdade (ver UserService.create).
+     * desfaz o cadastro. Retorna se a confirmação foi despachada para
+     * um provedor que entrega a qualquer destinatário (#1188): o envio
+     * em si é assíncrono e a resposta não espera o provedor.
      */
     public boolean create(User object) {
         object.setId(null);
@@ -185,8 +186,8 @@ public class UserService implements org.springframework.security.core.userdetail
         object.setProfilePictureURL(null);
         userRepository.saveAndFlush(object);
         log.info("New user created: {}", object.getUsername());
-        // Efeito colateral via evento de domínio: o listener de e-mail
-        // roda síncrono e marca se a confirmação saiu de verdade.
+        // Efeito colateral via evento de domínio: o listener despacha
+        // o e-mail de forma assíncrona e marca a capacidade de entrega.
         UserRegisteredEvent event = new UserRegisteredEvent(object);
         eventPublisher.publishEvent(event);
         return event.isConfirmationEmailSent();
