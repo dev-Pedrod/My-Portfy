@@ -28,9 +28,7 @@ test.describe('arrastar e colar imagem (#638)', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
-      .click();
+    await dialog.getByLabel(/conteúdo da publicação/i).click();
     await page.evaluate(() => {
       const file = new File(['img'], 'colada.png', { type: 'image/png' });
       const transfer = new DataTransfer();

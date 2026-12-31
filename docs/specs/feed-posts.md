@@ -217,8 +217,9 @@
   e sem traço de divisão — e o rodapé (Foto/Publicar) também
   perde o traço. O controle de visibilidade do contador (#853)
   vira um **chip compacto na linha do autor** (olhinho do estado
-  efetivo + setinha, sem o texto do estado), abrindo o mesmo painel de
-  três estados. O estado atual fica no nome acessível
+  efetivo, sem setinha, sem borda e sem fundo em repouso), abrindo o
+  mesmo painel de três estados. No hover ganha fundo leve e no foco por
+  teclado mostra o contorno de foco (#1177). O estado atual fica no nome acessível
   (`Contador de visualizações: <opção>`) e num tooltip no mesmo
   balão claro do contador do post, exibido no hover e no foco por
   teclado; o chip mantém alvo de toque de pelo menos 44px. Vale
@@ -1006,7 +1007,8 @@ visualizações)))` (o piso de 25 impede post novo de nascer
   sai para o autor, que é quem o edita: ele controla por post no
   olhinho da linha de ações (painel de três estados com
   aplicação imediata pelo PUT do post) e no editor (chip só com
-  ícone e seta na linha do autor, salva junto do post) (#853).
+  o olho, sem seta e sem borda, na linha do autor, salva junto do post)
+  (#853, #1177).
   Nunca existe lista de quem viu.
 - Escrita do override (#852): `POST /posts` e `PUT /posts/{id}`
   aceitam `viewCountVisibilityOverride` (`PUBLIC`/`ONLY_AUTHOR`).

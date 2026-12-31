@@ -845,10 +845,20 @@ describe('Post cover fit híbrido (#857)', () => {
  * inteira no quadrado define a moldura. Na #924 o abraço era só
  * do desktop (regra numa media de 821px sobre a imagem); na
  * #1040 ele vale em TODAS as telas e a regra mora na moldura
- * (Cover), sem media — a imagem só preenche a moldura. Sem
- * abraço — foto quadrada, retrato em cover, detalhe — a
- * moldura segue o quadrado de hoje. Os testes leem o CSS
- * gerado e o estilo computado da moldura.
+ * (Cover) — a imagem só preenche a moldura. Sem abraço — foto
+ * quadrada, retrato em cover, detalhe — a moldura segue o
+ * quadrado de hoje. Os testes leem o CSS gerado e o estilo
+ * computado da moldura.
+ *
+ * Emenda da #1176: o ESTREITAMENTO do retrato que cabe
+ * (largura pela proporção + margens automáticas) voltou a ser
+ * só do desktop (media de 821px). No celular ele estreitava a
+ * moldura e a centragem se perdia: a media do full-bleed
+ * (#673) sai depois da regra base no CSS gerado e o shorthand
+ * de margem dela zerava as margens automáticas — a moldura
+ * colava na esquerda, com a faixa toda à direita (print do
+ * João). No celular a moldura é full-bleed na largura toda,
+ * com a altura pela proporção do abraço.
  */
 describe('Post cover: moldura que abraça a foto (#924/#1040)', () => {
   const cloudinaryURL =
@@ -906,14 +916,28 @@ describe('Post cover: moldura que abraça a foto (#924/#1040)', () => {
     expect(computedRatio).toBeCloseTo(1600 / 900, 3);
   });
 
-  it('foto 4:5: a moldura abraça pela altura do quadrado, mais estreita e centrada', () => {
+  it('foto 4:5: a moldura abraça pela altura do quadrado; o estreitamento é só do PC (#1176)', () => {
     const { container } = renderPost(null, { imageURL: cloudinaryURL });
     const img = coverImage(container);
     loadWithSize(img, 800, 1000);
-    const rule = hugRuleOf(coverOf(container));
+    const cover = coverOf(container);
+    const rule = hugRuleOf(cover);
     expect(rule).not.toBeNull();
     expect(rule).toContain(`aspect-ratio:${800 / 1000}/1`);
-    expect(rule).toContain('width:80%');
+    // A regra base NÃO estreita: no celular a moldura é
+    // full-bleed na largura toda (a altura segue a proporção).
+    expect(rule).not.toContain('width:80%');
+    // O estreitamento centrado mora na media de desktop, sobre
+    // a mesma classe da moldura.
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((tag) => tag.textContent ?? '')
+      .join('\n');
+    const narrowing = Array.from(cover.classList).some((cls) =>
+      new RegExp(
+        `@media \\(min-width: ?821px\\)\\{\\.${cls}\\{[^}]*width:80%;margin-left:auto;margin-right:auto`,
+      ).test(css),
+    );
+    expect(narrowing).toBe(true);
   });
 
   it('foto quadrada (1:1): sem abraço — a moldura é o quadrado em qualquer largura', () => {

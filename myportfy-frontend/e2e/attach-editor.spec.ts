@@ -42,7 +42,7 @@ test.describe('editor ao anexar foto (#1041)', () => {
     const composer = page.getByRole('dialog', { name: /criar publicação/i });
     await composer.getByRole('textbox', { name: /^título$/i }).fill(title);
     await composer
-      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .getByLabel(/conteúdo da publicação/i)
       .fill('Publicação da jornada do editor ao anexar (#1041).');
     await composer.getByLabel(/adicionar imagem/i).setInputFiles({
       name: 'foto.png',

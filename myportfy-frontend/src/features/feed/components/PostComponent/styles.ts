@@ -225,21 +225,30 @@ export const Cover = styled.div<{
       css`
         /* Foto única que cabe no quadrado (proposta de
          * 2026-12-28): a moldura abraça o tamanho exato da foto
-         * em TODAS as telas — o quadrado é só o máximo. Retrato
-         * que cabe (proporção < 1) abraça pela altura do
-         * quadrado: a moldura fica mais estreita que a coluna,
-         * centrada — e o selo continua no canto da foto, porque
-         * ele mora na moldura. Acima do teto de 85vh a foto
-         * volta a conter com as faixas mínimas, como no
-         * detalhe. */
+         * em TODAS as telas — o quadrado é só o máximo. Paisagem
+         * abraça na largura da coluna; retrato que cabe
+         * (proporção < 1) abraça pela altura do quadrado. Acima
+         * do teto de 85vh a foto volta a conter com as faixas
+         * mínimas, como no detalhe. O ESTREITAMENTO do retrato
+         * (largura pela proporção, centrada pelas margens
+         * automáticas) é só do PC: no celular a moldura é
+         * full-bleed (#673) e ocupa a largura toda, com a altura
+         * pela proporção. Sem o corte de tela, o estreitamento
+         * vazava para o celular e a margem automática dele era
+         * anulada pelo shorthand de margem do full-bleed (no CSS
+         * gerado, a media de celular sai depois da regra base):
+         * a moldura estreita colava na esquerda e a folga virava
+         * uma faixa só, à direita da foto (#1176). */
         aspect-ratio: ${$frameRatio} / 1;
         max-height: 85vh;
         ${
           $frameRatio < 1 &&
           css`
-            width: ${$frameRatio * 100}%;
-            margin-left: auto;
-            margin-right: auto;
+            @media (min-width: 821px) {
+              width: ${$frameRatio * 100}%;
+              margin-left: auto;
+              margin-right: auto;
+            }
           `
         }
       `

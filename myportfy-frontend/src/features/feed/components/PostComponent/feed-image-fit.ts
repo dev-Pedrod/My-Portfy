@@ -55,10 +55,14 @@ export const feedDesktopFrameRatio = (
  * se a foto cabe inteira nele (o ramo contain da #857), a
  * moldura abraça o tamanho exato dela, sem faixa nenhuma, no
  * celular também. Paisagem: a moldura assume a proporção da foto
- * na largura da coluna. Retrato que cabe (4:5 a 1:1): a moldura
- * assume a proporção na ALTURA do quadrado e fica mais estreita
- * que a coluna, centrada. Retrato extremo (cover) e foto
- * quadrada seguem como hoje: null.
+ * na largura da coluna. Retrato que cabe (4:5 a 1:1): no PC a
+ * moldura assume a proporção na ALTURA do quadrado e fica mais
+ * estreita que a coluna, centrada; no celular ela ocupa a
+ * largura toda e a altura segue a proporção — o estreitamento
+ * no celular colava a moldura na esquerda, porque a media do
+ * full-bleed (#673) anulava a margem automática da centragem
+ * (#1176). Retrato extremo (cover) e foto quadrada seguem como
+ * hoje: null.
  */
 export const feedFrameRatio = (
   ratio: number | null | undefined,
