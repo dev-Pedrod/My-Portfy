@@ -19,8 +19,11 @@ export const Tip = styled.span<{ $visible: boolean }>`
   ${({ theme, $visible }) => css`
     position: absolute;
     bottom: calc(100% + 0.4rem);
-    left: 50%;
-    transform: translateX(-50%);
+    /* Alinhado à borda direita da âncora, crescendo para a
+       esquerda: as duas âncoras (selo no canto da moldura e a
+       linha própria à direita) moram na borda direita, e o balão
+       centralizado vazava e era cortado pela moldura/tela. */
+    right: 0;
     padding: 0.6rem 1rem;
     border: 1px solid ${theme.colors.border};
     border-radius: 1rem;
