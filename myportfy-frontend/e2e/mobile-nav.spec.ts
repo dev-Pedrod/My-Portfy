@@ -475,103 +475,21 @@ test.describe('barras que deslizam com a rolagem (#758)', () => {
       .toBeGreaterThanOrEqual(viewport!.height - 1);
   });
 });
-
-test.describe('barras que deslizam com a rolagem do post aberto (#1156)', () => {
-  // No post aberto quem rola é o diálogo, não a janela: a jornada
-  // prova que essa rolagem interna dirige as MESMAS barras do app
-  // (#758) — descer dentro do post esconde, subir traz de volta, e
-  // o estado vale ao fechar. As caixas da navbar são lidas por
-  // geometria mesmo com o diálogo por cima: é a translação da
-  // barra que está em prova, como na jornada da #758.
-  test('rolar dentro do post aberto esconde as barras e subir traz de volta @smoke', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== 'mobile-chromium',
-      'o recolhimento das barras é só do celular',
-    );
-    const author = await createConfirmedUser('postorolagem');
-    // Apoios para o feed rolar bem além dos 72px do recolhimento.
-    for (let index = 1; index <= 3; index += 1) {
-      await createPostViaApi(author, {
-        title: `Post de apoio ${index} de ${author.username}`,
-        content: 'Conteúdo de apoio da jornada das barras no post aberto.',
-      });
-    }
-    // O post aberto da jornada é o mais recente (topo do feed) e
-    // tem conteúdo de sobra para o diálogo rolar por dentro: foto,
-    // texto e comentários.
-    const targetTitle = `Post aberto da rolagem de ${author.username}`;
-    const targetId = await createPostViaApi(author, {
-      title: targetTitle,
-      content:
-        'Post da jornada das barras no post aberto: foto, texto longo ' +
-        'e comentários para o diálogo rolar por dentro, sem a janela ' +
-        'se mexer. É essa rolagem interna que tem que esconder e ' +
-        'trazer de volta as barras do aplicativo.',
-    });
-    await addPhotoToPost(author, targetId);
-    for (let index = 1; index <= 6; index += 1) {
-      await addComment(
-        author,
-        targetId,
-        `Comentário ${index} da jornada das barras no post aberto, ` +
-          'para a conversa passar da altura da tela.',
-      );
-    }
-    await applySession(page, author);
-    await page.goto('/feed');
-    await expect(page.locator('article').first()).toBeVisible({
-      timeout: 20_000,
-    });
-
-    const banner = page.getByRole('banner');
-    const bottomBar = page.getByRole('navigation', {
-      name: /navegação inferior/i,
-    });
-    const viewport = page.viewportSize();
-    expect(viewport).not.toBeNull();
-
-    // Descer no feed esconde as duas barras (#758)...
-    await page.evaluate(() => window.scrollTo(0, 900));
-    await expect
-      .poll(async () => {
-        const box = await bottomBar.boundingBox();
-        return box ? box.y : Number.NaN;
-      })
-      .toBeGreaterThanOrEqual(viewport!.height - 1);
-
-    // ...e subir um pouco, sem voltar ao topo, traz as duas de
-    // volta com a janela ainda rolada: é deste estado que o post
-    // abre no uso real.
-    await page.evaluate(() => window.scrollTo(0, 150));
-    await expect
-      .poll(
-        async () => Math.abs((await page.evaluate(() => window.scrollY)) - 150),
-        { timeout: 20_000 },
-      )
-      .toBeLessThanOrEqual(2);
-    await expect
-      .poll(async () => {
-        const box = await banner.boundingBox();
-        return box ? box.y : Number.NaN;
-      })
-      .toBeGreaterThanOrEqual(0);
-    await expect
-      .poll(async () => {
-        const box = await bottomBar.boundingBox();
-        return box ? box.y + box.height : Number.NaN;
-      })
-      .toBeLessThanOrEqual(viewport!.height + 1);
-
-    // Abre o post pelo título do cartão, com toque sem rolagem
-    // prévia (ver tapLocator): rolar a janela aqui mudaria o
-    // estado das barras que a jornada mede.
+test.describe('post aberto como página que rola (#1156)', () => {
+  // Direção aprovada pelo João em 2026-12-30: no celular o post
+  // aberto é uma PÁGINA — quem rola é a janela, igual ao feed. As
+  // barras do app (navbar superior e menu inferior) abrem junto,
+  // recolhem ao descer e voltam ao subir, pela mesma régua da
+  // #758; a foto sobe junto com a página; a barra própria do post
+  // ("Publicação", com o Voltar) cola no topo quando a navbar
+  // recolhe. Sem papel de diálogo no celular: é página, não modal.
+  async function openTargetPost(page: Page, targetTitle: string) {
     const card = page
       .locator('article')
       .filter({ hasText: targetTitle })
       .first();
     const titleText = card.getByText(targetTitle);
+    const viewport = page.viewportSize();
     await expect
       .poll(
         async () => {
@@ -585,68 +503,123 @@ test.describe('barras que deslizam com a rolagem do post aberto (#1156)', () => 
       .toBe(true);
     await waitForHitTarget(titleText);
     await tapLocator(page, titleText);
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
-    await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/post\//);
+    await expect(page.getByRole('button', { name: 'Voltar' })).toBeVisible();
+  }
 
-    // Estado de hoje do post aberto: o menu inferior nem é
-    // renderizado com um diálogo aberto (o modal manda na tela) e
-    // a navbar superior fica atrás do diálogo — o que a #1156
-    // liga é a rolagem do diálogo ao progresso compartilhado.
-    await expect(bottomBar).toHaveCount(0);
-
-    // Rolar para baixo DENTRO do diálogo esconde a navbar
-    // superior (a caixa dela sai pelo topo)...
-    const dialogBox = await dialog.boundingBox();
-    expect(dialogBox).not.toBeNull();
-    await page.mouse.move(
-      dialogBox!.x + dialogBox!.width / 2,
-      dialogBox!.y + dialogBox!.height / 2,
+  test('rolar a página do post aberto esconde as barras e subir traz de volta @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o post aberto como página é só do celular',
     );
-    await page.mouse.wheel(0, 1400);
-    await expect
-      .poll(() => dialog.evaluate((element) => element.scrollTop))
-      .toBeGreaterThan(250);
+    const author = await createConfirmedUser('postopagina');
+    // Apoios para o feed rolar bem além dos 72px do recolhimento.
+    for (let index = 1; index <= 3; index += 1) {
+      await createPostViaApi(author, {
+        title: `Post de apoio ${index} de ${author.username}`,
+        content: 'Conteúdo de apoio da jornada do post aberto como página.',
+      });
+    }
+    const targetTitle = `Post aberto da página de ${author.username}`;
+    const targetId = await createPostViaApi(author, {
+      title: targetTitle,
+      content:
+        'Post da jornada do post aberto como página: foto, texto ' +
+        'e comentários para a página rolar longe, com as barras do ' +
+        'aplicativo recolhendo e voltando como no feed.',
+    });
+    await addPhotoToPost(author, targetId);
+    for (let index = 1; index <= 8; index += 1) {
+      await addComment(
+        author,
+        targetId,
+        `Comentário ${index} da jornada do post aberto como página, ` +
+          'para a conversa passar da altura da tela.',
+      );
+    }
+    await applySession(page, author);
+    await page.goto('/feed');
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    // Com o fundo fora de cena, as barras visíveis são as da
+    // página do post (as do feed estão no #root escondido).
+    const banner = page.locator('header:visible').first();
+    const bottomBar = page
+      .locator('nav[aria-label="Navegação inferior"]:visible')
+      .first();
+
+    // Descer no feed esconde as duas barras (#758)...
+    await page.evaluate(() => window.scrollTo(0, 900));
     await expect
       .poll(async () => {
-        const box = await banner.boundingBox();
-        return box ? box.y + box.height : Number.NaN;
+        const bar = page
+          .locator('nav[aria-label="Navegação inferior"]')
+          .first();
+        const box = await bar.boundingBox();
+        return box ? box.y : Number.NaN;
       })
-      .toBeLessThanOrEqual(1);
+      .toBeGreaterThanOrEqual(viewport!.height - 1);
 
-    // ...sem tocar na top bar do próprio detalhe, que é fixa no
-    // diálogo e continua no topo, com o Voltar visível.
-    const backButton = dialog.getByRole('button', { name: 'Voltar' });
-    await expect(backButton).toBeVisible();
-    const backBox = await backButton.boundingBox();
-    expect(backBox).not.toBeNull();
-    expect(backBox!.y).toBeLessThanOrEqual(1);
-
-    // Rolar para cima dentro do diálogo traz a navbar de volta,
-    // ainda com o post aberto.
-    await page.mouse.wheel(0, -1400);
+    // ...e subir um pouco, sem voltar ao topo, traz as duas de
+    // volta com a janela ainda rolada: é deste estado (e desta
+    // posição, 150) que o post abre e para o qual o feed volta.
+    await page.evaluate(() => window.scrollTo(0, 150));
     await expect
-      .poll(() => dialog.evaluate((element) => element.scrollTop))
-      .toBeLessThan(50);
+      .poll(
+        async () => Math.abs((await page.evaluate(() => window.scrollY)) - 150),
+        { timeout: 20_000 },
+      )
+      .toBeLessThanOrEqual(2);
+
+    await openTargetPost(page, targetTitle);
+
+    // Página, não modal: nenhum diálogo "Publicação" no celular,
+    // e as barras do app ABERTAS junto com o post.
+    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
+      0,
+    );
     await expect
       .poll(async () => {
         const box = await banner.boundingBox();
         return box ? box.y : Number.NaN;
       })
       .toBeGreaterThanOrEqual(0);
-
-    // Descer de novo dentro do post e fechar: o feed recebe as
-    // barras escondidas, porque a última rolagem foi para baixo.
-    await page.mouse.wheel(0, 1400);
     await expect
-      .poll(() => dialog.evaluate((element) => element.scrollTop))
-      .toBeGreaterThan(250);
-    // Fecha pelo toque sem rolagem (ver tapLocator): o click()
-    // comum poderia rolar o diálogo para revelar o botão e mudar
-    // o progresso que o fechamento tem que preservar.
-    await tapLocator(page, backButton);
-    await expect(dialog).toBeHidden();
-    await expect(page).toHaveURL(/\/feed/);
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(viewport!.height + 1);
+
+    // A barra própria do post cola LOGO ABAIXO da navbar do app.
+    const backButton = page.getByRole('button', { name: 'Voltar' });
+    const bannerBox = await banner.boundingBox();
+    const backBox = await backButton.boundingBox();
+    expect(bannerBox).not.toBeNull();
+    expect(backBox).not.toBeNull();
+    expect(
+      Math.abs(backBox!.y - (bannerBox!.y + bannerBox!.height)),
+    ).toBeLessThanOrEqual(2);
+
+    // Descer a PÁGINA do post: a janela é quem rola...
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(600);
+
+    // ...as duas barras recolhem como no feed...
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(1);
     await expect
       .poll(async () => {
         const box = await bottomBar.boundingBox();
@@ -654,13 +627,158 @@ test.describe('barras que deslizam com a rolagem do post aberto (#1156)', () => 
       })
       .toBeGreaterThanOrEqual(viewport!.height - 1);
 
-    // E subir no feed traz o menu inferior de volta, como sempre.
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // ...a barra do post assume o topo, com o Voltar visível...
+    await expect
+      .poll(async () => {
+        const box = await backButton.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeLessThanOrEqual(1);
+
+    // ...e a foto já saiu de cena, subindo com a página: a caixa
+    // dela termina acima da barra do post.
+    const article = page.locator('article').first();
+    const photo = article.locator('img').first();
+    const barNow = await backButton.boundingBox();
+    await expect
+      .poll(async () => {
+        const box = await photo.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(barNow!.y + 1);
+
+    // Subir traz as barras de volta, ainda com o post aberto.
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(0);
     await expect
       .poll(async () => {
         const box = await bottomBar.boundingBox();
         return box ? box.y + box.height : Number.NaN;
       })
       .toBeLessThanOrEqual(viewport!.height + 1);
+
+    // Fechar pelo Voltar devolve o feed NA POSIÇÃO de onde o post
+    // abriu (150), com as barras no estado da rolagem do feed.
+    await tapLocator(page, backButton);
+    await expect(page).toHaveURL(/\/feed/);
+    await expect
+      .poll(
+        async () => Math.abs((await page.evaluate(() => window.scrollY)) - 150),
+        { timeout: 20_000 },
+      )
+      .toBeLessThanOrEqual(2);
+  });
+
+  test('bolinhas do carrossel não pintam por cima da barra do post aberto (#1156)', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a geometria das bolinhas é do post aberto no celular',
+    );
+    const author = await createConfirmedUser('postobolinhas');
+    const targetId = await createPostViaApi(author, {
+      title: `Post das bolinhas de ${author.username}`,
+      content:
+        'Post da jornada das bolinhas: galeria com duas fotos e ' +
+        'comentários para rolar a página até a moldura passar por ' +
+        'baixo da barra do post aberto.',
+    });
+    await addPhotoToPost(author, targetId, 'foto1.png');
+    await addPhotoToPost(author, targetId, 'foto2.png');
+    for (let index = 1; index <= 10; index += 1) {
+      await addComment(
+        author,
+        targetId,
+        `Comentário ${index} da jornada das bolinhas, para a ` +
+          'página rolar bem além da foto.',
+      );
+    }
+    await applySession(page, author);
+    await page.goto(`/post/${targetId}`);
+    await expect(page.getByRole('button', { name: 'Voltar' })).toBeVisible();
+
+    const article = page.locator('article').first();
+    const dots = article.getByRole('button', { name: /Foto \d/ }).locator('..');
+    await expect(dots).toBeVisible();
+    const frame = dots.locator('..');
+    const frameBox = await frame.boundingBox();
+    const dotsBox = await dots.boundingBox();
+    expect(frameBox).not.toBeNull();
+    expect(dotsBox).not.toBeNull();
+    // Dentro da moldura: a caixa das bolinhas mora na caixa da foto.
+    expect(dotsBox!.y).toBeGreaterThanOrEqual(frameBox!.y - 1);
+    expect(dotsBox!.y + dotsBox!.height).toBeLessThanOrEqual(
+      frameBox!.y + frameBox!.height + 1,
+    );
+
+    // Comportamento da #1159 segue valendo dentro da moldura: a
+    // bolinha é clicável e troca a foto (a ativa muda).
+    await article.getByRole('button', { name: 'Foto 2' }).click();
+    await expect(
+      article.getByRole('button', { name: 'Foto 2' }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    // Rola a página até o centro das bolinhas coincidir com o
+    // centro da barra do post: é o instante do print do João, em
+    // que as bolinhas apareciam flutuando sobre o título.
+    const backButton = page.getByRole('button', { name: 'Voltar' });
+    const aligned = await page.evaluate(
+      ({ dotsEl, backEl }) => {
+        const bar = backEl.parentElement?.parentElement;
+        if (!bar) return false;
+        const dotsRect = dotsEl.getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        const delta =
+          dotsRect.y + dotsRect.height / 2 - (barRect.y + barRect.height / 2);
+        window.scrollBy(0, delta);
+        return true;
+      },
+      {
+        dotsEl: await dots.elementHandle(),
+        backEl: await backButton.elementHandle(),
+      },
+    );
+    expect(aligned).toBe(true);
+
+    // A colisão geométrica foi encenada de verdade (as caixas se
+    // sobrepõem)...
+    const dotsAfter = await dots.boundingBox();
+    const barAfter = await backButton.evaluate((el) => {
+      const bar = el.parentElement?.parentElement;
+      if (!bar) return null;
+      const r = bar.getBoundingClientRect();
+      return { y: r.y, height: r.height };
+    });
+    expect(dotsAfter).not.toBeNull();
+    expect(barAfter).not.toBeNull();
+    expect(dotsAfter!.y).toBeLessThan(barAfter!.y + barAfter!.height);
+    expect(dotsAfter!.y + dotsAfter!.height).toBeGreaterThan(barAfter!.y);
+
+    // ...mas quem está POR CIMA no ponto central das bolinhas é a
+    // barra, não a bolinha: a moldura isolada (#1156) passa por
+    // baixo da barra fixa, sem vazar.
+    const hitIsBar = await page.evaluate(
+      ({ dotsEl, backEl }) => {
+        const bar = backEl.parentElement?.parentElement;
+        if (!bar) return false;
+        const r = dotsEl.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+        );
+        return !!hit && bar.contains(hit) && !dotsEl.contains(hit);
+      },
+      {
+        dotsEl: await dots.elementHandle(),
+        backEl: await backButton.elementHandle(),
+      },
+    );
+    expect(hitIsBar).toBe(true);
   });
 });

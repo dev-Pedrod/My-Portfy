@@ -105,32 +105,45 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
       content: 'Post da jornada da top bar no celular.',
     });
     await applySession(page, author);
-    const dialog = await openPost(page, postId);
+    // #1156: no celular o post aberto é uma PÁGINA (quem rola é a
+    // janela), não um diálogo — a jornada ancora no Voltar.
+    await page.goto(`/post/${postId}`);
+    const back = page.getByRole('button', { name: 'Voltar' });
+    await expect(back).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
+      0,
+    );
 
-    await expect(dialog.getByRole('button', { name: 'Voltar' })).toBeVisible();
-    await expect(dialog.getByText('Publicação', { exact: true })).toBeVisible();
+    await expect(page.getByText('Publicação', { exact: true })).toBeVisible();
     // O X do desktop não aparece no celular.
     await expect(
-      dialog.getByRole('button', { name: 'Fechar publicação' }),
+      page.getByRole('button', { name: 'Fechar publicação' }),
     ).toBeHidden();
 
-    // Geometria da emenda #1108: a barra é colada no topo e nas
-    // laterais do diálogo (que no celular é a tela inteira), sem
-    // padding, com 46px de altura total e a divisória fina de
-    // 1px logo abaixo dela, encostada no conteúdo.
-    const dialogBox = await dialog.boundingBox();
-    const bar = await topBarBox(dialog);
-    if (!dialogBox || !bar) {
-      throw new Error('diálogo ou barra do celular sem caixa');
+    // Geometria da emenda #1108: a barra é colada nas laterais da
+    // tela, sem padding, com 46px de altura total e a divisória
+    // fina de 1px logo abaixo dela, encostada no conteúdo. Na
+    // página da #1156 ela abre logo abaixo da navbar do app, que
+    // segue visível com o post aberto, como em qualquer página.
+    const bar = await topBarBox(page.locator('body'));
+    if (!bar) {
+      throw new Error('barra do celular sem caixa');
     }
-    expect(Math.abs(bar.y - dialogBox.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(bar.x - dialogBox.x)).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(bar.x + bar.width - (dialogBox.x + dialogBox.width)),
-    ).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.x + bar.width - 390)).toBeLessThanOrEqual(1);
     expect(Math.round(bar.height)).toBe(46);
     expect(bar.borderBottomWidth).toBe('1px');
-    const article = dialog.locator('article').first();
+    const headerBox = await page
+      .locator('header:visible')
+      .first()
+      .boundingBox();
+    if (!headerBox) {
+      throw new Error('navbar do app sem caixa');
+    }
+    expect(
+      Math.abs(bar.y - (headerBox.y + headerBox.height)),
+    ).toBeLessThanOrEqual(2);
+    const article = page.locator('article').first();
     await expect(article).toBeVisible();
     const articleBox = await article.boundingBox();
     if (!articleBox) {
@@ -138,9 +151,9 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     }
     expect(articleBox.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
 
-    await dialog.getByRole('button', { name: 'Voltar' }).click();
-    await expect(dialog).toBeHidden();
+    await back.click();
     await expect(page).toHaveURL(/\/feed/);
+    await expect(article).toBeHidden();
   });
 
   test('desktop: sem barra, o X simples no canto fecha @smoke', async ({
