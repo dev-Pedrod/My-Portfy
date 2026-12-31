@@ -291,12 +291,12 @@ test.describe('#1187 lista de @ dos comentários', () => {
     await expect(list).toBeVisible();
     const option = list
       .getByRole('option')
-      .filter({ hasText: '@cecilia.x.' })
+      .filter({ hasText: `@${longUser.username}` })
       .first();
     await expect(option).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(400);
 
-    const state = await page.evaluate(() => {
+    const state = await page.evaluate((expectedHandle) => {
       const listEl = document.querySelector<HTMLElement>(
         '[role=listbox][aria-label="Sugestões"]',
       )!;
@@ -305,9 +305,10 @@ test.describe('#1187 lista de @ dos comentários', () => {
       if (!form) return null;
       const listRect = listEl.getBoundingClientRect();
       const formRect = form.getBoundingClientRect();
+      // Casa o @ exato desta execução: os projetos desktop e
+      // mobile rodam em paralelo e criam usuárias irmãs.
       const target = [...listEl.querySelectorAll('[role=option]')].find(
-        (item) =>
-          item.querySelector('strong')?.textContent?.startsWith('@cecilia'),
+        (item) => item.querySelector('strong')?.textContent === expectedHandle,
       )!;
       const strong = target.querySelector('strong')!;
       const span = target.querySelector('span')!;
@@ -331,7 +332,7 @@ test.describe('#1187 lista de @ dos comentários', () => {
           spanRect.left >= optionRect.left - 1 &&
           spanRect.right <= optionRect.right + 1,
       };
-    });
+    }, '@' + longUser.username);
     expect(state).not.toBeNull();
     // A lista segue a caixa inteira do composer (recuo de 4px de
     // cada lado), não a área de digitação entre os botões.
