@@ -40,6 +40,16 @@ import org.junit.jupiter.api.Test;
  * MinHeapFreeRatio=15 e MaxHeapFreeRatio=40 e o heap inicial em
  * 96MB, o comprometido assentou em ~140MB (RSS ~29MB menor). A
  * guarda passa a exigir as duas flags de devolução e o Xms de 96m.
+ *
+ * <p>Revisão da #1169 (30/12/2026): mesmo com a divisão 224/160 a
+ * instância morreu de novo às 21:06, em uso real da noite — em
+ * repouso o orçamento fecha (~355-380MB), mas em rajada a soma
+ * comprometida volta a ~475-525MB e encosta nos 512MB. Parte da
+ * folga vazava por retenção nativa que nenhum teto cobre: as arenas
+ * do malloc do glibc, alimentadas por ~55 threads. A guarda passa a
+ * exigir {@code MALLOC_ARENA_MAX=2} no Dockerfile e a explicitar a
+ * folga como orçamento nomeado: stacks de thread mais retenção
+ * nativa precisam caber, junto dos tetos, nos 512MB do plano.
  */
 class DockerfileMemoryLimitsTest {
 
@@ -81,5 +91,28 @@ class DockerfileMemoryLimitsTest {
                 .as("sem MaxHeapFreeRatio baixo o SerialGC nunca encolhe o comprometido (#1106)")
                 .contains("-XX:MinHeapFreeRatio=15")
                 .contains("-XX:MaxHeapFreeRatio=40");
+    }
+
+    @Test
+    void arenasDoGlibcLimitadasEFolgaNomeadaCobreStacksENativo() throws IOException {
+        String dockerfile = Files.readString(Path.of("Dockerfile"));
+        assertThat(dockerfile)
+                .as("arenas do malloc sem teto retêm memória nativa fora de todos os tetos (#1169)")
+                .contains("MALLOC_ARENA_MAX=2");
+        int sum = flagMb(dockerfile, "-Xmx")
+                + flagMb(dockerfile, "-XX:MaxMetaspaceSize")
+                + flagMb(dockerfile, "-XX:ReservedCodeCacheSize")
+                + flagMb(dockerfile, "-XX:MaxDirectMemorySize");
+        // Orçamento nomeado da folga (#1169): ~55 threads vivas no
+        // processo inteiro × stack de 512KB ≈ 29MB, orçados em 32MB;
+        // retenção nativa (arenas do glibc já limitadas, buffers do
+        // ImageIO, estruturas da VM) orçada em 48MB. Tetos + folga
+        // nomeada precisam caber nos 512MB do plano free: é a soma
+        // comprometida em rajada que mata, não um teto isolado.
+        int stackAllowanceMb = 32;
+        int nativeAllowanceMb = 48;
+        assertThat(sum + stackAllowanceMb + nativeAllowanceMb)
+                .as("tetos (432MB) + stacks (~32MB) + nativo (~48MB) cabem nos 512MB do plano free")
+                .isLessThanOrEqualTo(512);
     }
 }
