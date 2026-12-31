@@ -44,5 +44,12 @@ EXPOSE 8080
 # grandes da busca retinha ~166 MB vivos e estourava o heap —
 # corrigido no código (aquecimento sequencial na subida,
 # SearchQueryWarmUp), não em flag.
+# Revisão da #1169 (30/12/2026): a soma em rajada continuava
+# encostando nos 512 MB (ver docs/jvm-render.md). As arenas do
+# malloc do glibc são retenção nativa fora de todos os tetos: com
+# ~55 threads alocando (decoders do ImageIO inclusos), cada arena
+# guarda o que já liberou. MALLOC_ARENA_MAX=2 limita essa retenção
+# sem tocar em nenhum teto da JVM.
+ENV MALLOC_ARENA_MAX=2
 ENV JAVA_TOOL_OPTIONS="-Xms96m -Xmx224m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=16m -XX:+ExitOnOutOfMemoryError -Dio.netty.allocator.numDirectArenas=1 -Dio.netty.allocator.numHeapArenas=1 -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=40"
 ENTRYPOINT ["java", "-jar", "app.jar"]
