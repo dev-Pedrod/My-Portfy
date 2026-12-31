@@ -180,8 +180,9 @@ public class UserService implements org.springframework.security.core.userdetail
         object.setId(null);
         object.setPassword(bCryptPasswordEncoder.encode(object.getPassword()));
         object.setCreatedAt(now());
-        // Sem foto padrão fixa: fica null e o front mostra o avatar
-        // conforme o gênero (UserResponse.gender).
+        // Sem foto padrão fixa: fica null e o front mostra a
+        // escolha de avatar da conta ou o padrão, a bolinha
+        // (#1166).
         object.setProfilePictureURL(null);
         userRepository.saveAndFlush(object);
         log.info("New user created: {}", object.getUsername());

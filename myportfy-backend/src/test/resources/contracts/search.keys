@@ -16,6 +16,7 @@ $.posts
 $.posts.content
 $.posts.content[]
 $.posts.content[].author
+$.posts.content[].author.avatarChoice
 $.posts.content[].author.fullName
 $.posts.content[].author.gender
 $.posts.content[].author.profilePictureURL
@@ -57,6 +58,7 @@ $.posts.page
 $.users
 $.users.content
 $.users.content[]
+$.users.content[].avatarChoice
 $.users.content[].blockedByMe
 $.users.content[].followedByMe
 $.users.content[].fullName

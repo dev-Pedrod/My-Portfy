@@ -57,6 +57,7 @@ final class PostProjection {
                 + " a.public_id as author_public_id,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " a.avatar_choice as author_avatar_choice,"
                 + " mr.type as my_reaction,"
                 + " c.name as category_name,"
                 + reactionSummaryExpr("post_reactions", "post_id", "p.id") + " as reaction_summary,"
@@ -153,7 +154,8 @@ final class PostProjection {
                     (String) row.get("author_username"),
                     (String) row.get("author_full_name"),
                     (String) row.get("author_profile_pictureurl"),
-                    row.get("author_gender") == null ? null : Gender.valueOf((String) row.get("author_gender"))));
+                    row.get("author_gender") == null ? null : Gender.valueOf((String) row.get("author_gender")),
+                    optionalString(row, "author_avatar_choice")));
             // Superfícies sem o estado de seguir (detalhe/salvos/perfil)
             // não selecionam a coluna: alias ausente = campo fora.
             try {
@@ -212,6 +214,20 @@ final class PostProjection {
                     new ReactionSummary(pair.substring(0, separator), Integer.parseInt(pair.substring(separator + 1))));
         }
         return ReactionSummary.sorted(groups);
+    }
+
+    /**
+     * Coluna opcional da projeção: superfícies com lista própria de
+     * colunas podem não selecioná-la; alias ausente devolve null
+     * (mesma régua do contador de visualizações acima).
+     */
+    public static String optionalString(Tuple row, String alias) {
+        try {
+            Object value = row.get(alias);
+            return value == null ? null : value.toString();
+        } catch (IllegalArgumentException aliasAusente) {
+            return null;
+        }
     }
 
     /** Timestamp nativo varia por banco (H2 x Postgres); normaliza aqui. */

@@ -4,6 +4,7 @@ $
 $.content
 $.content[]
 $.content[].author
+$.content[].author.avatarChoice
 $.content[].author.followedByMe
 $.content[].author.fullName
 $.content[].author.gender
@@ -42,6 +43,7 @@ $.content[].reactionSummary[].emoji
 $.content[].title
 $.content[].topComment
 $.content[].topComment.author
+$.content[].topComment.author.avatarChoice
 $.content[].topComment.author.fullName
 $.content[].topComment.author.gender
 $.content[].topComment.author.profilePictureURL

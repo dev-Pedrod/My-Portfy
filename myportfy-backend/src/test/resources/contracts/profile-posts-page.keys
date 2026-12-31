@@ -4,6 +4,7 @@ $
 $.items
 $.items[]
 $.items[].author
+$.items[].author.avatarChoice
 $.items[].author.fullName
 $.items[].author.gender
 $.items[].author.profilePictureURL

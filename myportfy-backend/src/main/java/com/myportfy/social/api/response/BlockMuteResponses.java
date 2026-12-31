@@ -29,6 +29,7 @@ public final class BlockMuteResponses {
             String fullName,
             String profilePictureURL,
             String gender,
+            String avatarChoice,
             // Fonte interna do cursor keyset, como o id acima: a
             // tela não exibe a data e ela não sai da API (#926).
             @com.fasterxml.jackson.annotation.JsonIgnore Instant since,

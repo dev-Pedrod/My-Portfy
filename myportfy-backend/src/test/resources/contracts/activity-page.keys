@@ -9,6 +9,7 @@ $.items
 $.items[]
 $.items[].comment
 $.items[].comment.author
+$.items[].comment.author.avatarChoice
 $.items[].comment.author.fullName
 $.items[].comment.author.gender
 $.items[].comment.author.profilePictureURL
@@ -25,6 +26,7 @@ $.items[].comment.replyCount
 $.items[].createdAt
 $.items[].post
 $.items[].post.author
+$.items[].post.author.avatarChoice
 $.items[].post.author.fullName
 $.items[].post.author.gender
 $.items[].post.author.profilePictureURL

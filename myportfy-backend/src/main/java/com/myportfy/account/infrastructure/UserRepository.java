@@ -65,7 +65,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * índice {@code idx_post_user_created_at_id} cobre o acesso.
      */
     @Query("select new com.myportfy.account.api.response.AuthorResponse(u.publicId, "
-            + "u.username, u.fullName, u.profilePictureURL, u.gender) "
+            + "u.username, u.fullName, u.profilePictureURL, u.gender, u.avatarChoice) "
             + "from _post p join p.author u "
             + "where u.disabledAt is null and u.id <> :viewer and p.hiddenAt is null "
             + "and not exists (select 1 from UserFollow uf where uf.followerId = :viewer "
@@ -75,7 +75,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "and not exists (select 1 from UserBlock ub where "
             + "(ub.blockerId = :viewer and ub.blockedId = u.id) "
             + "or (ub.blockerId = u.id and ub.blockedId = :viewer)) "
-            + "group by u.id, u.publicId, u.username, u.fullName, u.profilePictureURL, u.gender "
+            + "group by u.id, u.publicId, u.username, u.fullName, u.profilePictureURL, u.gender, u.avatarChoice "
             + "order by max(p.createdAt) desc, u.id")
     List<AuthorResponse> findDiscoverableCreators(
             @Param("viewer") long viewerId,
@@ -93,14 +93,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("select new com.myportfy.account.api.response.AuthorResponse(u.id, u.publicId, "
             + "u.username, u.fullName, "
-            + "u.profilePictureURL, u.gender) from _user u where u.id in :ids")
+            + "u.profilePictureURL, u.gender, u.avatarChoice) from _user u where u.id in :ids")
     List<AuthorResponse> findAuthorProjections(@Param("ids") Collection<Long> ids);
 
     /** Conta do logado em 1 projecao, sem carregar a entidade inteira. */
     @Query("select new com.myportfy.account.api.response.UserMeResponse(u.publicId, u.username, "
             + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, u.genderDescription, "
             + "u.isEmailEnabled, u.showInteractions, u.biography, u.version, u.viewCountVisibility, u.createdAt, "
-            + "u.pendingEmail) from _user u where u.id = :id")
+            + "u.pendingEmail, u.avatarChoice) from _user u where u.id = :id")
     java.util.Optional<UserMeResponse> findMeById(@Param("id") Long id);
     // Autenticação (login e filtro JWT) roda fora de transação e precisa
     // das roles para montar as authorities: fetch join inicializa a
@@ -176,7 +176,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(
             value = "update _user set username = ?2, email = ?3, full_name = 'Conta excluída', "
                     + "password = ?4, profile_pictureurl = null, biography = null, "
-                    + "gender = null, gender_description = null, birth_date = null where id = ?1",
+                    + "gender = null, gender_description = null, birth_date = null, "
+                    + "avatar_choice = null where id = ?1",
             nativeQuery = true)
     int anonymizeById(Long id, String username, String email, String unusablePassword);
 
