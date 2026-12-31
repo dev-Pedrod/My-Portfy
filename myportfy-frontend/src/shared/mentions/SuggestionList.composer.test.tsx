@@ -492,4 +492,90 @@ describe('#1179 sugestões do composer acima da marcação', () => {
     expect(list.dataset.side).toBe('above');
     expect(document.body.contains(list)).toBe(true);
   });
+
+  it('SUG-19 #1187 com o campo no fim da tela, a lista do comentário abre inteira deslizando para cima', async () => {
+    vi.useFakeTimers();
+    // Viewport de 768px e a marcação a 580px do topo: abaixo
+    // sobram 176px, menos que a altura natural de seis opções. A
+    // versão que cortava a altura pelo espaço deixava as opções
+    // de baixo fora da área pintada da lista (E2E da #1187).
+    const marker = { left: 150, top: 560, bottom: 580 };
+    const rect = {
+      left: marker.left,
+      right: marker.left + 8,
+      top: marker.top,
+      bottom: marker.bottom,
+      width: 8,
+      height: marker.bottom - marker.top,
+      x: marker.left,
+      y: marker.top,
+      toJSON: () => ({}),
+    } as DOMRect;
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => rect,
+    });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => [rect],
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const field = this.ownerDocument.querySelector(
+          '[aria-label="Novo comentário"]',
+        );
+        const isWrap = field !== null && this.contains(field) && this !== field;
+        const box = isWrap
+          ? {
+              top: 550,
+              bottom: 590,
+              left: 20,
+              right: 370,
+              width: 350,
+              height: 40,
+            }
+          : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+        return {
+          ...box,
+          x: box.left,
+          y: box.top,
+          toJSON: () => box,
+        } as DOMRect;
+      },
+    );
+    const sixUsers = Array.from({ length: 6 }, (_, index) => ({
+      id: `user-x${index}`,
+      label: `@user${index}`,
+      sublabel: `User ${index}`,
+      insert: `@user${index} `,
+    }));
+    renderWithTheme(
+      <MentionTextarea
+        aria-label="Novo comentário"
+        value=""
+        onValueChange={() => {}}
+        providers={{ categories: [], fetchUsers: async () => sixUsers }}
+      />,
+    );
+    const field = screen.getByRole('textbox', { name: 'Novo comentário' });
+    field.innerHTML = '@';
+    const node = field.firstChild!;
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.setStart(node, 1);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    fireEvent.input(field);
+
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    const list = screen.getByRole('listbox', { name: 'Sugestões' });
+    expect(list.dataset.side).toBe('below');
+    // Altura natural (seis opções, teto de 302) e o topo deslizado
+    // para a lista caber inteira na tela: 768 - 8 - 302 = 458.
+    expect(list.style.maxHeight).toBe('302px');
+    expect(list.style.top).toBe('458px');
+  });
 });

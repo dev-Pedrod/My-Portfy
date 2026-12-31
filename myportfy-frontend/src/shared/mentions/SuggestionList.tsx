@@ -12,8 +12,10 @@ import type { TagSuggestion } from './suggestions';
 
 const GAP = 4;
 const EDGE = 8;
-/** Altura máxima da lista (18rem, 1rem = 10px). */
-const MAX_LIST_HEIGHT = 180;
+/** Altura máxima da lista: cinco opções inteiras e a folga da lista. */
+const MAX_LIST_HEIGHT = 302;
+/** Altura estimada de uma opção, para a lista abrir na altura natural. */
+const OPTION_HEIGHT = 58;
 /** Uma opção (4.4rem) mais o padding e a borda da lista. */
 const MIN_LIST_HEIGHT = 54;
 /** Acima do modal do composer (111) e abaixo dos diálogos que abrem dele (200). */
@@ -246,7 +248,11 @@ function useAnchorBox(
  * se o espaço não comporta a lista inteira, a altura limita ao
  * espaço disponível; se nem uma opção cabe, abre do outro lado.
  */
-function placeList(box: Box, prefer: 'above' | 'below'): Floating {
+function placeList(
+  box: Box,
+  prefer: 'above' | 'below',
+  itemCount: number,
+): Floating {
   const view = visibleArea();
   const spaceAbove = box.caretTop - view.top - GAP - EDGE;
   const spaceBelow = view.bottom - box.caretBottom - GAP - EDGE;
@@ -273,19 +279,32 @@ function placeList(box: Box, prefer: 'above' | 'below'): Floating {
           }),
     },
   });
-  const below = (space: number): Floating => ({
-    side: 'below',
-    style: {
-      ...base,
-      top: box.caretBottom + GAP,
-      maxHeight: Math.max(Math.min(space, MAX_LIST_HEIGHT), MIN_LIST_HEIGHT),
-    },
-  });
+  // Abaixo (comentários, #1187): a lista abre na altura natural
+  // das opções, até o teto. Cortar a altura pelo espaço que sobra
+  // abaixo do campo deixava as opções de baixo fora da área
+  // pintada da lista, intocáveis, quando o campo está no fim da
+  // tela (provado pelo E2E). Sem caber, ela desliza para cima até
+  // caber na tela, por cima do cartão; só o teto físico da tela
+  // encolhe a lista.
+  const below = (): Floating => {
+    const natural = Math.min(
+      Math.max(itemCount, 1) * OPTION_HEIGHT + 12,
+      MAX_LIST_HEIGHT,
+    );
+    const height = Math.max(
+      Math.min(natural, view.bottom - view.top - EDGE * 2),
+      MIN_LIST_HEIGHT,
+    );
+    let top = box.caretBottom + GAP;
+    if (top + height > view.bottom - EDGE) top = view.bottom - EDGE - height;
+    if (top < view.top + EDGE) top = view.top + EDGE;
+    return { side: 'below', style: { ...base, top, maxHeight: height } };
+  };
   if (prefer === 'above') {
     if (spaceAbove >= MIN_LIST_HEIGHT) return above(spaceAbove);
-    return below(spaceBelow);
+    return below();
   }
-  if (spaceBelow >= MIN_LIST_HEIGHT) return below(spaceBelow);
+  if (spaceBelow >= MIN_LIST_HEIGHT) return below();
   return above(spaceAbove);
 }
 
@@ -358,7 +377,7 @@ export function SuggestionList({
   if (!floating) return null;
   if (items.length === 0 && !showLoading) return null;
   if (!box) return null;
-  const placed = placeList(box, placement);
+  const placed = placeList(box, placement, items.length);
 
   if (showLoading) {
     return createPortal(
