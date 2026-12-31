@@ -58,7 +58,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 | Portfolios per user | Exactly one; `owner_id` is unique in `portfolio` | Today's model and every surface assume one; nothing in the rebuild asks for more | y - settled by the codebase |
 | Migration numbering | Versions are assigned in slice order, continuing from the last applied version (V68 when this spec was written) | Flyway applies in version order; this spec fixes each migration's content and order, the numbers follow at build time | y - settled by the codebase |
 
-**Open questions:** one, raised after the approval: Q5 (draft and publish, with autosave and restorable versions). The reference model João named on 2026-12-30 (FlamePages, Answers Q-H) edits a draft that autosaves with restorable versions, and the public page changes only on Publish; this spec as approved saves one document directly (OWN-02) and the public page renders it (PUB-01). Adopting the reference flow changes the data model (a draft document beside the published one, or a versions store) and the save criteria, so it is asked instead of assumed; when João answers, the answer is recorded here as an amendment. Q5 blocks no schema slice; it shapes the editor slices (S7). Q1 (initial catalog set), Q2 (the search category filter) and Q3 (document payload caps) were answered by João on 2026-12-30, each with the recommended default, and are recorded in Answers as Q-E, Q-F and Q-G. Q4 (the home showcase) was answered by João earlier on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 fixed the seed's content.
+**Open questions:** none. Q5 (draft and publish, with autosave and restorable versions), raised after the approval by the reference model João named on 2026-12-30 (Answers, Q-H), was answered by João the same day (Answers, Q-I): the reference flow is adopted, and the data model and the save criteria were amended accordingly (a draft document beside the published one, and a versions store). Q1 (initial catalog set), Q2 (the search category filter) and Q3 (document payload caps) were answered by João on 2026-12-30, each with the recommended default, and are recorded in Answers as Q-E, Q-F and Q-G. Q4 (the home showcase) was answered by João earlier on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 fixed the seed's content.
 
 ## Answers
 
@@ -70,6 +70,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 - Q-F This rebuild absorbs the portfolio category filter of the search work (#1144), matched on the category of the portfolio's origin template in the catalog: "sim para tudo" - Q2 in Assumptions (confirmed); criterion CUT-05
 - Q-G The document caps are 256 KB serialized and 300 components per document: "sim para tudo" - Q3 in Assumptions (confirmed); criterion DOC-03
 - Q-H The editor and template experience follow the FlamePages model, with the My-Portfy identity: "estude este site: https://flamepages.com/pt/builder https://flamepages.com/pt/templates, eh exatamente isso que eu quero para a parte do portifolio. exatamente dessa forma, mas com a nossa cara" (João, 2026-12-30) - the three-zone editor, the appearance panel and the template library are recorded in design.md (Editor) and tasks.md (S7, S8); the reference's landing-page business features (lead forms, A/B tests, ad dynamic text, custom code, AI credits) stay out, and the portfolio components remain the product's own. The one point that goes beyond the approved criteria, draft and publish with autosave and restorable versions, is asked as Q5
+- Q-I Draft and Publish are adopted, with autosave and restorable versions: "Adotar rascunho e Publicar, com salvamento automático e versões" (João, 2026-12-30, answering Q5) - Q5 in Assumptions; criteria OWN-02, OWN-11, OWN-12 and PUB-01 as amended, with the draft document and the versions store in design.md
 
 ## User Stories
 
@@ -101,7 +102,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 
 1. **CAT-01** WHEN a signed-in user lists the template catalog THEN the system SHALL return every template's publicId, name, category and description ordered by sort_order, and SHALL NOT include any document body in the list response
 2. **CAT-02** WHEN a signed-in user opens one catalog template THEN the system SHALL return that template's full document, so the client renders the real preview from the document itself
-3. **CAT-03** WHEN a signed-in user with a confirmed email applies a catalog template THEN the system SHALL, in one transaction, replace the user's portfolio document with a copy of the template's document and set the portfolio's template reference to that template, changing nothing outside the user's portfolio row
+3. **CAT-03** WHEN a signed-in user with a confirmed email applies a catalog template THEN the system SHALL, in one transaction, replace the user's draft document with a copy of the template's document and set the portfolio's template reference to that template, changing nothing outside the user's portfolio row; the published document changes only on publish (OWN-11)
 4. **CAT-04** IF a user applies a template publicId that does not exist THEN the system SHALL answer 404 and change nothing
 
 **Independent Test**: List the catalog, open one template, apply it, and read back a portfolio whose document equals the template's document while the account's posts and profile are untouched.
@@ -116,12 +117,14 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 
 **Acceptance Criteria**:
 
-1. **OWN-01** WHEN a signed-in user reads their own portfolio and none exists THEN the system SHALL create it by copying the system_default template's document and SHALL return the created portfolio
-2. **OWN-02** WHEN a signed-in user with a confirmed email saves their portfolio THEN the system SHALL persist the submitted document on their own portfolio row and return the saved portfolio
+1. **OWN-01** WHEN a signed-in user reads their own portfolio and none exists THEN the system SHALL create it by copying the system_default template's document as both the draft and the published document, and SHALL return the created portfolio
+2. **OWN-02** WHEN a signed-in user with a confirmed email edits their portfolio THEN the system SHALL persist the submitted document as the portfolio's draft (the editor's autosave), leaving the published document untouched, and return the saved draft
 3. **OWN-03** IF a signed-in user whose email is not confirmed tries to save or apply THEN the system SHALL answer 403 with the stable error code EMAIL_NOT_CONFIRMED and persist nothing
 4. **OWN-04** The system SHALL expose no sequential database id in any portfolio response; every portfolio response is addressed by publicId and its shape is pinned by a contract file under `myportfy-backend/src/test/resources/contracts/`
 5. **OWN-05** The system SHALL bind every own-portfolio and preset operation to the signed-in user's own rows; no request parameter selects another user's portfolio or preset
 6. **OWN-10** WHEN a signed-in user uploads an image for their portfolio THEN the system SHALL validate it under the profile of its kind (raster only, EXIF stripped and width capped, for photos and component images; raster or a server-sanitized SVG for a logo) and SHALL return the stored media reference
+7. **OWN-11** WHEN the owner publishes THEN the system SHALL, in one transaction, replace the published document with the current draft and record the new published document as a restorable version; the public page SHALL render only the published document, never the draft
+8. **OWN-12** WHEN the owner restores a recorded version THEN the system SHALL replace the draft with that version's document, leaving the published document untouched until the next publish
 
 **Independent Test**: With a fresh account, read the own portfolio and receive the default template's document; save an edited document and read it back; repeat the save with an unconfirmed-email account and watch the 403.
 
@@ -136,7 +139,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 **Acceptance Criteria**:
 
 1. **OWN-06** WHEN a signed-in user creates a preset from a document and a name THEN the system SHALL store it under their own account with its own publicId; WHEN they list their presets THEN the system SHALL return only their own presets, names and publicIds, without document bodies
-2. **OWN-07** WHEN a signed-in user applies one of their own presets THEN the system SHALL replace their portfolio document with the preset's document
+2. **OWN-07** WHEN a signed-in user applies one of their own presets THEN the system SHALL replace their draft document with the preset's document
 3. **OWN-08** IF a preset publicId does not exist or belongs to another user THEN the system SHALL answer 404 on apply and on delete, changing nothing
 4. **OWN-09** WHEN a signed-in user deletes one of their own presets THEN the system SHALL remove the preset and leave their portfolio document untouched
 
@@ -152,7 +155,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 
 **Acceptance Criteria**:
 
-1. **PUB-01** WHEN anyone, signed in or not, opens `/p/:username` THEN the system SHALL render that user's portfolio from its stored document, with no sign-in required
+1. **PUB-01** WHEN anyone, signed in or not, opens `/p/:username` THEN the system SHALL render that user's published portfolio document, with no sign-in required
 2. **PUB-02** IF the username does not exist or its account is disabled THEN the public read SHALL answer 404 and the page SHALL show the portfolio not-found state
 3. **PUB-03** WHILE a portfolio renders, in the app's light mode and in its dark mode, the system SHALL paint it only with the document's own palette and fonts; the app theme SHALL NOT change any color inside the portfolio
 4. **PUB-04** The public portfolio page SHALL end with the "Feito com MyPortfy" seal, and the seal SHALL link to the home page
