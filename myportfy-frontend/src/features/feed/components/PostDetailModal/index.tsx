@@ -105,6 +105,22 @@ export const PostDetailModal = () => {
       return () => {
         if (root) root.style.display = '';
         window.scrollTo(0, savedY);
+        // A devolução imediata pode cair no vazio: com o fundo
+        // escondido, a lista virtualizada do feed (#627) mede os
+        // itens em 0 e a altura da página encolhe — o navegador
+        // corta a posição restaurada para o que cabe no documento
+        // encolhido (0, quando ele cabe na tela) e nada a recoloca
+        // depois. Reafirmar dois quadros depois, quando o fundo já
+        // remediu e a altura voltou: é a régua do reset da #841 (a
+        // última escrita é a que vale), instantânea para não
+        // animar. Se outro post abriu nesse meio-tempo, o fundo
+        // está escondido de novo e a reafirmação não se aplica.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (root && root.style.display === 'none') return;
+            window.scrollTo({ top: savedY, behavior: 'instant' });
+          });
+        });
       };
     }
     const previousOverflow = document.body.style.overflow;
