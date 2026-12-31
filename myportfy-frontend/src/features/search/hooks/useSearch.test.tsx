@@ -37,7 +37,11 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function setup(initialQ: string) {
+function setup(
+  initialQ: string,
+  type: SearchSectionType = 'users',
+  initialFilters: SearchFilters = DEFAULT_SEARCH_FILTERS,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -46,9 +50,13 @@ function setup(initialQ: string) {
   );
   const view = renderHook(
     ({ q, filters }: { q: string; filters: SearchFilters }) =>
-      useSearchSection(q, 'users', filters),
+      // O tipo da seção varia no setup (#1196); as asserções leem
+      // o resultado como o da seção de usuários, a padrão daqui.
+      useSearchSection(q, type, filters) as ReturnType<
+        typeof useSearchSection<'users'>
+      >,
     {
-      initialProps: { q: initialQ, filters: DEFAULT_SEARCH_FILTERS },
+      initialProps: { q: initialQ, filters: initialFilters },
       wrapper,
     },
   );
@@ -79,6 +87,35 @@ describe('useSearchSection', () => {
 
     expect(searchSectionMock).not.toHaveBeenCalled();
     expect(result.current.fetchStatus).toBe('idle');
+  });
+
+  // #1196: sem termo, a seção de postagens dispara com o filtro
+  // de categoria (chegada do clique na hashtag); as outras seções
+  // continuam desabilitadas, como o servidor faz.
+  it('postagens sem termo disparam com categoria; usuários, não (#1196)', async () => {
+    searchSectionMock.mockResolvedValue(pageWith([]));
+    const withCategory: SearchFilters = {
+      ...DEFAULT_SEARCH_FILTERS,
+      categoryId: 7,
+    };
+
+    const posts = setup('', 'posts', withCategory);
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        '',
+        'posts',
+        0,
+        withCategory,
+        expect.any(AbortSignal),
+      ),
+    );
+    posts.unmount();
+
+    searchSectionMock.mockClear();
+    const users = setup('', 'users', withCategory);
+    await act(async () => undefined);
+    expect(searchSectionMock).not.toHaveBeenCalled();
+    expect(users.result.current.fetchStatus).toBe('idle');
   });
 
   // #839: trocar o termo com a busca em voo aborta o signal da

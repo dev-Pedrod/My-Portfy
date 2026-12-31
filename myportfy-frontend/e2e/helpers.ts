@@ -303,7 +303,12 @@ export async function applySession(page: Page, user: E2eUser): Promise<void> {
 /** Cria post via API como o usuário (setup de jornada, não o alvo). */
 export async function createPostViaApi(
   user: E2eUser,
-  data: { title: string; content: string; description?: string },
+  data: {
+    title: string;
+    content: string;
+    description?: string;
+    categoriesId?: number[];
+  },
 ): Promise<string> {
   const response = await api('/posts', {
     method: 'POST',
@@ -312,11 +317,36 @@ export async function createPostViaApi(
       title: data.title,
       description: data.description ?? '',
       content: data.content,
+      ...(data.categoriesId ? { categoriesId: data.categoriesId } : {}),
     }),
   });
   await expectOk(response, `criação de post de ${user.username}`);
   // Desde a #569 a criação devolve o publicId (texto puro).
   return (await response.text()).trim();
+}
+
+/**
+ * Id numérico de uma categoria pelo nome (setup de jornada): é o
+ * id que o composer manda em categoriesId quando a hashtag da
+ * categoria é escolhida na publicação.
+ */
+export async function getCategoryIdViaApi(
+  user: E2eUser,
+  name: string,
+): Promise<number> {
+  const response = await expectOk(
+    await api('/categories', { headers: { Cookie: user.cookieHeader } }),
+    'lista de categorias',
+  );
+  const categories = (await response.json()) as Array<{
+    id: number;
+    name: string;
+  }>;
+  const found = categories.find(
+    (category) => category.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (!found) throw new Error(`categoria ${name} não encontrada`);
+  return found.id;
 }
 
 /**

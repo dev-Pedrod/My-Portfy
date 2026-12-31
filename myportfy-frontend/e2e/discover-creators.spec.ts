@@ -7,12 +7,14 @@ import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
  * conhecer" preenchido pela reserva (`GET /users/discover`) e
  * consegue seguir um criador por ela.
  *
- * Isolamento: o feed é filtrado pela categoria Carreira, que só
- * esta jornada usa na suíte — a derivação enxerga só o post do
- * autor seguido. O criador da reserva posta sem a hashtag (fica
- * na categoria base), então ele não é derivável do feed filtrado:
- * se ele aparece no cartão, veio da descoberta. O post dele é o
- * último setup, para ser o mais recente na ordem da descoberta.
+ * Isolamento: a jornada lê o feed Seguindo, onde só entra post
+ * de quem o leitor segue (só o autor seguido) — a derivação fica
+ * vazia e o cartão só pode ser preenchido pela descoberta. O
+ * criador da reserva não é seguido, então o post dele não entra
+ * nesse feed: se ele aparece no cartão, veio da descoberta. O
+ * post dele é o último setup, para ser o mais recente na ordem
+ * da descoberta. (Até a #1196 o isolamento era o filtro de
+ * categoria do feed, que deixou de existir.)
  */
 function waitForFollowBatch(page: Page) {
   return page.waitForResponse(
@@ -39,7 +41,7 @@ test.describe('criadores para conhecer fora do feed (#1061)', () => {
     const followedTitle = `Post do seguido ${followedAuthor.username}`;
     await createPostViaApi(followedAuthor, {
       title: followedTitle,
-      content: 'Conteúdo do autor seguido. #Carreira',
+      content: 'Conteúdo do autor seguido.',
     });
 
     // O leitor segue o autor pela tela, como o usuário faz — e o
@@ -57,7 +59,7 @@ test.describe('criadores para conhecer fora do feed (#1061)', () => {
     expect((await followed).status()).toBe(200);
 
     // O post do criador nasce por último: é o mais recente da
-    // descoberta, e sem a hashtag ele não entra no feed filtrado.
+    // descoberta, e fora do feed Seguindo (o leitor não o segue).
     const creatorTitle = `Post do criador ${creator.username}`;
     await createPostViaApi(creator, {
       title: creatorTitle,
@@ -70,9 +72,9 @@ test.describe('criadores para conhecer fora do feed (#1061)', () => {
         response.request().method() === 'GET',
       { timeout: 30_000 },
     );
-    await page.goto('/feed?category=Carreira');
+    await page.goto('/feed?scope=following');
 
-    // O feed filtrado só tem o post do seguido (derivação vazia)
+    // O feed Seguindo só tem o post do seguido (derivação vazia)
     // e o post do criador não está na lista: ele só pode aparecer
     // no cartão pela descoberta.
     await expect(page.getByText(followedTitle)).toBeVisible();
