@@ -80,9 +80,15 @@ test.describe('feed e publicações', () => {
     await dialog
       .getByLabel(/conteúdo da publicação/i)
       .fill('Conteúdo da jornada E2E #Tecnologia');
-    // O autocomplete da hashtag abre sobre o rodapé do diálogo:
-    // escolher a categoria fecha a lista e vincula o chip.
-    await dialog.getByRole('option', { name: /tecnologia/i }).click();
+    // O autocomplete da hashtag abre em portal fora do diálogo (#1179):
+    // a lista é a listbox que o campo aponta em aria-controls.
+    // Escolher a categoria fecha a lista e vincula o chip.
+    const content = dialog.getByLabel(/conteúdo da publicação/i);
+    await expect(content).toHaveAttribute('aria-controls', /.+/);
+    const listId = await content.getAttribute('aria-controls');
+    const suggestions = page.locator(`[id="${listId}"]`);
+    await expect(suggestions).toHaveAttribute('role', 'listbox');
+    await suggestions.getByRole('option', { name: /tecnologia/i }).click();
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
 
     await expect(page.getByText(title)).toBeVisible();
