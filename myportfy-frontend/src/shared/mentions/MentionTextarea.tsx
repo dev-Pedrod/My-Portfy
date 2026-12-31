@@ -266,6 +266,7 @@ export function MentionTextarea({
 }: MentionTextareaProps) {
   const suggestions = useTagSuggestions(providers);
   const ref = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
   const consumedRef = useRef<{ signature: string; at: number } | null>(null);
   const onPasteFilesRef = useRef(onPasteFiles);
@@ -415,7 +416,7 @@ export function MentionTextarea({
   };
 
   return (
-    <Wrap>
+    <Wrap ref={wrapRef}>
       <Field
         {...props}
         ref={ref}
@@ -463,6 +464,7 @@ export function MentionTextarea({
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}
         onPick={pick}
+        belowAnchorRef={wrapRef}
       />
     </Wrap>
   );
