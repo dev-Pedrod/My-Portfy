@@ -9,7 +9,6 @@ $.author.publicId
 $.author.username
 $.categories
 $.categories[]
-$.categories[].id
 $.categories[].name
 $.commentCount
 $.content

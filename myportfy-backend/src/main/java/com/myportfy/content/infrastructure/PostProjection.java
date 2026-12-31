@@ -115,6 +115,17 @@ final class PostProjection {
     }
 
     /**
+     * Categoria só com o nome, para o detalhe do post: o id é
+     * consumidor das listas (link da hashtag nos cartões, #1196);
+     * o detalhe não o consome e não o devolve (minimização, #926).
+     */
+    static void addCategoryNameOnly(PostResponse dto, Tuple row) {
+        if (row.get("category_name") != null) {
+            dto.getCategories().add(new PostCategoryResponse(null, (String) row.get("category_name")));
+        }
+    }
+
+    /**
      * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO,
      * lida pelos aliases de {@link #columns()}: post, autor enxuto,
      * minhaReação, categorias (só o nome, #926), tipos, seguido (só onde a
