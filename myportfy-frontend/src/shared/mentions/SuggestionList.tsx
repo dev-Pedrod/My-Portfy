@@ -30,23 +30,10 @@ const listStyle = css`
   overflow: auto;
 `;
 
-/* Lista dos comentários: absoluta abaixo do campo. */
-const List = styled.ul`
-  /* Absoluto sobre o conteúdo abaixo do editor (linha de imagem,
-     botões do modal): em fluxo normal a lista empurrava o modal e
-     ficava fora da área visível ao editar publicação com imagem.
-     O Wrap do editor não tem overflow hidden, então não clipa. */
-  position: absolute;
-  left: 0.4rem;
-  right: 0.4rem;
-  top: calc(100% + 0.4rem);
-  z-index: 60;
-  margin: 0;
-  ${listStyle}
-`;
-
-/* Lista do composer (#1179): portal no body, posição fixa acima do
-   editor, fora do overflow do modal que cortava a lista abaixo. */
+/* Lista flutuante (#1179 no composer, #1187 nos comentários):
+   portal no body e posição fixa, fora do contexto de empilhamento
+   do cartão, que prendia a lista dos comentários atrás da
+   publicação seguinte, e do overflow do modal do composer. */
 const FloatingList = styled.ul`
   position: fixed;
   z-index: ${FLOATING_Z_INDEX};
@@ -253,11 +240,13 @@ function useAnchorBox(
 }
 
 /**
- * Onde a lista flutuante fica: acima da linha da marcação por padrão; se o
- * espaço acima não comporta a lista, limita a altura ao espaço
- * disponível; se nem uma opção cabe acima, abre abaixo.
+ * Onde a lista flutuante fica, no lado preferido de quem chama: o
+ * composer prefere acima da linha da marcação (#1179); os
+ * comentários preferem abaixo do campo (#1187). No lado preferido,
+ * se o espaço não comporta a lista inteira, a altura limita ao
+ * espaço disponível; se nem uma opção cabe, abre do outro lado.
  */
-function placeList(box: Box): Floating {
+function placeList(box: Box, prefer: 'above' | 'below'): Floating {
   const view = visibleArea();
   const spaceAbove = box.caretTop - view.top - GAP - EDGE;
   const spaceBelow = view.bottom - box.caretBottom - GAP - EDGE;
@@ -269,33 +258,35 @@ function placeList(box: Box): Floating {
     Math.min(box.caretLeft, viewportWidth - EDGE - width),
   );
   const base = { left, width };
-  if (spaceAbove >= MAX_LIST_HEIGHT) {
-    return {
-      side: 'above',
-      style: { ...base, bottom: window.innerHeight - box.caretTop + GAP },
-    };
-  }
-  if (spaceAbove >= MIN_LIST_HEIGHT) {
-    return {
-      side: 'above',
-      style: {
-        ...base,
-        bottom: window.innerHeight - box.caretTop + GAP,
-        maxHeight: Math.max(spaceAbove, MIN_LIST_HEIGHT),
-      },
-    };
-  }
-  return {
+  const above = (space: number): Floating => ({
+    side: 'above',
+    style: {
+      ...base,
+      bottom: window.innerHeight - box.caretTop + GAP,
+      ...(space >= MAX_LIST_HEIGHT
+        ? {}
+        : {
+            maxHeight: Math.max(
+              Math.min(space, MAX_LIST_HEIGHT),
+              MIN_LIST_HEIGHT,
+            ),
+          }),
+    },
+  });
+  const below = (space: number): Floating => ({
     side: 'below',
     style: {
       ...base,
       top: box.caretBottom + GAP,
-      maxHeight: Math.max(
-        Math.min(spaceBelow, MAX_LIST_HEIGHT),
-        MIN_LIST_HEIGHT,
-      ),
+      maxHeight: Math.max(Math.min(space, MAX_LIST_HEIGHT), MIN_LIST_HEIGHT),
     },
-  };
+  });
+  if (prefer === 'above') {
+    if (spaceAbove >= MIN_LIST_HEIGHT) return above(spaceAbove);
+    return below(spaceBelow);
+  }
+  if (spaceBelow >= MIN_LIST_HEIGHT) return below(spaceBelow);
+  return above(spaceAbove);
 }
 
 function placeTip(
@@ -318,11 +309,12 @@ export function SuggestionList({
   loading = false,
   listId,
   optionIdPrefix,
+  placement = 'above',
 }: {
   items: TagSuggestion[];
   activeIndex: number;
   onPick: (item: TagSuggestion) => void;
-  /** Composer (#1179): lista em portal, ancorada na marcação do editor indicado. */
+  /** Lista em portal, ancorada na marcação do editor indicado. Sem âncora, nada renderiza: sugestão sem portal ficava presa no cartão (#1187). */
   anchorRef?: RefObject<HTMLElement | null>;
   /** Campo de conteúdo, onde fica o # ou @ digitado. */
   editableRef?: RefObject<HTMLElement | null>;
@@ -332,6 +324,8 @@ export function SuggestionList({
   loading?: boolean;
   listId?: string;
   optionIdPrefix?: string;
+  /** Lado preferido da lista: o composer abre acima (#1179); os comentários, abaixo do campo (#1187). Sem espaço para uma opção no lado preferido, abre do outro. */
+  placement?: 'above' | 'below';
 }) {
   const floating = Boolean(anchorRef);
   const showLoading = floating && loading && items.length === 0;
@@ -361,26 +355,18 @@ export function SuggestionList({
     </Item>
   ));
 
-  if (!floating) {
-    if (items.length === 0) return null;
-    return (
-      <List role="listbox" aria-label="Sugestões" id={listId}>
-        {options}
-      </List>
-    );
-  }
-
+  if (!floating) return null;
   if (items.length === 0 && !showLoading) return null;
   if (!box) return null;
-  const placement = placeList(box);
+  const placed = placeList(box, placement);
 
   if (showLoading) {
     return createPortal(
       <FloatingTip
         role="status"
         aria-live="polite"
-        data-side={placement.side}
-        style={placeTip(box, placement.side, placement.style.left)}
+        data-side={placed.side}
+        style={placeTip(box, placed.side, placed.style.left)}
       >
         <Spinner aria-hidden="true" />
         Carregando
@@ -394,8 +380,8 @@ export function SuggestionList({
       role="listbox"
       aria-label="Sugestões"
       id={listId}
-      data-side={placement.side}
-      style={placement.style}
+      data-side={placed.side}
+      style={placed.style}
     >
       {options}
     </FloatingList>,

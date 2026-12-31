@@ -383,7 +383,7 @@ describe('#1179 sugestões do composer acima da marcação', () => {
     expect(editor).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('SUG-13 #1179 o comentário mantém a lista de usuários abaixo do campo, sem balão', async () => {
+  it('SUG-13 #1179 #1187 o comentário abre a lista de usuários abaixo do campo, em portal fora do cartão', async () => {
     vi.useFakeTimers();
     renderWithTheme(
       <MentionTextarea
@@ -404,13 +404,92 @@ describe('#1179 sugestões do composer acima da marcação', () => {
     selection.addRange(range);
     fireEvent.input(field);
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     await act(async () => {
       vi.advanceTimersByTime(300);
     });
     const list = screen.getByRole('listbox', { name: 'Sugestões' });
-    expect(field.parentElement!.contains(list)).toBe(true);
-    expect(getComputedStyle(list).position).toBe('absolute');
-    expect(getComputedStyle(list).top).toBe('calc(100% + 6.4px)');
+    // #1187: em portal no body, a lista não fica presa ao contexto
+    // do cartão (a versão absoluta de #1179 ficava atrás da
+    // publicação seguinte no feed). O balão Carregando durante a
+    // busca segue a regra compartilhada com o composer (SUG-06).
+    expect(field.parentElement!.contains(list)).toBe(false);
+    expect(document.body.contains(list)).toBe(true);
+    expect(getComputedStyle(list).position).toBe('fixed');
+    expect(list.dataset.side).toBe('below');
+  });
+
+  it('SUG-18 #1187 sem espaço para uma opção abaixo, a lista do comentário abre acima da linha', async () => {
+    vi.useFakeTimers();
+    // Editor colado no fim da viewport (768px): a marcação fica a
+    // 700px do topo e sobram 36px abaixo, menos que uma opção.
+    const marker = { left: 150, top: 700, bottom: 720 };
+    const rect = {
+      left: marker.left,
+      right: marker.left + 8,
+      top: marker.top,
+      bottom: marker.bottom,
+      width: 8,
+      height: marker.bottom - marker.top,
+      x: marker.left,
+      y: marker.top,
+      toJSON: () => ({}),
+    } as DOMRect;
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => rect,
+    });
+    Object.defineProperty(Range.prototype, 'getClientRects', {
+      configurable: true,
+      value: () => [rect],
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const field = this.ownerDocument.querySelector(
+          '[aria-label="Novo comentário"]',
+        );
+        const isWrap = field !== null && this.contains(field) && this !== field;
+        const box = isWrap
+          ? {
+              top: 690,
+              bottom: 730,
+              left: 20,
+              right: 370,
+              width: 350,
+              height: 40,
+            }
+          : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+        return {
+          ...box,
+          x: box.left,
+          y: box.top,
+          toJSON: () => box,
+        } as DOMRect;
+      },
+    );
+    renderWithTheme(
+      <MentionTextarea
+        aria-label="Novo comentário"
+        value=""
+        onValueChange={() => {}}
+        providers={{ categories: [], fetchUsers: async () => users }}
+      />,
+    );
+    const field = screen.getByRole('textbox', { name: 'Novo comentário' });
+    field.innerHTML = '@';
+    const node = field.firstChild!;
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.setStart(node, 1);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    fireEvent.input(field);
+
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    const list = screen.getByRole('listbox', { name: 'Sugestões' });
+    expect(list.dataset.side).toBe('above');
+    expect(document.body.contains(list)).toBe(true);
   });
 });
