@@ -206,9 +206,10 @@ export const ViewChipTip = styled.span`
 `;
 
 /**
- * Chip do contador de visualizações (#1042): olhinho do estado
- * efetivo e setinha, sem o texto (fica no nome acessível e no
- * tooltip). Alvo de toque de 44px.
+ * Chip do contador de visualizações (#1042, #1177): só o olhinho
+ * do estado efetivo, sem seta, sem borda e sem fundo em repouso; o
+ * texto fica no nome acessível e no tooltip. Alvo de toque de 44px,
+ * com fundo leve no hover e contorno no foco pelo teclado.
  */
 export const ViewChip = styled.button`
   ${({ theme }) => css`
@@ -221,9 +222,10 @@ export const ViewChip = styled.button`
     min-width: 4.4rem;
     min-height: 4.4rem;
     padding: 0.6rem 1rem;
-    border: 0.1rem solid ${theme.colors.border};
+    border: none;
     border-radius: 999px;
     background: transparent;
+    transition: ${theme.transitions.fast};
     color: ${theme.colors.navy};
     font: inherit;
     font-size: 1.3rem;
@@ -236,8 +238,15 @@ export const ViewChip = styled.button`
       color: ${theme.colors.mintDark};
     }
 
-    &:hover {
-      border-color: ${theme.colors.navy};
+    @media (hover: hover) {
+      &:hover {
+        background: ${theme.colors.surfaceMuted};
+      }
+    }
+
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
     }
 
     &:focus-visible ${ViewChipTip} {
