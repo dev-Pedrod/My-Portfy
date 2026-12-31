@@ -89,12 +89,19 @@ Rode as skills `code-review` e `clean-code` sobre o diff inteiro,
 corrija os achados e só então commite. Sem exceção para "mudança
 pequena".
 
-## 7. Commits e PR
+## 7. Commits e PR (com portão de aprovação do dono)
 
-- Commits **conventional em inglês**, um assunto por commit
-  (`feat(scope):`, `fix(scope):`...). **Sem co-author e sem
-  atribuição de IA** em commit, PR ou código: escreva como o dono
-  do repositório.
+- **Antes de abrir o PR, pare e peça a aprovação do dono no chat**
+  (decisão dele de 2026-12-31). Com a implementação, os testes e a
+  revisão prontos, apresente: o resumo da mudança, os arquivos
+  principais, os testes rodados com resultados e o título e o corpo
+  propostos do PR. **Espere a aprovação explícita.** Pedido de
+  ajuste: ajuste e apresente de novo. Sem aprovação, não há PR:
+  nada de abrir "para adiantar".
+- Com a aprovação, commite e abra o PR. Commits **conventional em
+  inglês**, um assunto por commit (`feat(scope):`, `fix(scope):`...).
+  **Sem co-author e sem atribuição de IA** em commit, PR ou código:
+  escreva como o dono do repositório.
 - Abra o PR com base **`dev`** (nunca `master`), pelo caminho que
   não gere selo de IA na página. Corpo do PR: resumo da mudança,
   como foi testado (comandos e resultados), o teste de regressão
