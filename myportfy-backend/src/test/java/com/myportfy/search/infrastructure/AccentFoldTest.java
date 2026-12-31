@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-/** Dobra de acentos da busca: termo e coluna passam pela mesma tradução. */
+/** Dobra de acentos da busca (#1195): termo e coluna passam pela mesma tradução. */
 class AccentFoldTest {
 
     @Test

@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 /**
- * Regressão do bug relatado em 31/12/2026: a busca não casava termo
+ * Regressão do bug relatado em 31/12/2026 (#1195): a busca não casava termo
  * sem acento com texto acentuado ("atualizacao" não encontrava o
  * post "Atualização..."). O casamento é sem acento nos dois
  * sentidos: termo sem acento acha texto com acento e termo com
