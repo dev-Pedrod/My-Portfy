@@ -64,6 +64,7 @@ export function triggerBeforeCaret(
 export function useTagSuggestions(providers?: TagProviders) {
   const [items, setItems] = useState<TagSuggestion[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [trigger, setTrigger] =
     useState<ReturnType<typeof triggerBeforeCaret>>(null);
   const requestRef = useRef(0);
@@ -83,26 +84,35 @@ export function useTagSuggestions(providers?: TagProviders) {
     cancelPending();
     if (!next || !providers) {
       setItems([]);
+      setLoading(false);
       return;
     }
     if (next.kind === '#') {
       // Categoria é lista local: sem rede, sugestão imediata.
       setItems(categorySuggestions(providers.categories, next.query));
+      setLoading(false);
       return;
     }
     // Usuário vai ao servidor: só busca 300ms depois de parar de
     // digitar; cada tecla cancela a busca anterior agendada.
     setItems([]);
+    setLoading(true);
     const request = requestRef.current;
     const fetchUsers = providers.fetchUsers ?? fetchUserSuggestions;
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       void fetchUsers(next.query)
         .then((found) => {
-          if (requestRef.current === request) setItems(found);
+          if (requestRef.current === request) {
+            setItems(found);
+            setLoading(false);
+          }
         })
         .catch(() => {
-          if (requestRef.current === request) setItems([]);
+          if (requestRef.current === request) {
+            setItems([]);
+            setLoading(false);
+          }
         });
     }, 300);
   };
@@ -111,6 +121,7 @@ export function useTagSuggestions(providers?: TagProviders) {
     cancelPending();
     setTrigger(null);
     setItems([]);
+    setLoading(false);
   };
 
   /** true se a tecla foi consumida pelo dropdown. */
@@ -146,5 +157,5 @@ export function useTagSuggestions(providers?: TagProviders) {
     [],
   );
 
-  return { items, activeIndex, trigger, update, close, handleKey };
+  return { items, activeIndex, trigger, loading, update, close, handleKey };
 }
