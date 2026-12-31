@@ -58,7 +58,7 @@ final class PostProjection {
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction,"
-                + " c.name as category_name,"
+                + " c.id as category_id, c.name as category_name,"
                 + reactionSummaryExpr("post_reactions", "post_id", "p.id") + " as reaction_summary,"
                 + (authorFollowedByMe
                         ? " case when mf.follower_id is null then false else true end as author_followed_by_me,"
@@ -109,7 +109,8 @@ final class PostProjection {
 
     static void addCategory(PostResponse dto, Tuple row) {
         if (row.get("category_name") != null) {
-            dto.getCategories().add(new PostCategoryResponse((String) row.get("category_name")));
+            dto.getCategories().add(new PostCategoryResponse(((Number) row.get("category_id")).longValue(), (String)
+                    row.get("category_name")));
         }
     }
 

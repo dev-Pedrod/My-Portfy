@@ -32,6 +32,7 @@ $.items[].post.author.publicId
 $.items[].post.author.username
 $.items[].post.categories
 $.items[].post.categories[]
+$.items[].post.categories[].id
 $.items[].post.categories[].name
 $.items[].post.commentCount
 $.items[].post.content
