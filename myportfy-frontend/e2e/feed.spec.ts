@@ -10,11 +10,30 @@ import {
   type E2eUser,
 } from './helpers';
 
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura). O fundo
+ * sai de cena, então procurar dentro da casca é o equivalente
+ * ao escopo do diálogo.
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
 async function openPost(page: Page, id: string) {
   await page.goto(`/post/${id}`);
-  const dialog = page.getByRole('dialog', { name: /publicação/i });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  const detail = detailScope(page);
+  await expect(detail).toBeVisible();
+  return detail;
 }
 
 /**
@@ -22,8 +41,8 @@ async function openPost(page: Page, id: string) {
  * post aberto no PC é o modal de duas colunas e post sem foto
  * não abre no desktop (o link direto cai no feed) — quem
  * exercita o detalhe (reagir, comentar, editar, excluir...)
- * semeia o post já com mídia, para o diálogo existir nos dois
- * projetos.
+ * semeia o post já com mídia, para o detalhe existir nos dois
+ * projetos (no celular, a página da #1156).
  */
 async function createDetailPost(
   author: E2eUser,
@@ -125,7 +144,7 @@ test.describe('feed e publicações', () => {
 
     // Abre a publicação criada pelo feed: a URL usa o publicId.
     await page.getByText(title).first().click();
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible();
     const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
     expect(publicId).toBeTruthy();
@@ -197,9 +216,7 @@ test.describe('feed e publicações', () => {
     await expect(page.getByText(title)).toBeVisible();
 
     await page.getByText(title).first().click();
-    await expect(
-      page.getByRole('dialog', { name: /publicação/i }),
-    ).toBeVisible();
+    await expect(detailScope(page)).toBeVisible();
     const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
     expect(publicId).toBeTruthy();
     const detailResponse = await fetch(`${API_URL}/posts/${publicId}`, {
@@ -456,7 +473,7 @@ test.describe('feed e publicações', () => {
 
     // Na publicação aberta, o mesmo carrossel em tamanho maior.
     await card.getByText(title).first().click();
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible();
     await activeDot(detail, 1);
     await expect(detail.getByText('1/3')).toBeVisible();
@@ -714,7 +731,7 @@ test.describe('feed e publicações', () => {
 
     // Recarregar traz o mesmo estado do servidor: placeholder + fio.
     await page.reload();
-    const reopened = page.getByRole('dialog', { name: /publicação/i });
+    const reopened = detailScope(page);
     await expect(reopened.getByText('Comentário removido')).toBeVisible({
       timeout: 20_000,
     });
@@ -784,7 +801,7 @@ test.describe('feed e publicações', () => {
     // Persiste apos recarregar: reacao vem do servidor, nao do
     // estado otimista da tela.
     await page.reload();
-    const reopened = page.getByRole('dialog', { name: /publicação/i });
+    const reopened = detailScope(page);
     await expect(reopened).toBeVisible();
     await expect(
       reopened.getByRole('button', { name: /remover reação/i }),
@@ -877,7 +894,7 @@ test.describe('feed e publicações', () => {
     // servidor. O fio abre pelo controle único "Responder (N)"
     // (#730) e mostra tudo no mesmo nível (#607).
     await page.reload();
-    const afterReload = page.getByRole('dialog', { name: /publicação/i });
+    const afterReload = detailScope(page);
     await expect(afterReload).toBeVisible({ timeout: 20_000 });
     await afterReload.getByRole('button', { name: 'Responder (2)' }).click();
     await expect(afterReload.getByText('Resposta na thread E2E')).toBeVisible({
@@ -1836,7 +1853,7 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
 
     // No detalhe, o mesmo arrasto de ~30% também troca.
     await card.getByText(title).first().click();
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible();
     await activeDot(detail, 1);
     // A foto do carrossel (não o avatar do autor): as URLs do stub
