@@ -183,17 +183,42 @@ export const AuthorRow = styled.div`
   gap: 1.2rem;
 `;
 
+/** Tooltip do chip só com ícone: balão do contador do post, à direita. */
+export const ViewChipTip = styled.span`
+  ${({ theme }) => css`
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    padding: 0.6rem 1rem;
+    border: 1px solid ${theme.colors.border};
+    border-radius: 1rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+    color: ${theme.colors.navy};
+    font-size: 1.3rem;
+    font-weight: ${theme.font.weight.bold};
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 5;
+  `}
+`;
+
 /**
- * Chip compacto do contador de visualizações (#1042, evolução da
- * linha da #853): olhinho do estado efetivo, o estado do post e a
- * setinha; tocar abre o mesmo painel de três estados.
+ * Chip do contador de visualizações (#1042): olhinho do estado
+ * efetivo e setinha, sem o texto (fica no nome acessível e no
+ * tooltip). Alvo de toque de 44px.
  */
 export const ViewChip = styled.button`
   ${({ theme }) => css`
+    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.6rem;
     flex: none;
+    min-width: 4.4rem;
     min-height: 4.4rem;
     padding: 0.6rem 1rem;
     border: 0.1rem solid ${theme.colors.border};
@@ -213,6 +238,18 @@ export const ViewChip = styled.button`
 
     &:hover {
       border-color: ${theme.colors.navy};
+    }
+
+    &:focus-visible ${ViewChipTip} {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    @media (hover: hover) {
+      &:hover ${ViewChipTip} {
+        opacity: 1;
+        visibility: visible;
+      }
     }
   `}
 `;
