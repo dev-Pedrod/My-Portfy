@@ -58,7 +58,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 | Portfolios per user | Exactly one; `owner_id` is unique in `portfolio` | Today's model and every surface assume one; nothing in the rebuild asks for more | y - settled by the codebase |
 | Migration numbering | Versions are assigned in slice order, continuing from the last applied version (V68 when this spec was written) | Flyway applies in version order; this spec fixes each migration's content and order, the numbers follow at build time | y - settled by the codebase |
 
-**Open questions:** none. Q1 (initial catalog set), Q2 (the search category filter) and Q3 (document payload caps) were answered by João on 2026-12-30, each with the recommended default, and are recorded in Answers as Q-E, Q-F and Q-G. Q4 (the home showcase) was answered by João earlier on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 fixed the seed's content.
+**Open questions:** one, raised after the approval: Q5 (draft and publish, with autosave and restorable versions). The reference model João named on 2026-12-30 (FlamePages, Answers Q-H) edits a draft that autosaves with restorable versions, and the public page changes only on Publish; this spec as approved saves one document directly (OWN-02) and the public page renders it (PUB-01). Adopting the reference flow changes the data model (a draft document beside the published one, or a versions store) and the save criteria, so it is asked instead of assumed; when João answers, the answer is recorded here as an amendment. Q5 blocks no schema slice; it shapes the editor slices (S7). Q1 (initial catalog set), Q2 (the search category filter) and Q3 (document payload caps) were answered by João on 2026-12-30, each with the recommended default, and are recorded in Answers as Q-E, Q-F and Q-G. Q4 (the home showcase) was answered by João earlier on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 fixed the seed's content.
 
 ## Answers
 
@@ -69,6 +69,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 - Q-E The initial catalog is seeded with the four current templates (Essencial, Criativo, Profissional, Personalizável) as full documents: "sim para tudo" (João, 2026-12-30, answering Q1 to Q3 together, each with its recommended default) - Q1 in Assumptions (confirmed); criteria DATA-02, CAT-01
 - Q-F This rebuild absorbs the portfolio category filter of the search work (#1144), matched on the category of the portfolio's origin template in the catalog: "sim para tudo" - Q2 in Assumptions (confirmed); criterion CUT-05
 - Q-G The document caps are 256 KB serialized and 300 components per document: "sim para tudo" - Q3 in Assumptions (confirmed); criterion DOC-03
+- Q-H The editor and template experience follow the FlamePages model, with the My-Portfy identity: "estude este site: https://flamepages.com/pt/builder https://flamepages.com/pt/templates, eh exatamente isso que eu quero para a parte do portifolio. exatamente dessa forma, mas com a nossa cara" (João, 2026-12-30) - the three-zone editor, the appearance panel and the template library are recorded in design.md (Editor) and tasks.md (S7, S8); the reference's landing-page business features (lead forms, A/B tests, ad dynamic text, custom code, AI credits) stay out, and the portfolio components remain the product's own. The one point that goes beyond the approved criteria, draft and publish with autosave and restorable versions, is asked as Q5
 
 ## User Stories
 
@@ -247,6 +248,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 
 ## Sources
 
+- FlamePages builder and templates (https://flamepages.com/pt/builder, https://flamepages.com/pt/templates) - the reference model João named on 2026-12-30 for the editor and the template experience: the three-zone builder, native blocks, the appearance panel, per-device layout adjustment and full-page templates, adopted with the My-Portfy identity and without its landing-page business features
 - `docs/specs/portfolio.md` - the historical spec of the current portfolio: the behaviors that carry over (one portfolio per user, the public page, presets, uploads through the media pipeline)
 - `docs/specs/portfolio-views.md` - the views counting design in force since #879, kept by PUB-05
 - `AGENTS.md` - the project rules this spec conforms to: response-shape contracts (minimization), query budgets (portfolio reads at most 2), one E2E journey per UI change, the expand-migrate-contract rule for shared contracts

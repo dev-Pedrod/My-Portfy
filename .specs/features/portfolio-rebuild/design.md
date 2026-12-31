@@ -151,13 +151,15 @@ graph TD
 
 ### Editor (frontend)
 
-- **Purpose**: The editing surface: canvas (the renderer in edit mode), the three libraries, and the click-to-open component panel.
+- **Purpose**: The editing surface: canvas (the renderer in edit mode), the three libraries, and the click-to-open component panel. The layout follows the reference model João named on 2026-12-30 (the FlamePages builder, studied in Sources, with the My-Portfy identity in place of theirs): three zones. A top bar carries the portfolio name, the save state, the device switch (desktop, tablet, phone) with zoom, undo and redo, Preview and the save/publish action. A left rail switches between Add (the libraries), Layers (the document's section and component tree, for finding and selecting), Appearance (the theme: ready palettes that recolor the whole page, the page colors by hex, and the curated typography list) and Page. The right side shows the properties of the clicked element only, with a breadcrumb (Page, Section, Component) and device tabs: the phone tab edits only the phone layout overrides of that element, never its content (EDT-07).
 - **Location**: `myportfy-frontend/src/features/portfolio/editor/`
 - **Interfaces**:
   - `TemplateLibrary` - catalog list with live previews (EDT-02)
   - `NavbarLibrary` - variants across placements (EDT-03)
-  - `SectionLibrary` - section types grouped by topic (EDT-04)
-  - `ComponentPanel` - the one open panel, for the clicked component only (EDT-05)
+  - `SectionLibrary` - section types grouped by topic (EDT-04), plus "my blocks": sections the user saved as reusable blocks of their own
+  - `ComponentPanel` - the one open panel, for the clicked component only (EDT-05), with the breadcrumb and the appearance/phone tabs of the reference layout
+  - `AppearancePanel` - the document theme as palettes, page colors and typography (the theme half of DOC-01)
+  - `LayersPanel` - the document tree for navigation and selection; it opens the clicked element's panel, it is not a second properties surface
   - `usePortfolioDocument` - the working copy, dirty state and save through the API client (EDT-06)
 - **Dependencies**: DocumentRenderer, the API client, shared UI
 - **Reuses**: The current editor's route and entry points, so bookmarks and navigation keep working
