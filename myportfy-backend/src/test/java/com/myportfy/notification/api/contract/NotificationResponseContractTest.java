@@ -55,14 +55,52 @@ class NotificationResponseContractTest extends IntegrationTestSupport {
 
             ResponseContract.assertShape("notifications-page", result);
         } finally {
+            // Limpa a cena commitada (#1190): sem a limpeza, o post
+            // com texto fica no banco compartilhado da suíte e aparece
+            // na primeira página do feed dos testes seguintes, o que
+            // quebrava ContentResponseContractTest.feedComPostSoComFoto
+            // de forma intermitente no CI.
             TestTransaction.start();
+            String cena = "(select id from _user where username in ('c927nautor','c927ncomen'))";
+            entityManager
+                    .createNativeQuery("delete from notifications where post_id in "
+                            + "(select id from _post where user_id in " + cena + ")")
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from post_comments where post_id in "
+                            + "(select id from _post where user_id in " + cena + ")")
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _post_categories where posts_id in "
+                            + "(select id from _post where user_id in " + cena + ")")
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _post where user_id in " + cena)
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from refresh_token where user_id in " + cena)
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _confirmation_token where _user_id in " + cena)
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _user_roles where _user_id in " + cena)
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _user where username in ('c927nautor','c927ncomen')")
+                    .executeUpdate();
+            entityManager.flush();
+            entityManager.clear();
+            TestTransaction.flagForCommit();
+            TestTransaction.end();
         }
     }
 
     @Test
     void contadorDeNaoLidas() throws Exception {
-        // Usuario proprio: o teste da pagina commita a transacao e o
-        // autor dela fica no banco para os demais testes da classe.
+        // Usuario proprio: o teste da pagina commita a transacao e
+        // limpa a cena no finally (#1190); este usa o seu para nao
+        // depender daquela cena.
         LoginResult autor = registerConfirmAndLogin("c927nconta", "c927nconta@example.com");
 
         MvcResult result = mockMvc.perform(get("/notifications/unread-count").cookie(autor.cookie()))
