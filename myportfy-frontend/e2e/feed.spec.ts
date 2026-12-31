@@ -902,6 +902,25 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
+    // No celular, enquanto a resposta está aberta o menu inferior
+    // fica escondido e não volta por cima do campo (#1156, decisão
+    // de 2026-12-31): a caixa da barra fica além da borda da tela.
+    if (testInfo.project.name === 'mobile-chromium') {
+      const bottomNav = page.locator('nav', {
+        has: page.getByRole('link', { name: /comunidade/i }),
+      });
+      await expect
+        .poll(
+          async () => {
+            const box = await bottomNav.boundingBox();
+            const viewport = page.viewportSize();
+            if (!box || !viewport) return false;
+            return box.y >= viewport.height;
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true);
+    }
     await replyField().fill('Resposta da resposta E2E');
     const secondReplyPosted = page.waitForResponse(
       (response) =>
