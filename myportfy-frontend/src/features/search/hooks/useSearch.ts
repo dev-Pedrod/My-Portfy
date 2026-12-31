@@ -19,6 +19,11 @@ import {
  * da queryFn atravessa até o axios: trocar o termo cancela a busca
  * anterior em voo em vez de deixá-la terminar órfã no servidor.
  *
+ * Exceção da #1196: a seção de postagens também dispara sem termo
+ * quando o filtro de categoria está aplicado (a chegada do clique
+ * na hashtag), espelhando a exceção do servidor; as outras seções
+ * continuam exigindo o termo mínimo.
+ *
  * Os filtros (#1144) entram na chave da query: trocar filtro é
  * outra busca, com a paginação recomeçando da primeira página —
  * nunca uma mistura de páginas filtradas e não filtradas.
@@ -35,7 +40,9 @@ export function useSearchSection<T extends SearchSectionType>(
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.hasNext ? lastPage.page + 1 : undefined,
-    enabled: q.trim().length >= MIN_SEARCH_TERM_LENGTH,
+    enabled:
+      q.trim().length >= MIN_SEARCH_TERM_LENGTH ||
+      (type === 'posts' && filters.categoryId !== null),
     staleTime: 30_000,
   });
 }
