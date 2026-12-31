@@ -177,7 +177,12 @@ test.describe('feed e publicações', () => {
     // afirma que a foto em resolução real carregou, que é o
     // assunto deste teste; só então a visibilidade é conferida.
     await expect
-      .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+        // Same 30s budget as the large photo upload above: the
+        // full-resolution download can outlast the default poll
+        // timeout on a slow suite.
+        timeout: 30_000,
+      })
       .toBeGreaterThan(0);
     await expect(photo).toBeVisible();
   });
