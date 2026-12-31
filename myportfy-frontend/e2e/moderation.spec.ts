@@ -1,10 +1,27 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   addPhotoToPost,
   applySession,
   createConfirmedUser,
   createPostViaApi,
 } from './helpers';
+
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
 
 /**
  * Jornada de denúncia (#262): denunciar publicação pela bandeira na
@@ -87,13 +104,14 @@ test.describe('denúncia e moderação', () => {
 
     await applySession(page, visitor);
     await page.goto(`/post/${id}`);
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible({ timeout: 20_000 });
     await detail.getByRole('button', { name: 'Denunciar publicação' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Denunciar publicação' });
     await expect(dialog).toBeVisible({ timeout: 20_000 });
-    // O diálogo fica por cima do modal de detalhe e cabe na viewport:
+    // O diálogo fica por cima do detalhe (modal no PC, página no
+    // celular desde a #1156) e cabe na viewport:
     // o botão de enviar é atingível (rolando o diálogo, se preciso).
     const send = dialog.getByRole('button', { name: 'Enviar denúncia' });
     await send.scrollIntoViewIfNeeded();

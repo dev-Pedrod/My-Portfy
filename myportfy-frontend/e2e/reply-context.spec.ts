@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import {
   API_URL,
@@ -8,6 +8,23 @@ import {
   createPostViaApi,
   type E2eUser,
 } from './helpers';
+
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
 
 async function commentViaApi(
   user: E2eUser,
@@ -65,14 +82,15 @@ test.describe('linha de contexto da resposta (#651)', () => {
 
     await applySession(page, visitor);
     await page.goto(`/post/${postId}`);
-    // Escopo no diálogo da publicação (#1161): o feed continua
-    // montado atrás do modal e o cartão do mesmo post exibe, na
-    // prévia do comentário em destaque, um botão "Responder (N)"
-    // com o mesmo nome acessível do controle do fio. Sem o escopo,
-    // o .first() resolvia para esse botão de trás, coberto pelo
-    // modal: visível, mas sem receber o clique, que repetia até
-    // estourar o tempo do teste.
-    const postDialog = page.getByRole('dialog', { name: /publicação/i });
+    // Escopo no detalhe da publicação (#1161): o feed continua
+    // montado atrás do detalhe (modal no PC; no celular, a página
+    // da #1156 o tira de cena sem desmontar) e o cartão do mesmo
+    // post exibe, na prévia do comentário em destaque, um botão
+    // "Responder (N)" com o mesmo nome acessível do controle do
+    // fio. Sem o escopo, o .first() resolvia para esse botão de
+    // trás, coberto pelo detalhe: visível, mas sem receber o
+    // clique, que repetia até estourar o tempo do teste.
+    const postDialog = detailScope(page);
     // Espera o fio montar: os comentários chegam pela API e o
     // controle "Responder (N)" só existe depois que a raiz renderiza.
     // Clicar nele também expande o fio (#730).
