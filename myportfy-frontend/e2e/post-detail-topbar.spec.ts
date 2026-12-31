@@ -372,7 +372,10 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     expect(
       Math.abs(bar.y - (headerBox.y + headerBox.height)),
     ).toBeLessThanOrEqual(2);
-    const article = page.locator('article').first();
+    // O article é o do detalhe, dentro da casca da página: o
+    // article do feed continua montado atrás (fora de cena) e o
+    // `.first()` da página casava com ele.
+    const article = mobileDetailScope(page).locator('article').first();
     await expect(article).toBeVisible();
     const articleBox = await article.boundingBox();
     if (!articleBox) {

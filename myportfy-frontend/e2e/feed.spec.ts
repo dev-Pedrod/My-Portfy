@@ -162,7 +162,13 @@ test.describe('feed e publicações', () => {
     };
     expect(created.imageURL).toBeTruthy();
     expect(created.imageURL).not.toContain('w_1600');
-    await expect(detail.locator('img').first()).toBeVisible();
+    // A foto é o img da URL salva dentro do article do detalhe:
+    // no modo página (#1156) a casca também abriga a navbar do
+    // app, e o primeiro img dela é a logo; dentro do article, o
+    // primeiro img é o avatar do autor. A URL mira a foto mesma.
+    await expect(
+      detail.locator('article').locator(`img[src="${created.imageURL}"]`),
+    ).toBeVisible();
   });
 
   test('prévia abaixo do texto, sem etapa de recorte, e capa quadrada no feed após recarregar @smoke', async ({

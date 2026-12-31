@@ -48,6 +48,25 @@ async function waitForHitTarget(target: Locator) {
     .toBe(true);
 }
 
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura). O fundo
+ * sai de cena, então procurar dentro da casca é o equivalente
+ * ao escopo do diálogo.
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
 // Toca no centro do alvo com o mouse, sem o scrollIntoView do
 // click() do Playwright: rolar a página antes do toque mudaria o
 // estado das barras que a jornada está medindo (#758/#1156).
@@ -640,8 +659,11 @@ test.describe('post aberto como página que rola (#1156)', () => {
       .toBeLessThanOrEqual(1);
 
     // ...e a foto já saiu de cena, subindo com a página: a caixa
-    // dela termina acima da barra do post.
-    const article = page.locator('article').first();
+    // dela termina acima da barra do post. O article é o do
+    // detalhe, dentro da casca da página: o do feed continua
+    // montado atrás (fora de cena, sem caixa) e o `.first()` da
+    // página casava com ele.
+    const article = detailScope(page).locator('article').first();
     const photo = article.locator('img').first();
     const barNow = await backButton.boundingBox();
     await expect
