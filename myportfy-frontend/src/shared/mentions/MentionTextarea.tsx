@@ -426,7 +426,11 @@ export function MentionTextarea({
         data-empty={value.length === 0}
         onInput={emit}
         onKeyDown={(event) => {
-          if (suggestions.handleKey(event.key, pick)) {
+          if (
+            suggestions.handleKey(event.key, pick, {
+              shiftKey: event.shiftKey,
+            })
+          ) {
             event.preventDefault();
           }
         }}
