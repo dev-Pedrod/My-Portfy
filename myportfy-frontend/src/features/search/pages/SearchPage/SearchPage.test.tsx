@@ -19,17 +19,28 @@ import {
 } from '../../../engagement/reactions/queue';
 import type { Post } from '../../../feed/types/post';
 import { searchSection } from '../../api/search';
-import type {
-  PortfolioResult,
-  SearchPage as SearchPageData,
-  SearchSectionType,
-  UserResult,
+import {
+  DEFAULT_SEARCH_FILTERS,
+  type PortfolioResult,
+  type SearchFilters,
+  type SearchPage as SearchPageData,
+  type SearchSectionType,
+  type UserResult,
 } from '../../types/search';
 import { SearchPage } from '.';
 
 vi.mock('../../api/search', () => ({ searchSection: vi.fn() }));
 vi.mock('../../../../routes/layout/Navbar', () => ({ Navbar: () => null }));
 vi.mock('../../../../routes/layout/Sidebar', () => ({ Sidebar: () => null }));
+
+// #1144: a folha de filtros lê as categorias das postagens pela
+// mesma chamada do feed.
+vi.mock('../../../feed/api/categories', () => ({
+  getCategories: vi.fn(async () => [
+    { id: 7, name: 'Tecnologia', posts: [] },
+    { id: 9, name: 'Design', posts: [] },
+  ]),
+}));
 
 // O componente de post do feed (#1141) lê estas APIs quando a
 // seção de postagens monta: mesmos mocks do teste dele.
@@ -64,6 +75,7 @@ const searchSectionMock = searchSection as unknown as Mock<
     q: string,
     type: SearchSectionType,
     page: number,
+    filters: SearchFilters,
     signal?: AbortSignal,
   ) => Promise<SectionResult>
 >;
@@ -160,6 +172,16 @@ function callsFor(type: SearchSectionType) {
   return searchSectionMock.mock.calls.filter(([, called]) => called === type);
 }
 
+/**
+ * #1160: os filtros moram na folha que o botão Filtros abre
+ * (diálogo "Filtros da busca"); editar lá dentro não muda a URL
+ * até o Aplicar.
+ */
+function openFilterSheet() {
+  fireEvent.click(screen.getByRole('button', { name: /^filtros/i }));
+  return screen.getByRole('dialog', { name: 'Filtros da busca' });
+}
+
 describe('SearchPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -181,18 +203,21 @@ describe('SearchPage', () => {
       'react',
       'users',
       0,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     expect(searchSectionMock).toHaveBeenCalledWith(
       'react',
       'posts',
       0,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     expect(searchSectionMock).toHaveBeenCalledWith(
       'react',
       'portfolios',
       0,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     const requestedTypes: string[] = searchSectionMock.mock.calls.map(
@@ -309,6 +334,7 @@ describe('SearchPage', () => {
       'react',
       'users',
       1,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     expect(callsFor('posts').every(([, , page]) => page === 0)).toBe(true);
@@ -417,5 +443,342 @@ describe('SearchPage', () => {
     searchSectionMock.mockResolvedValue(emptyPage);
     renderSearch('/busca?q=xyz');
     expect(await screen.findByText(/Nenhum resultado/)).toBeInTheDocument();
+  });
+
+  // #1144: ordenar por data refaz as buscas das seções visíveis
+  // com o sort novo, da primeira página. #1160: a escolha é feita
+  // na folha de filtros e só vale depois do Aplicar.
+  it('ordenar por "Mais recentes" refaz a busca com sort newest (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    const sheet = openFilterSheet();
+    fireEvent.click(
+      within(sheet).getByRole('button', { name: 'Mais recentes' }),
+    );
+    // Editar a folha ainda não refaz busca nenhuma.
+    expect(
+      searchSectionMock.mock.calls.some(([, , , f]) => f.sort === 'newest'),
+    ).toBe(false);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Aplicar' }));
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'users',
+        0,
+        { ...DEFAULT_SEARCH_FILTERS, sort: 'newest' },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'posts',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, sort: 'newest' },
+      expect.any(AbortSignal),
+    );
+    // Aplicado, o filtro vira chip removível na linha de filtros.
+    expect(
+      screen.getByRole('button', { name: 'Remover filtro Mais recentes' }),
+    ).toBeInTheDocument();
+    const reopened = openFilterSheet();
+    expect(
+      within(reopened).getByRole('button', { name: 'Mais recentes' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // #1144: o chip de categoria filtra as postagens pela categoria
+  // escolhida; as outras seções não recebem o filtro como se fosse
+  // delas (quem ignora é o servidor, a chamada leva o mesmo objeto).
+  // #1160: a categoria é escolhida na folha de filtros.
+  it('chip de categoria refaz a busca das postagens com a categoria (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=posts');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+
+    const sheet = openFilterSheet();
+    const group = within(sheet).getByRole('group', {
+      name: 'Categoria das postagens',
+    });
+    fireEvent.click(within(group).getByRole('button', { name: 'Tecnologia' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Aplicar' }));
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'posts',
+        0,
+        { ...DEFAULT_SEARCH_FILTERS, categoryId: 7 },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  // #1144: os interruptores de foto e de usuários viram os
+  // parâmetros deles na chamada da própria seção. #1160: são
+  // switches da folha de filtros, aplicados de uma vez no Aplicar.
+  it('interruptores "Somente com foto" e de usuários ativam os filtros (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    const sheet = openFilterSheet();
+    fireEvent.click(
+      within(sheet).getByRole('switch', { name: 'Somente com foto' }),
+    );
+    fireEvent.click(
+      within(sheet).getByRole('switch', { name: 'Somente com portfólio' }),
+    );
+    fireEvent.click(
+      within(sheet).getByRole('switch', { name: 'Somente quem não sigo' }),
+    );
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Aplicar' }));
+
+    // O mesmo objeto de filtros vai para todas as seções visíveis;
+    // quem ignora o filtro que não é dela é o servidor (#1144).
+    const applied = {
+      ...DEFAULT_SEARCH_FILTERS,
+      hasPhoto: true,
+      onlyWithPortfolio: true,
+      onlyNotFollowing: true,
+    };
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'posts',
+        0,
+        applied,
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'users',
+      0,
+      applied,
+      expect.any(AbortSignal),
+    );
+  });
+
+  // #1144: filtro na URL já nasce aplicado (busca compartilhável).
+  // #1160: nasce contado no selo do botão Filtros, como chip
+  // removível, e marcado dentro da folha.
+  it('filtros da URL já nascem aplicados (#1144)', async () => {
+    mockAllSections();
+    renderSearch(
+      '/busca?q=react&type=users&sort=oldest&onlyWithPortfolio=true',
+    );
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'users',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, sort: 'oldest', onlyWithPortfolio: true },
+      expect.any(AbortSignal),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Filtros 2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remover filtro Mais antigos' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Remover filtro Somente com portfólio',
+      }),
+    ).toBeInTheDocument();
+    const sheet = openFilterSheet();
+    expect(
+      within(sheet).getByRole('button', { name: 'Mais antigos' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(sheet).getByRole('switch', { name: 'Somente com portfólio' }),
+    ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  // #1144: a aba de portfólios não oferece filtro de categoria —
+  // o modelo atual não guarda categoria de portfólio e a tela não
+  // promete o que o servidor não tem. #1160: a conferência é
+  // dentro da folha de filtros.
+  it('aba de portfólios não oferece categoria nem foto (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=portfolios');
+    expect(await screen.findByText('Especialista React')).toBeInTheDocument();
+    const sheet = openFilterSheet();
+    expect(
+      within(sheet).queryByRole('group', {
+        name: 'Categoria das postagens',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sheet).queryByRole('switch', { name: 'Somente com foto' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sheet).queryByRole('switch', {
+        name: 'Somente com portfólio',
+      }),
+    ).not.toBeInTheDocument();
+    // A ordenação por data, que o servidor tem, aparece.
+    expect(
+      within(sheet).getByRole('button', { name: 'Mais recentes' }),
+    ).toBeInTheDocument();
+  });
+
+  // #1160: a lupa dentro do campo dispara a busca com o termo
+  // digitado, como o Enter — não há botão "Buscar" separado.
+  it('botão de lupa do campo dispara a busca com o termo digitado (#1160)', async () => {
+    mockAllSections();
+    renderSearch('/busca');
+    const input = screen.getByRole('searchbox', {
+      name: 'Buscar usuários, postagens e portfólios',
+    });
+    fireEvent.change(input, { target: { value: 'react' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+    expect(callsFor('users')).toHaveLength(1);
+    expect(callsFor('posts')).toHaveLength(1);
+    expect(callsFor('portfolios')).toHaveLength(1);
+  });
+
+  // #1160: o x dentro do campo limpa o termo digitado e desfaz a
+  // busca, voltando para a ajuda de termo mínimo.
+  it('botão de limpar do campo apaga o termo e a busca (#1160)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }));
+
+    expect(
+      screen.getByRole('searchbox', {
+        name: 'Buscar usuários, postagens e portfólios',
+      }),
+    ).toHaveValue('');
+    expect(
+      await screen.findByText('Digite pelo menos 3 letras para buscar.'),
+    ).toBeInTheDocument();
+  });
+
+  // #1160: as abas sublinhadas trocam o tipo; a seção dos outros
+  // tipos sai da tela.
+  it('clicar na aba de usuários mostra só a seção de usuários (#1160)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Usuários' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Usuários' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    );
+    expect(
+      screen.getByRole('region', { name: 'Usuários' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Postagens' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Portfólios' }),
+    ).not.toBeInTheDocument();
+  });
+
+  // #1160: fechar a folha sem aplicar descarta a cópia editada —
+  // nenhuma busca sai com o filtro mexido e reabrir mostra o
+  // estado aplicado, não a edição.
+  it('fechar a folha de filtros sem aplicar descarta a edição (#1160)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    const sheet = openFilterSheet();
+    fireEvent.click(
+      within(sheet).getByRole('button', { name: 'Mais recentes' }),
+    );
+    fireEvent.click(
+      within(sheet).getByRole('button', { name: 'Fechar filtros' }),
+    );
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Filtros da busca' }),
+    ).not.toBeInTheDocument();
+    expect(
+      searchSectionMock.mock.calls.some(([, , , f]) => f.sort === 'newest'),
+    ).toBe(false);
+
+    const reopened = openFilterSheet();
+    expect(
+      within(reopened).getByRole('button', { name: 'Relevância' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(reopened).getByRole('button', { name: 'Mais recentes' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  // #1160: "Limpar filtros" zera a cópia dentro da folha; o
+  // Aplicar refaz a busca no padrão, sem parâmetro de filtro.
+  it('limpar filtros na folha e aplicar volta a busca ao padrão (#1160)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=posts&sort=newest&hasPhoto=true');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'posts',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, sort: 'newest', hasPhoto: true },
+      expect.any(AbortSignal),
+    );
+
+    const sheet = openFilterSheet();
+    fireEvent.click(
+      within(sheet).getByRole('button', { name: 'Limpar filtros' }),
+    );
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Aplicar' }));
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'posts',
+        0,
+        DEFAULT_SEARCH_FILTERS,
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(
+      screen.queryByRole('button', { name: /remover filtro/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  // #1160: o chip de filtro ativo na linha de filtros remove
+  // aquele filtro na hora, sem abrir a folha.
+  it('chip de filtro ativo remove o filtro na hora (#1160)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&sort=newest');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remover filtro Mais recentes' }),
+    );
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'users',
+        0,
+        DEFAULT_SEARCH_FILTERS,
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: 'Remover filtro Mais recentes',
+      }),
+    ).not.toBeInTheDocument();
   });
 });

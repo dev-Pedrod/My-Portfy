@@ -119,6 +119,8 @@ export const Cover = styled.div<{
   $frameRatio?: number;
   $frameAll?: boolean;
   $stage?: boolean;
+  /** Proporção da moldura do detalhe (a mesma do aspect-ratio inline). */
+  $detailRatio?: number;
 }>`
   ${({
     theme,
@@ -128,6 +130,7 @@ export const Cover = styled.div<{
     $frameRatio,
     $frameAll,
     $stage,
+    $detailRatio,
   }) => css`
     position: relative;
     overflow: hidden;
@@ -261,6 +264,36 @@ export const Cover = styled.div<{
         /* Só no detalhe: a altura vem do aspect-ratio da primeira
          foto (inline); o teto segura fotos extremas sem cortar. */
         max-height: 85vh;
+        @media (max-width: 820px) {
+          /* Quando o teto segura a altura, a moldura encolhe pela
+             proporção e CENTRA, com faixas iguais dos dois lados
+             (#1149) — sem isso ela ficava colada na esquerda e o
+             fundo da página aparecia numa faixa só, à direita. O
+             remate é o da moldura do corte (#1014,
+             detailCropFrameStyle): largura DEFINIDA a partir da
+             proporção (a menor entre a largura cheia e 85vh vezes
+             a proporção) + margem inline automática. A margem
+             sozinha não basta: a moldura é item do flex em coluna
+             do artigo, e margem automática no eixo cruzado troca
+             o esticar por largura ajustada ao conteúdo — que se
+             resolve pelo tamanho intrínseco das fotos, ou seja,
+             a moldura só acertava depois que a foto carregava e
+             DESABAVA (caixa de poucos px) enquanto ela não
+             carregava ou falhava. Com a largura definida, o
+             tamanho da moldura não depende da foto ter carregado:
+             antes da medida vale a proporção provisória, como no
+             palco. Em largura cheia a largura definida é a
+             própria largura e a margem automática é zero: nada
+             muda. No desktop a moldura clássica tem margens
+             laterais próprias (2rem), fora deste escopo. */
+          ${
+            $detailRatio != null &&
+            css`
+              width: min(100%, ${Number((85 * $detailRatio).toFixed(4))}vh);
+            `
+          }
+          margin-inline: auto;
+        }
       `
     }
     ${
@@ -288,11 +321,20 @@ export const PostImage = styled.img<{
     $detail
       ? css`
           /* Detalhe: largura cheia na proporção natural, teto de
-             85vh — a foto sai inteira, como sempre foi. */
+             85vh — a foto sai inteira, como sempre foi. A margem
+             automática é o remate da #1149: medida a foto, o
+             estilo inline (detailPhotoStyle, o mesmo desenho da
+             moldura do corte da #1014) dá ao elemento a largura
+             que a proporção pede sob o teto, e é a margem que
+             centra essa caixa na moldura, com faixas iguais dos
+             dois lados. Sem a medida (ou sem o teto segurar), a
+             largura é 100% e a margem automática é zero: nada
+             muda. */
           display: block;
           width: 100%;
           height: auto;
           max-height: 85vh;
+          margin-inline: auto;
           object-fit: contain;
         `
       : css`

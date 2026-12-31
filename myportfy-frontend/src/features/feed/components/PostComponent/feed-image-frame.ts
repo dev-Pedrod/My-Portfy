@@ -321,6 +321,22 @@ export const detailCropFrameStyle = (
 };
 
 /**
+ * Foto única do post aberto, sem corte (#1149): medida a foto, o
+ * elemento assume a largura que a proporção natural pede sob o
+ * teto de 85vh — a caixa abraça a foto e a margem automática a
+ * centra na moldura, como na moldura do corte acima. Sem isso, a
+ * caixa do elemento segue em largura cheia (a largura é definida,
+ * então o max-height segura só a altura) e quem centra é o
+ * object-fit, por dentro da caixa — a caixa em si não acompanha a
+ * foto. Antes da medida não há largura certa para dar: vale o CSS
+ * (largura cheia, margem automática zerada).
+ */
+export const detailPhotoStyle = (naturalRatio: number): CSSProperties => ({
+  width: `min(100%, ${Number((85 * naturalRatio).toFixed(4))}vh)`,
+  marginInline: 'auto',
+});
+
+/**
  * Foto dentro da moldura cortada: ampliada e deslocada para só o
  * retângulo aparecer. As porcentagens de tamanho são da moldura;
  * as de posição, idem — por isso o deslocamento é a posição do

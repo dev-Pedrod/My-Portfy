@@ -6,17 +6,24 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { FiCheck, FiSearch, FiSliders, FiX } from 'react-icons/fi';
 
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
+import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import { PostSkeleton, UserRowSkeleton } from '../../../../shared/ui/Skeleton';
 import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { useCategories } from '../../../feed/hooks/useFeed';
 import { useSearchSection } from '../../hooks/useSearch';
 import {
+  DEFAULT_SEARCH_FILTERS,
   MIN_SEARCH_TERM_LENGTH,
   type PortfolioResult,
+  type SearchFilters,
   type SearchSectionType,
+  type SearchSort,
   type SearchType,
   type UserResult,
 } from '../../types/search';
@@ -42,6 +49,39 @@ type ReportStatus = (section: SearchSectionType, status: SectionStatus) => void;
 
 function parseType(value: string | null): SearchType {
   return TABS.some((tab) => tab.id === value) ? (value as SearchType) : 'all';
+}
+
+const SORT_OPTIONS: Array<{ id: SearchSort; label: string }> = [
+  { id: 'relevance', label: 'Relevância' },
+  { id: 'newest', label: 'Mais recentes' },
+  { id: 'oldest', label: 'Mais antigos' },
+];
+
+function parseSort(value: string | null): SearchSort {
+  return SORT_OPTIONS.some((option) => option.id === value)
+    ? (value as SearchSort)
+    : 'relevance';
+}
+
+function parseCategoryId(value: string | null): number | null {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Filtros vivem na URL junto do termo e do tipo (#1144): a busca
+ * filtrada é compartilhável e o histórico do navegador volta para
+ * ela. Parâmetro ausente ou inválido é o padrão (relevância, sem
+ * filtro), o mesmo que o servidor assume.
+ */
+function parseFilters(params: URLSearchParams): SearchFilters {
+  return {
+    sort: parseSort(params.get('sort')),
+    categoryId: parseCategoryId(params.get('categoryId')),
+    hasPhoto: params.get('hasPhoto') === 'true',
+    onlyWithPortfolio: params.get('onlyWithPortfolio') === 'true',
+    onlyNotFollowing: params.get('onlyNotFollowing') === 'true',
+  };
 }
 
 /**
@@ -108,8 +148,313 @@ function SectionShell({
   );
 }
 
-function UsersSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
-  const query = useSearchSection(q, 'users');
+/**
+ * Filtros ativos da busca na forma de chips removíveis: só os que
+ * fogem do padrão e só os que valem para a aba ativa (categoria e
+ * foto nas postagens, portfólio e não seguidos nos usuários,
+ * ordenação em todas). É a mesma lista que o selo do botão
+ * Filtros conta.
+ */
+function activeFilterChips(
+  type: SearchType,
+  filters: SearchFilters,
+  categoryName: string | null,
+): Array<{ key: string; label: string; clear: Partial<SearchFilters> }> {
+  const showUsers = type === 'all' || type === 'users';
+  const showPosts = type === 'all' || type === 'posts';
+  const chips: Array<{
+    key: string;
+    label: string;
+    clear: Partial<SearchFilters>;
+  }> = [];
+
+  if (filters.sort !== DEFAULT_SEARCH_FILTERS.sort) {
+    const option = SORT_OPTIONS.find((item) => item.id === filters.sort);
+    chips.push({
+      key: 'sort',
+      label: option?.label ?? filters.sort,
+      clear: { sort: DEFAULT_SEARCH_FILTERS.sort },
+    });
+  }
+  if (showPosts && filters.categoryId !== null) {
+    chips.push({
+      key: 'category',
+      label: categoryName ?? 'Categoria',
+      clear: { categoryId: null },
+    });
+  }
+  if (showPosts && filters.hasPhoto) {
+    chips.push({
+      key: 'hasPhoto',
+      label: 'Somente com foto',
+      clear: { hasPhoto: false },
+    });
+  }
+  if (showUsers && filters.onlyWithPortfolio) {
+    chips.push({
+      key: 'onlyWithPortfolio',
+      label: 'Somente com portfólio',
+      clear: { onlyWithPortfolio: false },
+    });
+  }
+  if (showUsers && filters.onlyNotFollowing) {
+    chips.push({
+      key: 'onlyNotFollowing',
+      label: 'Somente quem não sigo',
+      clear: { onlyNotFollowing: false },
+    });
+  }
+  return chips;
+}
+
+/**
+ * Linha única de filtros da busca: o botão Filtros (com o selo da
+ * contagem de ativos) abre a folha de filtros, e os filtros ativos
+ * aparecem ao lado como chips pequenos removíveis. Os parâmetros
+ * continuam os da #1144: nada é filtrado localmente, cada mudança
+ * vai para a URL e a busca refaz no servidor.
+ */
+function FilterControls({
+  type,
+  filters,
+  onChange,
+}: {
+  type: SearchType;
+  filters: SearchFilters;
+  onChange: (next: Partial<SearchFilters>) => void;
+}) {
+  const categories = useCategories();
+  const [open, setOpen] = useState(false);
+  const categoryName =
+    categories.data?.find((category) => category.id === filters.categoryId)
+      ?.name ?? null;
+  const chips = activeFilterChips(type, filters, categoryName);
+
+  return (
+    <Styled.FilterBar>
+      <Styled.FiltersButton
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <FiSliders aria-hidden="true" size={17} />
+        Filtros
+        {chips.length > 0 && (
+          <Styled.FiltersBadge>{chips.length}</Styled.FiltersBadge>
+        )}
+      </Styled.FiltersButton>
+
+      {chips.map((chip) => (
+        <Styled.ActiveChip key={chip.key}>
+          {chip.label}
+          <button
+            type="button"
+            aria-label={`Remover filtro ${chip.label}`}
+            onClick={() => onChange(chip.clear)}
+          >
+            <FiX aria-hidden="true" size={14} />
+          </button>
+        </Styled.ActiveChip>
+      ))}
+
+      {open && (
+        <FilterSheet
+          type={type}
+          filters={filters}
+          onClose={() => setOpen(false)}
+          onApply={(next) => {
+            onChange(next);
+            setOpen(false);
+          }}
+        />
+      )}
+    </Styled.FilterBar>
+  );
+}
+
+/**
+ * Folha de filtros: no celular sobe de baixo, no desktop é um
+ * painel central. Edita uma cópia local dos filtros e só aplica
+ * no botão Aplicar; fechar (x, fundo ou Esc) descarta a cópia.
+ * Cada grupo só aparece quando vale para a aba ativa: categoria e
+ * foto são das postagens, portfólio e não seguidos dos usuários, e
+ * a ordenação vale para todas. Portfólios não têm filtro de
+ * categoria porque o modelo atual não guarda categoria de
+ * portfólio: a tela não oferece o que o servidor não tem (#1144).
+ */
+function FilterSheet({
+  type,
+  filters,
+  onClose,
+  onApply,
+}: {
+  type: SearchType;
+  filters: SearchFilters;
+  onClose: () => void;
+  onApply: (next: SearchFilters) => void;
+}) {
+  const categories = useCategories();
+  const [draft, setDraft] = useState<SearchFilters>(filters);
+  const showUsers = type === 'all' || type === 'users';
+  const showPosts = type === 'all' || type === 'posts';
+  // Diálogo modal no padrão do produto: foco preso dentro, Esc
+  // fecha e o foco volta para o botão Filtros ao fechar.
+  const panelRef = useDialogFocus<HTMLDivElement>(onClose);
+
+  const patch = (next: Partial<SearchFilters>) =>
+    setDraft((current) => ({ ...current, ...next }));
+
+  return createPortal(
+    <Styled.SheetOverlay onClick={onClose}>
+      <Styled.SheetPanel
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filtros da busca"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Styled.SheetHeader>
+          <h2>Filtros</h2>
+          <button type="button" aria-label="Fechar filtros" onClick={onClose}>
+            <FiX aria-hidden="true" size={20} />
+          </button>
+        </Styled.SheetHeader>
+
+        <Styled.SheetBody>
+          <Styled.SheetSection>
+            <Styled.SheetSectionLabel>Ordenar</Styled.SheetSectionLabel>
+            <Styled.OptionList role="group" aria-label="Ordenar resultados">
+              {SORT_OPTIONS.map((option) => (
+                <Styled.OptionRow
+                  key={option.id}
+                  type="button"
+                  aria-pressed={draft.sort === option.id}
+                  $active={draft.sort === option.id}
+                  onClick={() => patch({ sort: option.id })}
+                >
+                  {option.label}
+                  {draft.sort === option.id && (
+                    <FiCheck aria-hidden="true" size={18} />
+                  )}
+                </Styled.OptionRow>
+              ))}
+            </Styled.OptionList>
+          </Styled.SheetSection>
+
+          {showPosts && categories.data && (
+            <Styled.SheetSection>
+              <Styled.SheetSectionLabel>Categoria</Styled.SheetSectionLabel>
+              <Styled.ChipGrid
+                role="group"
+                aria-label="Categoria das postagens"
+              >
+                <Styled.FilterChip
+                  type="button"
+                  aria-pressed={draft.categoryId === null}
+                  $active={draft.categoryId === null}
+                  onClick={() => patch({ categoryId: null })}
+                >
+                  Todas
+                </Styled.FilterChip>
+                {categories.data.map((category) => (
+                  <Styled.FilterChip
+                    key={category.id}
+                    type="button"
+                    aria-pressed={draft.categoryId === category.id}
+                    $active={draft.categoryId === category.id}
+                    onClick={() => patch({ categoryId: category.id })}
+                  >
+                    {category.name}
+                  </Styled.FilterChip>
+                ))}
+              </Styled.ChipGrid>
+            </Styled.SheetSection>
+          )}
+
+          {(showPosts || showUsers) && (
+            <Styled.SheetSection>
+              <Styled.SheetSectionLabel>Refinar</Styled.SheetSectionLabel>
+              {showPosts && (
+                <Styled.SwitchRow>
+                  <span>Somente com foto</span>
+                  <Styled.Switch
+                    type="button"
+                    role="switch"
+                    aria-checked={draft.hasPhoto}
+                    aria-label="Somente com foto"
+                    $on={draft.hasPhoto}
+                    onClick={() => patch({ hasPhoto: !draft.hasPhoto })}
+                  />
+                </Styled.SwitchRow>
+              )}
+              {showUsers && (
+                <>
+                  <Styled.SwitchRow>
+                    <span>Somente com portfólio</span>
+                    <Styled.Switch
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.onlyWithPortfolio}
+                      aria-label="Somente com portfólio"
+                      $on={draft.onlyWithPortfolio}
+                      onClick={() =>
+                        patch({
+                          onlyWithPortfolio: !draft.onlyWithPortfolio,
+                        })
+                      }
+                    />
+                  </Styled.SwitchRow>
+                  <Styled.SwitchRow>
+                    <span>Somente quem não sigo</span>
+                    <Styled.Switch
+                      type="button"
+                      role="switch"
+                      aria-checked={draft.onlyNotFollowing}
+                      aria-label="Somente quem não sigo"
+                      $on={draft.onlyNotFollowing}
+                      onClick={() =>
+                        patch({
+                          onlyNotFollowing: !draft.onlyNotFollowing,
+                        })
+                      }
+                    />
+                  </Styled.SwitchRow>
+                </>
+              )}
+            </Styled.SheetSection>
+          )}
+        </Styled.SheetBody>
+
+        <Styled.SheetFooter>
+          <Styled.ClearFiltersButton
+            type="button"
+            onClick={() => setDraft(DEFAULT_SEARCH_FILTERS)}
+          >
+            Limpar filtros
+          </Styled.ClearFiltersButton>
+          <Styled.ApplyFiltersButton
+            type="button"
+            onClick={() => onApply(draft)}
+          >
+            Aplicar
+          </Styled.ApplyFiltersButton>
+        </Styled.SheetFooter>
+      </Styled.SheetPanel>
+    </Styled.SheetOverlay>,
+    document.body,
+  );
+}
+
+function UsersSection({
+  q,
+  filters,
+  onStatus,
+}: {
+  q: string;
+  filters: SearchFilters;
+  onStatus: ReportStatus;
+}) {
+  const query = useSearchSection(q, 'users', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
     ? 'loading'
@@ -142,12 +487,14 @@ function UsersSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
 
 function PortfoliosSection({
   q,
+  filters,
   onStatus,
 }: {
   q: string;
+  filters: SearchFilters;
   onStatus: ReportStatus;
 }) {
-  const query = useSearchSection(q, 'portfolios');
+  const query = useSearchSection(q, 'portfolios', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
     ? 'loading'
@@ -184,8 +531,16 @@ function PortfoliosSection({
  * se comportam como no feed, sem cartão simplificado paralelo.
  * Editar/excluir um post pela seção recarrega a própria seção.
  */
-function PostsSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
-  const query = useSearchSection(q, 'posts');
+function PostsSection({
+  q,
+  filters,
+  onStatus,
+}: {
+  q: string;
+  filters: SearchFilters;
+  onStatus: ReportStatus;
+}) {
+  const query = useSearchSection(q, 'posts', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
     ? 'loading'
@@ -297,7 +652,15 @@ function PortfolioCard({ portfolio }: { portfolio: PortfolioResult }) {
  * as seções visíveis terminaram vazias — erro de uma seção é dela e
  * não vira vazio das outras.
  */
-function SearchResults({ q, type }: { q: string; type: SearchType }) {
+function SearchResults({
+  q,
+  type,
+  filters,
+}: {
+  q: string;
+  type: SearchType;
+  filters: SearchFilters;
+}) {
   const [statuses, setStatuses] = useState<
     Partial<Record<SearchSectionType, SectionStatus>>
   >({});
@@ -321,28 +684,29 @@ function SearchResults({ q, type }: { q: string; type: SearchType }) {
   return (
     <>
       {visible.includes('users') && (
-        <UsersSection q={q} onStatus={reportStatus} />
+        <UsersSection q={q} filters={filters} onStatus={reportStatus} />
       )}
       {visible.includes('portfolios') && (
-        <PortfoliosSection q={q} onStatus={reportStatus} />
+        <PortfoliosSection q={q} filters={filters} onStatus={reportStatus} />
       )}
       {visible.includes('posts') && (
-        <PostsSection q={q} onStatus={reportStatus} />
+        <PostsSection q={q} filters={filters} onStatus={reportStatus} />
       )}
     </>
   );
 }
 
 /**
- * Tela de busca global: o termo e o tipo vivem na URL
- * (/busca?q=&type=), então o resultado é compartilhável e o
- * histórico do navegador funciona. A busca é feita no servidor,
+ * Tela de busca global: o termo, o tipo e os filtros vivem na URL
+ * (/busca?q=&type=&sort=...), então o resultado é compartilhável e
+ * o histórico do navegador funciona. A busca é feita no servidor,
  * uma chamada por tipo em paralelo (#837).
  */
 export const SearchPage = () => {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const type = parseType(params.get('type'));
+  const filters = parseFilters(params);
   const [draft, setDraft] = useState(q);
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
@@ -352,13 +716,32 @@ export const SearchPage = () => {
     document.title = q ? `Busca: ${q} | MyPortfy` : 'Busca | MyPortfy';
   }, [q]);
 
-  const update = (next: Partial<{ q: string; type: SearchType }>) => {
-    const merged = { q, type, ...next };
+  const update = (
+    next: Partial<{ q: string; type: SearchType; filters: SearchFilters }>,
+  ) => {
+    const merged = { q, type, filters, ...next };
     const search = new URLSearchParams();
     if (merged.q) search.set('q', merged.q);
     if (merged.type !== 'all') search.set('type', merged.type);
+    // Só o que foge do padrão ocupa a URL (#1144).
+    if (merged.filters.sort !== DEFAULT_SEARCH_FILTERS.sort) {
+      search.set('sort', merged.filters.sort);
+    }
+    if (merged.filters.categoryId !== null) {
+      search.set('categoryId', String(merged.filters.categoryId));
+    }
+    if (merged.filters.hasPhoto) search.set('hasPhoto', 'true');
+    if (merged.filters.onlyWithPortfolio) {
+      search.set('onlyWithPortfolio', 'true');
+    }
+    if (merged.filters.onlyNotFollowing) {
+      search.set('onlyNotFollowing', 'true');
+    }
     setParams(search);
   };
+
+  const updateFilters = (next: Partial<SearchFilters>) =>
+    update({ filters: { ...filters, ...next } });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -374,12 +757,7 @@ export const SearchPage = () => {
       />
       <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
       <Styled.Main>
-        <Styled.Title>Busca</Styled.Title>
-        <Styled.Subtitle>
-          Encontre usuários, postagens e portfólios da comunidade.
-        </Styled.Subtitle>
-
-        <Styled.Form onSubmit={submit} role="search">
+        <Styled.SearchForm onSubmit={submit} role="search">
           <input
             type="search"
             aria-label="Buscar usuários, postagens e portfólios"
@@ -387,8 +765,23 @@ export const SearchPage = () => {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button type="submit">Buscar</button>
-        </Styled.Form>
+          {draft && (
+            <Styled.ClearButton
+              type="button"
+              aria-label="Limpar busca"
+              title="Limpar busca"
+              onClick={() => {
+                setDraft('');
+                if (q) update({ q: '' });
+              }}
+            >
+              <FiX aria-hidden="true" size={18} />
+            </Styled.ClearButton>
+          )}
+          <Styled.SearchButton type="submit" aria-label="Buscar" title="Buscar">
+            <FiSearch aria-hidden="true" size={20} />
+          </Styled.SearchButton>
+        </Styled.SearchForm>
 
         <Styled.Tabs role="tablist" aria-label="Tipo de resultado">
           {TABS.map((tab) => (
@@ -410,7 +803,19 @@ export const SearchPage = () => {
             Digite pelo menos {MIN_SEARCH_TERM_LENGTH} letras para buscar.
           </Styled.Message>
         ) : (
-          <SearchResults key={`${q}|${type}`} q={q} type={type} />
+          <>
+            <FilterControls
+              type={type}
+              filters={filters}
+              onChange={updateFilters}
+            />
+            <SearchResults
+              key={`${q}|${type}|${JSON.stringify(filters)}`}
+              q={q}
+              type={type}
+              filters={filters}
+            />
+          </>
         )}
       </Styled.Main>
     </>

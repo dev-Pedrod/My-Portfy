@@ -37,8 +37,11 @@ export const NavbarContainer = styled.div`
     padding: 0 2.4rem;
 
     @media ${theme.media.lteMedium} {
-      gap: 1.2rem;
-      padding: 0 1.6rem;
+      /* Respiros laterais apertados no celular para o campo de
+         busca crescer ao máximo: os alvos de toque da marca e do
+         menu não mudam, só as folgas visuais entre eles. */
+      gap: 0.8rem;
+      padding: 0 1.2rem;
     }
   `}
 `;
@@ -171,7 +174,9 @@ export const SearchBox = styled.label`
     flex: 1;
     min-width: 16rem;
     height: 4.4rem;
-    padding: 0 1.4rem;
+    /* O recuo da direita é só a folga do botão de lupa: 0,4rem
+       entre o círculo e a borda interna do campo. */
+    padding: 0 0.4rem 0 1.4rem;
     border: 0.2rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.surface};
@@ -185,6 +190,21 @@ export const SearchBox = styled.label`
 
     input {
       width: 100%;
+      /* Corte limpo do que não cabe: sem o text-overflow o
+         navegador só clipa e a última letra aparece cortada no
+         meio; com ele, o texto e o placeholder terminam em
+         reticências de verdade, antes do botão de lupa. */
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      /* Recuo interno mínimo, igual ao do celular: o botão é
+         irmão no flex (nunca fica sobre o texto), então recuo
+         grande era largura parada. Com 0,4rem o texto usa a
+         largura útil inteira da pílula (no desktop a frase do
+         placeholder cabe inteira) e, quando não cabe, trunca
+         com reticências a ~1rem do botão de lupa (este recuo
+         mais o respiro do flex), nunca embaixo dele. */
+      padding-right: 0.4rem;
       border: none;
       outline: none;
       box-shadow: none;
@@ -205,11 +225,61 @@ export const SearchBox = styled.label`
     }
 
     /* No celular a busca fica sempre aberta no topo (#543), entre
-       a marca "M" e a borda — sem lupa nem linha expansível. */
+       a marca "M" e a borda, com a lupa-botão na ponta direita.
+       O recuo esquerdo cai para 1rem: mais 0,2rem de frase.
+       O vão entre o input e o botão cai para 0,6rem: somado ao
+       padding-right de 0,4rem do input, o texto termina a ~1rem
+       da lupa, sem vão morto. */
     @media ${theme.media.lteMedium} {
       min-width: 0;
       height: 4rem;
-      padding: 0 1.2rem;
+      padding: 0 0.4rem 0 1rem;
+      gap: 0.6rem;
+    }
+  `}
+`;
+
+/**
+ * Lupa da busca da navbar: botão de submit na ponta direita do
+ * campo. Clicar nela faz o mesmo que o Enter (submete o formulário
+ * e leva o termo para /busca); o lado esquerdo do campo fica
+ * limpo, só com o texto digitado e o placeholder. O visual é o do
+ * botão redondo do composer de comentário (SendButton): círculo
+ * com o tom cinza de repouso dele (fundo disabledBackground e
+ * ícone disabledText), escurecendo um degrau no hover.
+ * O círculo é visivelmente menor que a altura do campo e fica
+ * ancorado na ponta direita: margem direita pequena (0,4rem da
+ * borda interna) e a folga vertical que o tamanho menor cria,
+ * com o botão centrado na altura da pílula.
+ */
+export const SearchSubmitButton = styled.button`
+  ${({ theme }) => css`
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border: none;
+    border-radius: 50%;
+    background: ${theme.colors.disabledBackground};
+    color: ${theme.colors.disabledText};
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+
+    &:hover {
+      color: ${theme.colors.navy};
+      background: ${theme.colors.border};
+    }
+
+    /* No celular o campo tem 4rem de altura (3,6rem de área
+       interna): o círculo cai para 2,8rem, com a mesma margem
+       direita pequena e a folga vertical do tamanho menor. */
+    @media ${theme.media.lteMedium} {
+      width: 2.8rem;
+      height: 2.8rem;
+      font-size: 1.3rem;
     }
   `}
 `;

@@ -104,10 +104,18 @@ export const Dots = styled.div`
   left: 50%;
   bottom: 0.8rem;
   transform: translateX(-50%);
-  /* Acima do selo de visualizações (z-index 4) DENTRO da moldura
-     (#1159): a moldura (Cover) isola o empilhamento dos controles
-     (#1156), então este 6 só disputa com o que mora na foto — as
-     bolinhas nunca vazam para cima de barras da tela. */
+  /* Navegação acima do selo de visualizações (z-index 4 em
+     view-count-styles; a dica do selo é 5, mas dentro do contexto
+     dele): bolinha é controle, selo é informação. Em moldura
+     estreita — a do detalhe com foto extrema sob o teto de 85vh
+     (#1149), ou a moldura desabada enquanto a foto não carrega —
+     o selo, ancorado no canto, cobre as bolinhas do centro e
+     engolia o toque delas: a galeria ficava sem navegação por
+     bolinha (#1159). Fora da sobreposição, nada muda: as caixas
+     não se tocam e a pintura é a mesma. E este 6 só disputa
+     DENTRO da moldura: o Cover isola o empilhamento dos controles
+     (#1156), então as bolinhas nunca vazam para cima de barras
+     da tela. */
   z-index: 6;
   display: flex;
   align-items: center;

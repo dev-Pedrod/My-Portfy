@@ -1,6 +1,9 @@
 package com.myportfy.search.infrastructure;
 
+import com.myportfy.search.api.request.SearchFilters;
 import jakarta.annotation.PostConstruct;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,13 +23,23 @@ import org.springframework.stereotype.Component;
  * nada: o controle do experimento sobreviveu a 150+ buscas
  * concorrentes com o conjunto vivo estável.
  *
- * <p>Por isso as duas consultas rodam uma vez cada, em sequência, na
- * inicialização deste bean: o {@code @PostConstruct} executa durante
- * a inicialização dos beans, antes de o servidor web aceitar
- * requisições, então nenhum tráfego disputa o primeiro parse. A
- * busca de usuários fica de fora porque é SQL nativo (sem ANTLR).
- * Falha no aquecimento nunca derruba a subida: sem ele, o custo é
- * só o parse frio voltar para a primeira busca.
+ * <p>Por isso TODOS os textos que as duas consultas montam rodam uma
+ * vez cada, em sequência, na inicialização deste bean: o
+ * {@code @PostConstruct} executa durante a inicialização dos beans,
+ * antes de o servidor web aceitar requisições, então nenhum tráfego
+ * disputa o primeiro parse. A busca de usuários fica de fora porque
+ * é SQL nativo (sem ANTLR). Falha no aquecimento nunca derruba a
+ * subida: sem ele, o custo é só o parse frio voltar para a primeira
+ * busca.
+ *
+ * <p>Revisão da #1169 (30/12/2026): a #1144 multiplicou os textos de
+ * {@code searchPosts} (ordenação × categoria × foto = 12) e este
+ * aquecimento cobria só o padrão, sem filtro — as outras 11
+ * variantes continuavam com parse frio no primeiro uso, numa
+ * instância cuja soma de memória em rajada já encosta nos 512 MB do
+ * plano free. Aquecer o conjunto inteiro é o que fecha essa porta:
+ * postagens são 12 textos e portfólios, 3 (só a ordenação muda o
+ * texto). {@code SearchQueryWarmUpTest} fixa os dois conjuntos.
  */
 @Component
 @Slf4j
@@ -38,6 +51,9 @@ public class SearchQueryWarmUp {
     /** Mesmo sentinela do SearchService para "sem usuário logado". */
     private static final long NO_VIEWER = -1L;
 
+    /** Categoria inexistente: só exercita o texto da JPQL com categoria, sem casar linha. */
+    private static final long WARM_UP_CATEGORY_ID = -1L;
+
     private final SearchRepository searchRepository;
 
     public SearchQueryWarmUp(SearchRepository searchRepository) {
@@ -46,12 +62,38 @@ public class SearchQueryWarmUp {
 
     @PostConstruct
     void warmUp() {
-        warmUpSection("postagens", () -> searchRepository.searchPosts(WARM_UP_TERM, 0, 1, NO_VIEWER));
-        warmUpSection("portfólios", () -> searchRepository.searchPortfolios(WARM_UP_TERM, 0, 1, NO_VIEWER));
+        for (SearchFilters filters : postVariants()) {
+            warmUpCall("postagens", () -> searchRepository.searchPosts(WARM_UP_TERM, 0, 1, NO_VIEWER, filters));
+        }
+        for (SearchFilters filters : portfolioVariants()) {
+            warmUpCall("portfólios", () -> searchRepository.searchPortfolios(WARM_UP_TERM, 0, 1, NO_VIEWER, filters));
+        }
         log.info("Busca aquecida na subida: cache de planos das JPQL de postagens e portfólios pronto.");
     }
 
-    private void warmUpSection(String section, Runnable query) {
+    /** Os 12 textos de {@code searchPosts}: 3 ordenações × categoria (sem/com) × foto (sem/com). */
+    static List<SearchFilters> postVariants() {
+        List<SearchFilters> variants = new ArrayList<>();
+        for (SearchFilters.Sort sort : SearchFilters.Sort.values()) {
+            for (Long categoryId : new Long[] {null, WARM_UP_CATEGORY_ID}) {
+                for (boolean hasPhoto : new boolean[] {false, true}) {
+                    variants.add(new SearchFilters(sort, categoryId, hasPhoto, false, false));
+                }
+            }
+        }
+        return variants;
+    }
+
+    /** Os 3 textos de {@code searchPortfolios}: categoria e foto não se aplicam; só a ordenação. */
+    static List<SearchFilters> portfolioVariants() {
+        List<SearchFilters> variants = new ArrayList<>();
+        for (SearchFilters.Sort sort : SearchFilters.Sort.values()) {
+            variants.add(new SearchFilters(sort, null, false, false, false));
+        }
+        return variants;
+    }
+
+    private void warmUpCall(String section, Runnable query) {
         try {
             query.run();
         } catch (RuntimeException failure) {

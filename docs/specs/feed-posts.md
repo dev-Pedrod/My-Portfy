@@ -138,7 +138,11 @@
   já cortada e mediria sempre 1:1. As bolinhas do carrossel têm
   sombra escura suave para não sumir sobre a faixa limpa. No
   detalhe, a foto segue em **largura cheia na proporção natural,
-  com teto de 85vh**, inteira e sem recorte (#709). Imagem
+  com teto de 85vh**, inteira e sem recorte (#709). Quando o teto
+  segura a altura, a caixa da foto encolhe pela proporção e fica
+  **centrada** na largura, com faixas iguais dos dois lados,
+  nunca colada num lado só (#1149) — o mesmo remate da moldura
+  do corte (#1014). Imagem
   de comentário idem: teto de altura e variantes do tamanho
   exibido. Publicação sem foto não
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,

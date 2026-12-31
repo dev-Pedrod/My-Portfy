@@ -152,7 +152,7 @@ test.describe('barra inferior do celular (#542)', () => {
 });
 
 test.describe('topo do celular (#543)', () => {
-  test('marca vira o "M" e a busca fica aberta, sem lupa @smoke', async ({
+  test('marca vira o "M", a busca fica aberta e a lupa-botão envia @smoke', async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -167,14 +167,18 @@ test.describe('topo do celular (#543)', () => {
     await expect(page.locator('img.brand-full')).toBeHidden();
     await expect(page.locator('img.brand-mark')).toBeVisible();
 
-    // A busca já nasce aberta: digitar e enviar leva à tela de busca
-    // sem nenhum toque prévio em lupa.
+    // A busca já nasce aberta (#543); no redesenho (#1160) a
+    // lupa virou botão na ponta direita do campo e clicar nela
+    // envia a busca como o Enter.
     const search = page.getByRole('searchbox', {
       name: /buscar usuários, postagens e portfólios/i,
     });
     await expect(search).toBeVisible();
     await search.fill('topobusca');
-    await search.press('Enter');
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Buscar' })
+      .click();
     await expect(page).toHaveURL(/\/busca\?q=topobusca/);
   });
 });

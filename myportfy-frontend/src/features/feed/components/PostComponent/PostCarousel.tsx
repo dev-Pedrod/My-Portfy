@@ -382,6 +382,7 @@ export const PostCarousel = ({
         $stage={inStage}
         $frameRatio={feedFrameRatio ?? undefined}
         $frameAll={hugFrameRatio != null}
+        $detailRatio={detailFrameRatio ?? undefined}
         style={
           isDetail && !inStage
             ? { aspectRatio: detailFrameRatio ?? 4 / 3 }

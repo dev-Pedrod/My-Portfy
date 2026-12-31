@@ -67,6 +67,16 @@ teste que o cobre.
   falta e, se um teste revelar que o bug voltou, reabrir como bug
   novo na frente da fila.
 
+## Testar como usuário antes de dar como pronto
+
+Fluxo novo ou corrigido só está pronto depois de navegado como um
+usuário real no ambiente publicado, em todos os cenários: caminho
+feliz, cada erro esperado e as bordas, com conta de verdade.
+Suíte automatizada verde não substitui essa navegação: teste com
+dependência simulada pode passar enquanto o caminho feliz quebra
+no ambiente real. Sem a navegação completa, o fluxo não é
+reportado como pronto.
+
 ## Minimização executável — guarda de contrato das respostas (#927)
 
 A API só devolve o que o front exibe (auditoria de minimização,
@@ -88,6 +98,11 @@ afirmado pelos testes em `**/api/contract/`, que rodam no
 - Contrato quebrou sem querer? É a guarda funcionando: ou o campo
   é excesso (remove), ou é deliberado (consumidor + contrato no
   mesmo PR).
+- Identificador que chega ao front é sempre o `publicId` (UUID):
+  nenhum id sequencial do banco sai numa resposta nem é aceito
+  numa rota (id numérico em rota é 404), e link de e-mail também
+  usa `publicId`. Exceção consciente: categorias não precisam de
+  `publicId`.
 
 ## Mudança de contrato e smoke pós-publicação (#630)
 
@@ -162,6 +177,13 @@ Claro, verde-menta `#A0F3D0`/`#5CEBAE`, navy `#101522`, fundo
 estilo unDraw, formas arredondadas. Nada de tema dark genérico.
 Texto de UI em pt-BR. Sem botão/feature fake: se o back não suporta,
 não mostre na tela.
+
+Texto visível ao usuário (telas, avisos, erros, e-mails,
+notificações e conteúdo padrão) nunca usa travessão: troque por
+ponto, vírgula, dois-pontos ou "a" (em intervalos de datas). A
+guarda `scripts/check-no-em-dash.py` roda no CI (#1059).
+Comentário de código, documentação interna e conteúdo do próprio
+usuário estão fora da regra.
 
 ## Git e commits (regras do João)
 

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.search.api.request.SearchFilters;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.SearchResponse;
 import com.myportfy.search.infrastructure.SearchRepository;
@@ -28,39 +29,78 @@ class SearchServiceTest {
     @Test
     void termoComMenosDeTresCaracteresNaoTocaORepositorio() {
         for (String term : new String[] {"", "r", "re", "  re  "}) {
-            SearchResponse response = service.search(term, SearchService.Type.ALL, 0, 10);
+            SearchResponse response = service.search(term, SearchService.Type.ALL, 0, 10, SearchFilters.defaults());
 
             assertThat(response.users().content()).isEmpty();
             assertThat(response.posts().content()).isEmpty();
             assertThat(response.portfolios().content()).isEmpty();
         }
 
-        verify(repository, never()).searchUsers(anyString(), anyInt(), anyInt(), anyLong());
-        verify(repository, never()).searchPosts(anyString(), anyInt(), anyInt(), anyLong());
-        verify(repository, never()).searchPortfolios(anyString(), anyInt(), anyInt(), anyLong());
+        verify(repository, never()).searchUsers(anyString(), anyInt(), anyInt(), anyLong(), any());
+        verify(repository, never()).searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any());
+        verify(repository, never()).searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any());
     }
 
     // #839: a partir de 3 caracteres a busca segue o caminho normal.
     @Test
     void termoComTresCaracteresBuscaNormalmente() {
         when(currentUser.id()).thenReturn(7L);
-        when(repository.searchUsers(anyString(), anyInt(), anyInt(), anyLong())).thenReturn(SearchPage.empty(0));
-        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong())).thenReturn(SearchPage.empty(0));
-        when(repository.searchPortfolios(anyString(), anyInt(), anyInt(), anyLong()))
+        when(repository.searchUsers(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        when(repository.searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any()))
                 .thenReturn(SearchPage.empty(0));
 
-        service.search("rea", SearchService.Type.ALL, 0, 10);
+        service.search("rea", SearchService.Type.ALL, 0, 10, SearchFilters.defaults());
 
-        verify(repository).searchUsers("rea", 0, 10, 7L);
-        verify(repository).searchPosts("rea", 0, 10, 7L);
-        verify(repository).searchPortfolios("rea", 0, 10, 7L);
+        verify(repository).searchUsers("rea", 0, 10, 7L, SearchFilters.defaults());
+        verify(repository).searchPosts("rea", 0, 10, 7L, SearchFilters.defaults());
+        verify(repository).searchPortfolios("rea", 0, 10, 7L, SearchFilters.defaults());
+    }
+
+    // #1144: os filtros chegam intactos ao repositório — quem
+    // aplica é a consulta de cada seção, o serviço não filtra nada
+    // em memória.
+    @Test
+    void filtrosSaoRepassadosAoRepositorio() {
+        when(currentUser.id()).thenReturn(7L);
+        when(repository.searchUsers(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        when(repository.searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        SearchFilters filters = new SearchFilters(SearchFilters.Sort.OLDEST, 42L, true, true, true);
+
+        service.search("react", SearchService.Type.ALL, 0, 10, filters);
+
+        verify(repository).searchUsers("react", 0, 10, 7L, filters);
+        verify(repository).searchPosts("react", 0, 10, 7L, filters);
+        verify(repository).searchPortfolios("react", 0, 10, 7L, filters);
+    }
+
+    // #1144: filtro nulo (chamador antigo) equivale aos padrões.
+    @Test
+    void filtrosNulosViramPadrao() {
+        when(currentUser.id()).thenReturn(7L);
+        when(repository.searchUsers(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        when(repository.searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+
+        service.search("react", SearchService.Type.ALL, 0, 10, null);
+
+        verify(repository).searchUsers("react", 0, 10, 7L, SearchFilters.defaults());
     }
 
     @Test
     void termoNuloRetornaVazioSemTocarORepositorio() {
-        SearchResponse response = service.search(null, SearchService.Type.ALL, 0, 10);
+        SearchResponse response = service.search(null, SearchService.Type.ALL, 0, 10, SearchFilters.defaults());
 
         assertThat(response.users().content()).isEmpty();
-        verify(repository, never()).searchUsers(any(), anyInt(), anyInt(), anyLong());
+        verify(repository, never()).searchUsers(any(), anyInt(), anyInt(), anyLong(), any());
     }
 }

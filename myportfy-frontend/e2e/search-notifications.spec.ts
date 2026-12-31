@@ -169,6 +169,160 @@ test.describe('busca e notificações', () => {
     ).toBeVisible();
   });
 
+  // #1144: filtros e ordenação por data da busca — ordenar por
+  // "Mais antigos" inverte a ordem das postagens, "Somente com
+  // foto" some com o post sem foto e "Somente com portfólio"
+  // some com o usuário sem portfólio. Tudo no servidor: a tela
+  // refaz a busca a cada filtro aplicado. #1160: os controles
+  // moram na folha que o botão Filtros abre e só valem depois
+  // do Aplicar; o filtro aplicado aparece como chip removível.
+  test('busca filtra por foto e portfólio e ordena por data', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('buscafiltro');
+    const semPortfolio = await createConfirmedUser('buscafiltro');
+    const visitor = await createConfirmedUser('buscavisita');
+    const term = `filtro${author.username}`;
+    await createPostViaApi(author, {
+      title: `Filtro ${term} antigo`,
+      content: `Postagem antiga do filtro ${term}`,
+    });
+    const novoId = await createPostViaApi(author, {
+      title: `Filtro ${term} novo`,
+      content: `Postagem nova do filtro ${term}`,
+    });
+    await addPhotoToPost(author, novoId);
+    // Só o autor tem portfólio; o outro usuário de mesmo nome não.
+    await ensurePortfolioViaApi(author);
+    await applySession(page, visitor);
+
+    // Postagens: no padrão (relevância) o mais novo vem primeiro;
+    // em "Mais antigos" a ordem inverte.
+    await page.goto(`/busca?q=${encodeURIComponent(term)}&type=posts`);
+    const posts = page.getByRole('region', { name: /postagens/i });
+    const antigo = posts.getByText(`Filtro ${term} antigo`);
+    const novo = posts.getByText(`Filtro ${term} novo`);
+    await expect(novo).toBeVisible();
+    await expect(antigo).toBeVisible();
+    expect((await novo.boundingBox())?.y).toBeLessThan(
+      (await antigo.boundingBox())?.y ?? 0,
+    );
+
+    const sheet = page.getByRole('dialog', { name: 'Filtros da busca' });
+    await page.getByRole('button', { name: /^filtros/i }).click();
+    await sheet.getByRole('button', { name: 'Mais antigos' }).click();
+    await sheet.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(async () => (await antigo.boundingBox())?.y ?? 0)
+      .toBeLessThan((await novo.boundingBox())?.y ?? 0);
+    // O filtro aplicado vira chip removível na linha de filtros.
+    await expect(
+      page.getByRole('button', { name: 'Remover filtro Mais antigos' }),
+    ).toBeVisible();
+
+    // "Somente com foto": o post antigo (sem foto) some da seção.
+    await page.getByRole('button', { name: /^filtros/i }).click();
+    await sheet.getByRole('switch', { name: 'Somente com foto' }).click();
+    await sheet.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(antigo).toHaveCount(0);
+    await expect(novo).toBeVisible();
+
+    // Usuários de mesmo nome: "Somente com portfólio" deixa só o
+    // autor, que tem portfólio.
+    await page.goto(`/busca?q=buscafiltro&type=users`);
+    const users = page.getByRole('region', { name: /usuários/i });
+    await expect(users.getByText(`@${author.username}`)).toBeVisible();
+    await expect(users.getByText(`@${semPortfolio.username}`)).toBeVisible();
+
+    await page.getByRole('button', { name: /^filtros/i }).click();
+    await sheet.getByRole('switch', { name: 'Somente com portfólio' }).click();
+    await sheet.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(users.getByText(`@${semPortfolio.username}`)).toHaveCount(0);
+    await expect(users.getByText(`@${author.username}`)).toBeVisible();
+  });
+
+  // #1160: no redesenho da busca, o texto do campo nunca corre
+  // para baixo dos botões internos: x e lupa ficam dentro da
+  // pílula, na ponta direita, depois do fim do texto, e o que
+  // não cabe corta com reticências de verdade (text-overflow),
+  // nunca com a letra cortada no meio. Na navbar, o placeholder
+  // é a frase completa e a lupa-botão fica ancorada na ponta
+  // direita com margem pequena da borda do campo.
+  test('busca redesenhada: texto corta com reticências antes dos botões @smoke', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('buscageo');
+    await applySession(page, user);
+    await page.goto('/busca');
+
+    const main = page.getByRole('main');
+    const input = main.getByRole('searchbox', {
+      name: 'Buscar usuários, postagens e portfólios',
+    });
+    await input.fill('termo bem comprido '.repeat(12).trim());
+    const overflow = await input.evaluate((el) => {
+      const field = el as HTMLInputElement;
+      return {
+        scrollWidth: field.scrollWidth,
+        clientWidth: field.clientWidth,
+        textOverflow: getComputedStyle(field).textOverflow,
+      };
+    });
+    expect(overflow.textOverflow).toBe('ellipsis');
+    expect(overflow.scrollWidth).toBeGreaterThan(overflow.clientWidth);
+
+    const formBox = await main.getByRole('search').boundingBox();
+    const inputBox = await input.boundingBox();
+    const clearBox = await main
+      .getByRole('button', { name: 'Limpar busca' })
+      .boundingBox();
+    const searchButtonBox = await main
+      .getByRole('button', { name: 'Buscar' })
+      .boundingBox();
+    expect(formBox).not.toBeNull();
+    expect(inputBox).not.toBeNull();
+    expect(clearBox).not.toBeNull();
+    expect(searchButtonBox).not.toBeNull();
+    // Ordem na pílula: texto, x, lupa — cada um depois do outro,
+    // sem sobreposição, e a lupa termina dentro do campo.
+    expect(clearBox!.x).toBeGreaterThanOrEqual(
+      inputBox!.x + inputBox!.width - 1,
+    );
+    expect(searchButtonBox!.x).toBeGreaterThanOrEqual(
+      clearBox!.x + clearBox!.width - 1,
+    );
+    expect(searchButtonBox!.x + searchButtonBox!.width).toBeLessThanOrEqual(
+      formBox!.x + formBox!.width,
+    );
+
+    // Navbar: frase completa no placeholder e lupa-botão na
+    // ponta direita, com margem pequena e uniforme da borda.
+    const banner = page.getByRole('banner');
+    const navInput = banner.getByRole('searchbox', {
+      name: /buscar usuários, postagens e portfólios/i,
+    });
+    await expect(navInput).toHaveAttribute(
+      'placeholder',
+      'Buscar usuários, postagens e portfólios',
+    );
+    const navFormBox = await banner.getByRole('search').boundingBox();
+    const navButtonBox = await banner
+      .getByRole('button', { name: 'Buscar' })
+      .boundingBox();
+    expect(navFormBox).not.toBeNull();
+    expect(navButtonBox).not.toBeNull();
+    const rightGap =
+      navFormBox!.x +
+      navFormBox!.width -
+      (navButtonBox!.x + navButtonBox!.width);
+    expect(rightGap).toBeGreaterThanOrEqual(3);
+    expect(rightGap).toBeLessThanOrEqual(10);
+    // O botão é menor que a altura do campo: não encosta nem
+    // em cima nem embaixo.
+    expect(navButtonBox!.height).toBeLessThan(navFormBox!.height);
+  });
+
   // Regressão da #187 — coberto por este teste (auditoria #734).
   test('notificação de comentário abre o post pelo deep link @smoke', async ({
     page,
@@ -232,6 +386,68 @@ test.describe('busca e notificações', () => {
     await expect(
       openedDialog.getByText('Comentário que gera notificação'),
     ).toBeVisible();
+  });
+
+  // Regressão da #1155: a notificação de seguir renderizava
+  // quebrada no painel — o sufixo sozinho numa linha e o nome
+  // colado no tempo ("FysHá 15 horas") — porque o tempo era um
+  // bloco dentro do botão inline da ação. Nome e sufixo começam
+  // na mesma linha e o tempo fica embaixo da frase.
+  test('notificação de seguir: nome e texto na mesma linha e tempo embaixo @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('seguidoralvo');
+    const follower = await createConfirmedUser('seguidor');
+    await ensurePortfolioViaApi(author);
+
+    // Seguidor segue o autor pelo perfil público; a notificação
+    // nasce quando o lote do seguir confirma no servidor (#792).
+    await applySession(page, follower);
+    await page.goto(`/u/${author.username}`);
+    const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    const followed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/users/follows/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
+    );
+    await profileHeader.getByRole('button', { name: /^Seguir / }).click();
+    expect((await followed).status()).toBe(200);
+
+    // Autor abre o painel: a frase do item está íntegra.
+    await applySession(page, author);
+    await page.goto('/feed?notifications=1');
+    const bell = page.getByRole('button', { name: /notificações/i }).first();
+    await expect(bell).toBeVisible();
+    const menu = page.getByRole('menu', { name: /notificações/i });
+    if (!(await menu.isVisible().catch(() => false))) {
+      await bell.click();
+    }
+    const nameLink = menu.getByRole('link', {
+      name: `Ver perfil de @${follower.username}`,
+    });
+    const action = menu.getByRole('button', {
+      name: /começou a seguir você/i,
+    });
+    await expect(nameLink).toBeVisible();
+    await expect(action).toBeVisible();
+    const time = menu.locator('small');
+    await expect(time).toHaveCount(1);
+
+    const nameBox = await nameLink.boundingBox();
+    const actionBox = await action.boundingBox();
+    const timeBox = await time.boundingBox();
+    expect(nameBox).not.toBeNull();
+    expect(actionBox).not.toBeNull();
+    expect(timeBox).not.toBeNull();
+    // Nome e sufixo começam na mesma linha da frase.
+    expect(
+      Math.abs((nameBox?.y ?? 0) - (actionBox?.y ?? 0)),
+    ).toBeLessThanOrEqual(4);
+    // O tempo fica embaixo da linha do nome, nunca colado nela.
+    expect(timeBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 2,
+    );
   });
 
   test('notificação de resposta abre o fio já expandido no comentário alvo @smoke', async ({

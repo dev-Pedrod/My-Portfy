@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
 import {
   API_URL,
   applySession,
@@ -29,6 +30,29 @@ import {
  * nas laterais da tela, sem padding, com 46px de altura total e
  * a divisória fina logo abaixo — o caso de celular confere essa
  * geometria pela caixa da barra.
+ *
+ * Jornada da #1149 (só o celular): com foto alta segurando no
+ * teto de 85vh, a caixa da foto encolhe pela proporção — e fica
+ * centrada na largura da tela, com faixas laterais iguais, na
+ * galeria e na foto única. Antes ela ficava colada na esquerda
+ * e o fundo da página aparecia numa faixa só, à direita. As
+ * fotos desta jornada são servidas de verdade por interceptação
+ * (serveRealTallPhotos): sem carregar, a proporção nunca é
+ * medida e o regime do teto nem chega a existir.
+ *
+ * Jornada da #1159 (só o celular): o selo de visualizações mora
+ * dentro da moldura, ancorado no canto inferior direito, e as
+ * bolinhas de navegação moram no centro inferior da mesma
+ * moldura. Com foto extrema (200x1000, proporção 0.2), a moldura
+ * do detalhe estreita para ~143px sob o teto de 85vh e o selo
+ * cobre o centro das bolinhas 2 e 3: o toque caía no selo (que
+ * engole o clique) e a galeria ficava sem navegação por
+ * bolinha — foi assim que a jornada da galeria do feed
+ * (feed.spec.ts) estourou o tempo de clique no CI, com o selo
+ * nomeado como interceptador. Bolinha é controle e selo é
+ * informação: a navegação fica acima do selo na moldura, e esta
+ * jornada clica as três bolinhas com o selo presente e a
+ * moldura estreita medida.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -46,6 +70,129 @@ async function addPhoto(user: E2eUser, postId: string, name: string) {
   if (!response.ok) {
     throw new Error(
       `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/**
+ * PNG sólido alto (450x1000, proporção 0.45): no viewport do
+ * celular (390x844), a altura em largura cheia seria ~867px,
+ * acima do teto de 85vh (~717px) — é o regime em que a caixa da
+ * foto encolhe pela proporção, o caso da #1149.
+ */
+function tallPng(): Buffer {
+  const png = new PNG({ width: 450, height: 1000 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 92;
+    png.data[i + 1] = 235;
+    png.data[i + 2] = 174;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+async function addTallPhoto(user: E2eUser, postId: string, name: string) {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([new Uint8Array(tallPng())], { type: 'image/png' }),
+    name,
+  );
+  const response = await fetch(`${API_URL}/posts/${postId}/images`, {
+    method: 'POST',
+    headers: { Cookie: user.cookieHeader },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/** URLs das fotos do post, como a API as devolve depois do upload. */
+async function postImageUrls(user: E2eUser, postId: string): Promise<string[]> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    headers: { Cookie: user.cookieHeader },
+  });
+  if (!response.ok) {
+    throw new Error(`detalhe do post ${postId} falhou: ${response.status}`);
+  }
+  const post = (await response.json()) as {
+    imageURL?: string;
+    images?: Array<{ url: string }>;
+  };
+  const urls = (post.images ?? []).map((image) => image.url);
+  if (post.imageURL && !urls.includes(post.imageURL)) {
+    urls.push(post.imageURL);
+  }
+  return urls;
+}
+
+/**
+ * Entrega os bytes reais das fotos altas nas URLs delas. Sem
+ * isto a jornada não mede nada: o upload da stack E2E cai no
+ * provedor stub do back (perfil e2e), que descarta os bytes e
+ * devolve uma URL que ninguém serve — a foto nunca carrega no
+ * navegador, a proporção nunca é medida e a moldura fica na
+ * proporção provisória. É o mesmo remate da jornada da moldura
+ * (feed-photo-frame.spec.ts, serveRealPhotos): interceptar a URL
+ * e cumprir com os bytes de verdade. As asserções da jornada não
+ * mudam — o que muda é a foto carregar, como em produção.
+ */
+async function serveRealTallPhotos(page: Page, urls: string[]) {
+  for (const url of urls) {
+    await page.route(
+      (candidate) => candidate.href === url,
+      (route) => route.fulfill({ contentType: 'image/png', body: tallPng() }),
+    );
+  }
+}
+
+/**
+ * PNG sólido extremo (200x1000, proporção 0.2): no viewport do
+ * celular (390x844), a moldura do detalhe sob o teto de 85vh
+ * estreita para ~143px — o regime da #1159, em que o selo de
+ * visualizações (ancorado no canto da moldura) alcança o centro
+ * das bolinhas de navegação.
+ */
+function extremePng(): Buffer {
+  const png = new PNG({ width: 200, height: 1000 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 160;
+    png.data[i + 1] = 40;
+    png.data[i + 2] = 160;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+async function addExtremePhoto(user: E2eUser, postId: string, name: string) {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([new Uint8Array(extremePng())], { type: 'image/png' }),
+    name,
+  );
+  const response = await fetch(`${API_URL}/posts/${postId}/images`, {
+    method: 'POST',
+    headers: { Cookie: user.cookieHeader },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/** Entrega os bytes reais das fotos extremas nas URLs delas (ver serveRealTallPhotos). */
+async function serveRealExtremePhotos(page: Page, urls: string[]) {
+  for (const url of urls) {
+    await page.route(
+      (candidate) => candidate.href === url,
+      (route) =>
+        route.fulfill({ contentType: 'image/png', body: extremePng() }),
     );
   }
 }
@@ -92,6 +239,58 @@ async function largestImageBox(scope: Locator) {
     }
   }
   return best;
+}
+
+/** Caixa completa da maior imagem do contêiner (a foto do post). */
+async function largestImageFullBox(scope: Locator) {
+  const images = scope.locator('img');
+  const count = await images.count();
+  let best: { x: number; y: number; width: number; height: number } | null =
+    null;
+  let bestArea = 0;
+  for (let i = 0; i < count; i++) {
+    const box = await images.nth(i).boundingBox();
+    if (box && box.width * box.height > bestArea) {
+      bestArea = box.width * box.height;
+      best = box;
+    }
+  }
+  return best;
+}
+
+/**
+ * Contrato da #1149 no post aberto do celular: com a foto alta
+ * segurando no teto de 85vh, a caixa da foto encolhe pela
+ * proporção e fica CENTRADA na largura da tela — as faixas
+ * laterais são iguais. Antes da correção a caixa ficava colada
+ * na esquerda: faixa zero de um lado e a faixa inteira do outro.
+ */
+async function expectCenteredTallPhoto(
+  dialog: Locator,
+  viewportHeight: number,
+) {
+  // Espera a foto carregar e a caixa assentar no teto: antes da
+  // medida, a altura é a do 4/3 provisório (ou zero, na foto
+  // única), bem abaixo dos 85vh.
+  await expect
+    .poll(async () => (await largestImageFullBox(dialog))?.height ?? 0, {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(viewportHeight * 0.8);
+  const dialogBox = await dialog.boundingBox();
+  const photo = await largestImageFullBox(dialog);
+  if (!dialogBox || !photo) {
+    throw new Error('diálogo ou foto alta sem caixa');
+  }
+  // A altura é a do teto: o regime da #1149 é este.
+  expect(Math.abs(photo.height - viewportHeight * 0.85)).toBeLessThanOrEqual(3);
+  const leftGap = photo.x - dialogBox.x;
+  const rightGap = dialogBox.x + dialogBox.width - (photo.x + photo.width);
+  // Sobrou faixa dos dois lados (a foto encolheu de verdade)...
+  expect(leftGap).toBeGreaterThan(10);
+  expect(rightGap).toBeGreaterThan(10);
+  // ...e as faixas são iguais: nada de faixa de um lado só.
+  expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2);
 }
 
 test.describe('post aberto — top bar e bolinhas (#1037)', () => {
@@ -249,5 +448,97 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     );
     await mobileDialog.getByRole('button', { name: 'Voltar' }).click();
     await expect(mobileDialog).toBeHidden();
+  });
+});
+
+test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
+  test('galeria e foto única: no teto de 85vh, faixas laterais iguais @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const author = await createConfirmedUser('autor');
+    await applySession(page, author);
+
+    // Galeria: duas fotos altas — no post aberto do celular a
+    // moldura encolhe pelo teto e centra, sem faixa de um lado só.
+    const galleryId = await createPostViaApi(author, {
+      title: `Galeria alta ${author.username}`,
+      content: 'Duas fotos altas para o teto de 85vh.',
+    });
+    await addTallPhoto(author, galleryId, 'alta-um.png');
+    await addTallPhoto(author, galleryId, 'alta-dois.png');
+    await serveRealTallPhotos(page, await postImageUrls(author, galleryId));
+    const galleryDialog = await openPost(page, galleryId);
+    await expectCenteredTallPhoto(galleryDialog, 844);
+    await galleryDialog.getByRole('button', { name: 'Voltar' }).click();
+    await expect(galleryDialog).toBeHidden();
+
+    // Foto única: o mesmo contrato no caminho sem carrossel — o
+    // elemento da imagem encolhe pelo teto e centra na moldura.
+    const singleId = await createPostViaApi(author, {
+      title: `Foto alta ${author.username}`,
+      content: 'Uma foto alta para o teto de 85vh.',
+    });
+    await addTallPhoto(author, singleId, 'alta-unica.png');
+    await serveRealTallPhotos(page, await postImageUrls(author, singleId));
+    const singleDialog = await openPost(page, singleId);
+    await expectCenteredTallPhoto(singleDialog, 844);
+    await singleDialog.getByRole('button', { name: 'Voltar' }).click();
+    await expect(singleDialog).toBeHidden();
+  });
+});
+
+test.describe('post aberto — selo de visualizações e bolinhas (#1159)', () => {
+  test('celular: com foto extrema, o selo não cobre as bolinhas e a navegação responde @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const author = await createConfirmedUser('autor');
+    await applySession(page, author);
+
+    // Galeria de fotos extremas (0.2): a moldura do detalhe
+    // estreita sob o teto de 85vh até o selo de visualizações,
+    // no canto inferior direito da moldura, alcançar o centro
+    // das bolinhas 2 e 3.
+    const postId = await createPostViaApi(author, {
+      title: `Galeria extrema ${author.username}`,
+      content: 'Três fotos extremas para a moldura estreita.',
+    });
+    await addExtremePhoto(author, postId, 'extrema-um.png');
+    await addExtremePhoto(author, postId, 'extrema-dois.png');
+    await addExtremePhoto(author, postId, 'extrema-tres.png');
+    await serveRealExtremePhotos(page, await postImageUrls(author, postId));
+    const dialog = await openPost(page, postId);
+
+    // A moldura assentou no regime estreito: foto medida, altura
+    // no teto de 85vh e largura bem abaixo da largura da tela.
+    await expect
+      .poll(async () => (await largestImageFullBox(dialog))?.height ?? 0, {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(844 * 0.8);
+    const photo = await largestImageFullBox(dialog);
+    if (!photo) {
+      throw new Error('foto extrema sem caixa');
+    }
+    expect(photo.width).toBeLessThan(200);
+
+    // A precondição do defeito: o selo de visualizações do
+    // próprio post está presente dentro da moldura.
+    await expect(dialog.getByLabel(/Visualizações:/)).toBeVisible();
+
+    // O toque cai nas bolinhas, não no selo: a navegação anda
+    // pelas três fotos e volta, com o selo no lugar.
+    const dot = (n: number) =>
+      dialog.getByRole('button', { name: new RegExp(`^foto ${n}$`, 'i') });
+    await dot(2).click();
+    await expect(dot(2)).toHaveAttribute('aria-current', 'true');
+    await expect(dialog.getByText('2/3')).toBeVisible();
+    await dot(3).click();
+    await expect(dot(3)).toHaveAttribute('aria-current', 'true');
+    await expect(dialog.getByText('3/3')).toBeVisible();
+    await dot(1).click();
+    await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+    await expect(dialog.getByText('1/3')).toBeVisible();
   });
 });

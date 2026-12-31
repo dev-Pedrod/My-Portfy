@@ -5,6 +5,7 @@ import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.FeedPostProjectionAdapter;
 import com.myportfy.portfolio.domain.Template;
+import com.myportfy.search.api.request.SearchFilters;
 import com.myportfy.search.api.response.SearchPage;
 import jakarta.persistence.Converter;
 import jakarta.persistence.Embeddable;
@@ -200,12 +201,12 @@ public final class SearchParseCacheMemoryProbe {
             start.await();
             em.getTransaction().begin();
             for (int i = 0; i < ITERATIONS; i++) {
-                SearchPage<?> posts = repository.searchPosts(TERM, 0, 10, -1L);
+                SearchPage<?> posts = repository.searchPosts(TERM, 0, 10, -1L, SearchFilters.defaults());
                 if (posts.content().size() != 1) {
                     throw new AssertionError(
                             "searchPosts devolveu " + posts.content().size() + " posts");
                 }
-                SearchPage<?> portfolios = repository.searchPortfolios(TERM, 0, 10, -1L);
+                SearchPage<?> portfolios = repository.searchPortfolios(TERM, 0, 10, -1L, SearchFilters.defaults());
                 if (portfolios.content().size() != 1) {
                     throw new AssertionError(
                             "searchPortfolios devolveu " + portfolios.content().size() + " portfolios");
