@@ -4,7 +4,6 @@ import postCardStyles from './styles.ts?raw';
 import viewCountStyles from './view-count-styles.ts?raw';
 import reactionStyles from './reaction-styles.ts?raw';
 import carouselStyles from './carousel-styles.ts?raw';
-import viewCountStyles from './view-count-styles.ts?raw';
 import authorStyles from './author-styles.ts?raw';
 import detailModalStyles from '../PostDetailModal/styles.ts?raw';
 import commentsStyles from '../../../engagement/components/PostComments/styles.ts?raw';

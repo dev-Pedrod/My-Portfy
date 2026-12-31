@@ -296,10 +296,7 @@ async function largestImageFullBox(scope: Locator) {
  * laterais são iguais. Antes da correção a caixa ficava colada
  * na esquerda: faixa zero de um lado e a faixa inteira do outro.
  */
-async function expectCenteredTallPhoto(
-  scope: Locator,
-  viewportHeight: number,
-) {
+async function expectCenteredTallPhoto(scope: Locator, viewportHeight: number) {
   // Espera a foto carregar e a caixa assentar no teto: antes da
   // medida, a altura é a do 4/3 provisório (ou zero, na foto
   // única), bem abaixo dos 85vh.
