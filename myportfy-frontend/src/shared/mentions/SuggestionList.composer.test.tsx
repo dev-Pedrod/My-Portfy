@@ -44,8 +44,41 @@ const users = [
   },
 ];
 
-/** Posição do editor do composer na viewport (jsdom não faz layout). */
-function placeEditor(top: number, bottom: number) {
+/**
+ * Posição do editor e do caractere # ou @ na viewport (jsdom não faz
+ * layout). O caret fica dentro da área de texto, abaixo do topo do editor.
+ */
+let caret = { left: 150, top: 440, bottom: 460 };
+
+function placeEditor(
+  top: number,
+  bottom: number,
+  caretBox: { left: number; top: number; bottom: number } = {
+    left: 150,
+    top: top + 40,
+    bottom: top + 60,
+  },
+) {
+  caret = caretBox;
+  const rect = {
+    left: caret.left,
+    right: caret.left + 8,
+    top: caret.top,
+    bottom: caret.bottom,
+    width: 8,
+    height: caret.bottom - caret.top,
+    x: caret.left,
+    y: caret.top,
+    toJSON: () => ({}),
+  } as DOMRect;
+  Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => rect,
+  });
+  Object.defineProperty(Range.prototype, 'getClientRects', {
+    configurable: true,
+    value: () => [rect],
+  });
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {
       const isWrap =
@@ -90,8 +123,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('#1179 sugestões do composer acima do editor', () => {
-  it('SUG-01 SUG-03 #1179 a lista de categorias abre acima do editor, em portal fora dele', () => {
+describe('#1179 sugestões do composer acima da marcação', () => {
+  it('SUG-01 SUG-03 SUG-16 #1179 a lista de categorias abre acima da marcação, em portal fora dele', () => {
     placeEditor(400, 560);
     const editor = renderComposer();
     typeInEditor(editor, '#');
@@ -102,11 +135,12 @@ describe('#1179 sugestões do composer acima do editor', () => {
     expect(getComputedStyle(list).position).toBe('fixed');
     expect(list.dataset.side).toBe('above');
     // Base da lista acima do topo do editor (400px), com folga.
-    expect(list.style.bottom).toBe(window.innerHeight - 400 + 4 + 'px');
+    expect(list.style.bottom).toBe(window.innerHeight - caret.top + 4 + 'px');
+    expect(list.style.left).toBe(caret.left + 'px');
     expect(list.style.top).toBe('');
   });
 
-  it('SUG-02 #1179 a lista de usuários abre acima do editor', async () => {
+  it('SUG-02 #1179 a lista de usuários abre acima da marcação', async () => {
     placeEditor(400, 560);
     const editor = renderComposer();
     typeInEditor(editor, '@');
@@ -114,7 +148,8 @@ describe('#1179 sugestões do composer acima do editor', () => {
     const list = await screen.findByRole('listbox', { name: 'Sugestões' });
     expect(list.parentElement).toBe(document.body);
     expect(list.dataset.side).toBe('above');
-    expect(list.style.bottom).toBe(window.innerHeight - 400 + 4 + 'px');
+    expect(list.style.bottom).toBe(window.innerHeight - caret.top + 4 + 'px');
+    expect(list.style.left).toBe(caret.left + 'px');
   });
 
   it('SUG-05 #1179 com pouco espaço acima, a lista continua acima com a altura limitada', () => {
@@ -124,22 +159,22 @@ describe('#1179 sugestões do composer acima do editor', () => {
 
     const list = screen.getByRole('listbox', { name: 'Sugestões' });
     expect(list.dataset.side).toBe('above');
-    // 120px até o topo, menos a folga (4px) e a margem (8px).
-    expect(list.style.maxHeight).toBe('108px');
+    // 160px até o topo da linha do #, menos a folga (4px) e a margem (8px).
+    expect(list.style.maxHeight).toBe('148px');
   });
 
-  it('SUG-05 #1179 sem espaço para uma opção acima, a lista abre abaixo do editor', () => {
-    placeEditor(30, 190);
+  it('SUG-05 #1179 sem espaço para uma opção acima, a lista abre abaixo da linha da marcação', () => {
+    placeEditor(30, 190, { left: 150, top: 50, bottom: 70 });
     const editor = renderComposer();
     typeInEditor(editor, '#');
 
     const list = screen.getByRole('listbox', { name: 'Sugestões' });
     expect(list.dataset.side).toBe('below');
-    expect(list.style.top).toBe('194px');
+    expect(list.style.top).toBe('74px');
     expect(list.style.bottom).toBe('');
   });
 
-  it('SUG-06 SUG-07 #1179 mostra o balão Carregando acima do editor enquanto busca usuários e troca pela lista', async () => {
+  it('SUG-06 SUG-07 #1179 mostra o balão Carregando acima da marcação enquanto busca usuários e troca pela lista', async () => {
     vi.useFakeTimers();
     placeEditor(400, 560);
     let resolve: (value: typeof users) => void = () => {};
@@ -155,7 +190,8 @@ describe('#1179 sugestões do composer acima do editor', () => {
     const tip = screen.getByRole('status');
     expect(tip).toHaveTextContent('Carregando');
     expect(tip.parentElement).toBe(document.body);
-    expect(tip.style.bottom).toBe(window.innerHeight - 400 + 4 + 'px');
+    expect(tip.style.bottom).toBe(window.innerHeight - caret.top + 4 + 'px');
+    expect(tip.style.left).toBe(caret.left + 'px');
 
     await act(async () => {
       vi.advanceTimersByTime(300);

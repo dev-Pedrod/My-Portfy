@@ -1,4 +1,4 @@
-# Sugestões de # e @ acima do editor no composer Specification
+# Sugestões de # e @ acima do ponto da marcação no composer Specification
 
 **Approved**: 2026-12-31 - user: "implemente"
 
@@ -12,8 +12,8 @@ Causa: a lista (`shared/mentions/SuggestionList.tsx`) é `position: absolute` co
 
 ## Goals
 
-- [ ] A lista de sugestões de `#` e de `@` abre acima do editor, inteira e sem corte, na criação e na edição, no celular e no computador.
-- [ ] Enquanto a busca de usuários está em andamento, um balão "Carregando" aparece acima do editor, no visual do tooltip do contador de visualizações.
+- [ ] A lista de sugestões de `#` e de `@` abre acima do ponto da marcação, inteira e sem corte, na criação e na edição, no celular e no computador.
+- [ ] Enquanto a busca de usuários está em andamento, um balão "Carregando" aparece acima do ponto da marcação, no visual do tooltip do contador de visualizações.
 - [ ] Comentários e respostas mantêm o comportamento atual.
 
 ## Out of Scope
@@ -45,7 +45,7 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Portal ou posição relativa | Portal para `document.body` com `position: fixed`, ancorado acima do `Wrap` do editor e reposicionado em rolagem, redimensionamento e mudança da `visualViewport` | Só abrir para cima dentro do modal não basta: no celular a lista de 180px começa 7px acima do topo do modal e seria cortada pelo topo, e ainda cobriria o cabeçalho. Tirar o `overflow` do modal quebraria a rolagem do modal com fotos. O portal deixa a lista sair do modal sem corte | y - settled by the codebase and the prototype measurement |
+| Portal ou posição relativa | Portal para `document.body` com `position: fixed`, ancorado na linha do # ou @ digitado e reposicionado em rolagem, redimensionamento e mudança da `visualViewport` | Só abrir para cima dentro do modal não basta: no celular a lista de 180px começa 7px acima do topo do modal e seria cortada pelo topo, e ainda cobriria o cabeçalho. Tirar o `overflow` do modal quebraria a rolagem do modal com fotos. O portal deixa a lista sair do modal sem corte | y - settled by the codebase and the prototype measurement |
 | Escopo do portal | Só o `RichTextEditor` que recebe `tags`, isto é, o composer de publicação; `MentionTextarea` segue com a lista abaixo, dentro do próprio campo | Mantém comentários intactos | y - settled by the codebase |
 | Estilo do balão | Balão do tooltip do contador de visualizações (`ViewCount` e `ViewChipTip`): fundo `surface`, borda `border`, raio 1rem, sombra `cardHover`, texto 1.3rem em negrito, com um spinner pequeno antes de "Carregando" | Reaproveita o balão existente | y - settled by the codebase |
 | Quando o balão aparece | Do momento em que `@` dispara a busca, incluindo o debounce de 300 ms, até a resposta chegar; `#` filtra categorias locais e não mostra balão | Categoria não faz busca no servidor | y - settled by the codebase |
@@ -61,25 +61,26 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
   - Q2: "manter como hoje, nada aparece quando a busca volta vazia ou falha" - criteria SUG-08
   - Q3: "manter a lista abaixo nos comentários" - criteria SUG-13
   - Q4: "aceitar que a lista cubra o cabeçalho do modal e a linha do título enquanto aberta" - criteria SUG-03
+- Ajuste após a implementação, sobre o print desktop-criar-usuario-acima.png: "veja que o popup esta sendo exibido bem longe do de onde esta sendo a marcacao de vdd.." - criteria SUG-01, SUG-02, SUG-03, SUG-04, SUG-05, SUG-06, SUG-11, SUG-16
 
 ## User Stories
 
-### P1: Lista de sugestões acima do editor, sem corte ⭐ MVP
+### P1: Lista de sugestões acima do ponto da marcação, sem corte ⭐ MVP
 
-**User Story**: As an author writing a post, I want the category and user suggestions to open above the editor, fully visible, so that I can read and pick them.
+**User Story**: As an author writing a post, I want the category and user suggestions to open just above the line of the # or @ being typed, fully visible, so that I can read and pick them.
 
 **Why P1**: É o defeito relatado.
 
 **Acceptance Criteria**:
 
-1. **SUG-01** WHEN the author types `#` in the content of "Criar publicação" or "Editar publicação" THEN the system SHALL show the category suggestion list above the editor
-2. **SUG-02** WHEN the author types `@` in the content of "Criar publicação" or "Editar publicação" and the user search returns results THEN the system SHALL show the user suggestion list above the editor
-3. **SUG-03** WHILE a suggestion list is open above the editor the system SHALL show the whole list, without clipping by the modal or the viewport
-4. **SUG-04** WHILE the viewport is mobile (390px wide) or desktop (1440px wide) the system SHALL open the suggestion list above the editor without clipping
-5. **SUG-05** IF the space above the editor is smaller than the list THEN the system SHALL limit the list height to that space with internal scrolling, and IF less than one option fits above THEN the system SHALL open the list below the editor
-6. **SUG-11** WHEN the modal scrolls or the mobile keyboard changes the visible viewport while the list is open THEN the system SHALL keep the list anchored above the editor
+1. **SUG-01** WHEN the author types `#` in the content of "Criar publicação" or "Editar publicação" THEN the system SHALL show the category suggestion list just above the line of the # or @ being typed
+2. **SUG-02** WHEN the author types `@` in the content of "Criar publicação" or "Editar publicação" and the user search returns results THEN the system SHALL show the user suggestion list just above the line of the # or @ being typed
+3. **SUG-03** WHILE a suggestion list is open just above the line of the # or @ being typed the system SHALL show the whole list, without clipping by the modal or the viewport
+4. **SUG-04** WHILE the viewport is mobile (390px wide) or desktop (1440px wide) the system SHALL open the suggestion list just above the line of the # or @ being typed without clipping
+5. **SUG-05** IF the space just above the line of the # or @ being typed is smaller than the list THEN the system SHALL limit the list height to that space with internal scrolling, and IF less than one option fits above THEN the system SHALL open the list below the line of the # or @ being typed
+6. **SUG-11** WHEN the modal scrolls or the mobile keyboard changes the visible viewport while the list is open THEN the system SHALL keep the list anchored just above the line of the # or @ being typed
 
-**Independent Test**: Open "Criar publicação" and "Editar publicação" on mobile and desktop, type `#` and `@`, and check that the list is above the editor and fully visible.
+**Independent Test**: Open "Criar publicação" and "Editar publicação" on mobile and desktop, type `#` and `@`, and check that the list is just above the line of the # or @ being typed and fully visible.
 
 ### P1: Balão de carregamento durante a busca ⭐ MVP
 
@@ -87,12 +88,12 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
 
 **Acceptance Criteria**:
 
-1. **SUG-06** WHEN the author types `@` in the composer content THEN the system SHALL show a "Carregando" balloon above the editor, in the style of the view counter tooltip, while the search is pending
+1. **SUG-06** WHEN the author types `@` in the composer content THEN the system SHALL show a "Carregando" balloon just above the line of the # or @ being typed, in the style of the view counter tooltip, while the search is pending
 2. **SUG-07** WHEN the user search finishes with results THEN the system SHALL replace the "Carregando" balloon with the suggestion list
 3. **SUG-08** IF the user search finishes with no results, fails, or the author removes the `@` or leaves the field THEN the system SHALL hide the "Carregando" balloon
 4. **SUG-12** WHEN the author types `#` THEN the system SHALL show the category list without the "Carregando" balloon
 
-**Independent Test**: Type `@` with the suggestions response delayed and check the balloon above the editor, then check it is replaced by the list.
+**Independent Test**: Type `@` with the suggestions response delayed and check the balloon just above the line of the # or @ being typed, then check it is replaced by the list.
 
 ### P1: Seleção, teclado e acessibilidade ⭐ MVP
 
@@ -100,7 +101,7 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
 
 **Acceptance Criteria**:
 
-1. **SUG-09** WHEN the author clicks or taps an option in the list above the editor THEN the system SHALL insert that category or mention, as it does today
+1. **SUG-09** WHEN the author clicks or taps an option in the list just above the line of the # or @ being typed THEN the system SHALL insert that category or mention, as it does today
 2. **SUG-10** WHEN the suggestion list is open THEN the system SHALL keep ArrowUp, ArrowDown, Enter, Tab and Escape working as today, and the content field SHALL expose `role="combobox"`, `aria-expanded`, `aria-controls` and `aria-activedescendant` pointing at the active option
 3. **SUG-13** WHEN the user types `@` in a comment, reply or comment edit THEN the system SHALL keep showing the suggestion list below the field, without the loading balloon
 
@@ -111,7 +112,8 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
 **Acceptance Criteria**:
 
 1. **SUG-14** The change SHALL include a regression test named with #1179 that fails on the current code, where the list opens below the editor, and passes with the fix
-2. **SUG-15** The change SHALL create or update the composer E2E journey in the same PR, covering the list above the editor for `#` and `@` and the "Carregando" balloon, on desktop and mobile
+2. **SUG-15** The change SHALL create or update the composer E2E journey in the same PR, covering the list just above the line of the # or @ being typed for `#` and `@` and the "Carregando" balloon, on desktop and mobile
+3. **SUG-16** The system SHALL align the left edge of the suggestion list and of the "Carregando" balloon with the `#` or `@` character being typed, without crossing the viewport edge
 
 **Independent Test**: Run the regression test against the code before and after the fix, and run the E2E journey.
 

@@ -110,7 +110,15 @@ const Item = styled.li<{ $active: boolean }>`
   }
 `;
 
-type Box = { left: number; width: number; top: number; bottom: number };
+type Box = {
+  /** Caixa do editor, para a largura e os limites horizontais da lista. */
+  left: number;
+  width: number;
+  /** Linha do caractere # ou @ que abriu a marcação. */
+  caretLeft: number;
+  caretTop: number;
+  caretBottom: number;
+};
 
 type Floating = {
   side: 'above' | 'below';
@@ -129,9 +137,63 @@ function visibleArea() {
   };
 }
 
-/** Posição do editor na viewport, acompanhando rolagem e teclado. */
+/** Posição (nó + offset) do índice no texto do editor, na mesma contagem de textBeforeCaret. */
+function domPositionAt(root: HTMLElement, index: number) {
+  let remaining = index;
+  let result: { node: Node; offset: number } | null = null;
+  const walk = (node: Node): boolean => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const length = child.textContent?.length ?? 0;
+        if (remaining <= length) {
+          result = { node: child, offset: remaining };
+          return true;
+        }
+        remaining -= length;
+      } else if ((child as HTMLElement).tagName === 'BR') {
+        // <br> não entra no texto de textBeforeCaret: não conta índice.
+        continue;
+      } else if (walk(child)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  walk(root);
+  return result ?? { node: root, offset: root.childNodes.length };
+}
+
+/** Retângulo do caractere na posição dada; null quando o navegador não mede. */
+function caretRect(editable: HTMLElement, index: number) {
+  const start = domPositionAt(editable, index);
+  const range = document.createRange();
+  range.setStart(start.node, start.offset);
+  if (
+    start.node.nodeType === Node.TEXT_NODE &&
+    start.offset < (start.node.textContent?.length ?? 0)
+  ) {
+    range.setEnd(start.node, start.offset + 1);
+  } else {
+    range.collapse(true);
+  }
+  if (typeof range.getBoundingClientRect !== 'function') return null;
+  let rect = range.getBoundingClientRect();
+  if (rect.height === 0) {
+    const rects = range.getClientRects();
+    if (rects.length > 0) rect = rects[0];
+  }
+  if (rect.height === 0) return null;
+  return rect;
+}
+
+/**
+ * Posição do editor e da marcação (# ou @) na viewport, acompanhando
+ * digitação, rolagem e teclado (#1179).
+ */
 function useAnchorBox(
   anchor: RefObject<HTMLElement | null> | undefined,
+  editable: RefObject<HTMLElement | null> | undefined,
+  caretIndex: number | null | undefined,
   enabled: boolean,
 ) {
   const [box, setBox] = useState<Box | null>(null);
@@ -139,50 +201,66 @@ function useAnchorBox(
     if (!enabled || !anchor?.current) return;
     const measure = () => {
       const rect = anchor.current!.getBoundingClientRect();
+      const caret =
+        editable?.current && caretIndex !== null && caretIndex !== undefined
+          ? caretRect(editable.current, caretIndex)
+          : null;
+      const next: Box = {
+        left: rect.left,
+        width: rect.width,
+        caretLeft: caret ? caret.left : rect.left + GAP,
+        caretTop: caret ? caret.top : rect.top,
+        caretBottom: caret ? caret.bottom : rect.bottom,
+      };
       setBox((current) =>
         current &&
-        current.left === rect.left &&
-        current.width === rect.width &&
-        current.top === rect.top &&
-        current.bottom === rect.bottom
+        current.left === next.left &&
+        current.width === next.width &&
+        current.caretLeft === next.caretLeft &&
+        current.caretTop === next.caretTop &&
+        current.caretBottom === next.caretBottom
           ? current
-          : {
-              left: rect.left,
-              width: rect.width,
-              top: rect.top,
-              bottom: rect.bottom,
-            },
+          : next,
       );
     };
     measure();
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
+    document.addEventListener('selectionchange', measure);
     window.visualViewport?.addEventListener('resize', measure);
     window.visualViewport?.addEventListener('scroll', measure);
     return () => {
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
+      document.removeEventListener('selectionchange', measure);
       window.visualViewport?.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('scroll', measure);
     };
-  }, [anchor, enabled]);
+  }, [anchor, editable, caretIndex, enabled]);
   return box;
 }
 
 /**
- * Onde a lista flutuante fica: acima do editor por padrão; se o
+ * Onde a lista flutuante fica: acima da linha da marcação por padrão; se o
  * espaço acima não comporta a lista, limita a altura ao espaço
  * disponível; se nem uma opção cabe acima, abre abaixo.
  */
 function placeList(box: Box): Floating {
   const view = visibleArea();
-  const spaceAbove = box.top - view.top - GAP - EDGE;
-  const spaceBelow = view.bottom - box.bottom - GAP - EDGE;
-  const base = { left: box.left + GAP, width: box.width - GAP * 2 };
+  const spaceAbove = box.caretTop - view.top - GAP - EDGE;
+  const spaceBelow = view.bottom - box.caretBottom - GAP - EDGE;
+  const width = box.width - GAP * 2;
+  const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+  // Canto esquerdo alinhado ao # ou @, sem passar da borda da tela.
+  const left = Math.max(
+    EDGE,
+    Math.min(box.caretLeft, viewportWidth - EDGE - width),
+  );
+  const base = { left, width };
   if (spaceAbove >= MAX_LIST_HEIGHT) {
     return {
       side: 'above',
-      style: { ...base, bottom: window.innerHeight - box.top + GAP },
+      style: { ...base, bottom: window.innerHeight - box.caretTop + GAP },
     };
   }
   if (spaceAbove >= MIN_LIST_HEIGHT) {
@@ -190,7 +268,7 @@ function placeList(box: Box): Floating {
       side: 'above',
       style: {
         ...base,
-        bottom: window.innerHeight - box.top + GAP,
+        bottom: window.innerHeight - box.caretTop + GAP,
         maxHeight: Math.max(spaceAbove, MIN_LIST_HEIGHT),
       },
     };
@@ -199,7 +277,7 @@ function placeList(box: Box): Floating {
     side: 'below',
     style: {
       ...base,
-      top: box.bottom + GAP,
+      top: box.caretBottom + GAP,
       maxHeight: Math.max(
         Math.min(spaceBelow, MAX_LIST_HEIGHT),
         MIN_LIST_HEIGHT,
@@ -208,10 +286,14 @@ function placeList(box: Box): Floating {
   };
 }
 
-function placeTip(box: Box, side: 'above' | 'below'): CSSProperties {
+function placeTip(
+  box: Box,
+  side: 'above' | 'below',
+  left: CSSProperties['left'],
+): CSSProperties {
   return side === 'above'
-    ? { left: box.left + GAP, bottom: window.innerHeight - box.top + GAP }
-    : { left: box.left + GAP, top: box.bottom + GAP };
+    ? { left, bottom: window.innerHeight - box.caretTop + GAP }
+    : { left, top: box.caretBottom + GAP };
 }
 
 export function SuggestionList({
@@ -219,6 +301,8 @@ export function SuggestionList({
   activeIndex,
   onPick,
   anchorRef,
+  editableRef,
+  caretIndex,
   loading = false,
   listId,
   optionIdPrefix,
@@ -226,8 +310,12 @@ export function SuggestionList({
   items: TagSuggestion[];
   activeIndex: number;
   onPick: (item: TagSuggestion) => void;
-  /** Composer (#1179): lista em portal, acima do editor indicado. */
+  /** Composer (#1179): lista em portal, ancorada na marcação do editor indicado. */
   anchorRef?: RefObject<HTMLElement | null>;
+  /** Campo de conteúdo, onde fica o # ou @ digitado. */
+  editableRef?: RefObject<HTMLElement | null>;
+  /** Índice do # ou @ no texto do campo. */
+  caretIndex?: number | null;
   /** Busca de usuários em andamento: mostra o balão "Carregando". */
   loading?: boolean;
   listId?: string;
@@ -237,6 +325,8 @@ export function SuggestionList({
   const showLoading = floating && loading && items.length === 0;
   const box = useAnchorBox(
     anchorRef,
+    editableRef,
+    caretIndex,
     floating && (items.length > 0 || showLoading),
   );
   const fallbackId = useId();
@@ -278,7 +368,7 @@ export function SuggestionList({
         role="status"
         aria-live="polite"
         data-side={placement.side}
-        style={placeTip(box, placement.side)}
+        style={placeTip(box, placement.side, placement.style.left)}
       >
         <Spinner aria-hidden="true" />
         Carregando

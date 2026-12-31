@@ -341,6 +341,8 @@ export default function RichTextEditor({
         activeIndex={suggestions.activeIndex}
         onPick={pickSuggestion}
         anchorRef={tags ? wrapRef : undefined}
+        editableRef={tags ? editableRef : undefined}
+        caretIndex={tags ? (suggestions.trigger?.start ?? null) : undefined}
         loading={Boolean(tags) && suggestions.loading}
         listId={listId}
         optionIdPrefix={listId}

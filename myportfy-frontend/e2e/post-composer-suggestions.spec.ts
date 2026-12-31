@@ -4,9 +4,9 @@ import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
 
 /**
  * Sugestões de #categoria e @pessoa no composer (#1179): a lista abre
- * acima do editor, inteira e sem corte pelo modal, na criação e na
+ * acima da marcação, inteira e sem corte pelo modal, na criação e na
  * edição; enquanto a busca de usuários roda, aparece o balão
- * "Carregando" acima do editor. O comentário mantém a lista abaixo.
+ * "Carregando" acima da marcação. O comentário mantém a lista abaixo.
  * Roda nos projetos desktop e mobile.
  */
 
@@ -23,25 +23,60 @@ async function boxOf(locator: Locator): Promise<Box> {
   };
 }
 
-/** Editor inteiro: a caixa com a barra de formatação e o conteúdo. */
-async function editorBox(dialog: Locator): Promise<Box> {
+type MarkerBox = Box & { editorLeft: number; editorRight: number };
+
+/** Retângulo do último # ou @ digitado no conteúdo, e limites do editor. */
+async function markerBox(dialog: Locator): Promise<MarkerBox> {
   const content = dialog.getByLabel(/conteúdo da publicação/i);
-  const wrap = content.locator('xpath=..');
-  return boxOf(wrap);
+  return content.evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let found: { node: Text; offset: number } | null = null;
+    let node = walker.nextNode() as Text | null;
+    while (node) {
+      const text = node.textContent ?? '';
+      const index = Math.max(text.lastIndexOf('#'), text.lastIndexOf('@'));
+      if (index >= 0) found = { node, offset: index };
+      node = walker.nextNode() as Text | null;
+    }
+    if (!found) throw new Error('marcação # ou @ não encontrada');
+    const range = document.createRange();
+    range.setStart(found.node, found.offset);
+    range.setEnd(found.node, found.offset + 1);
+    const rect = range.getBoundingClientRect();
+    const editor = root.parentElement!.getBoundingClientRect();
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      left: rect.left,
+      right: rect.right,
+      editorLeft: editor.left,
+      editorRight: editor.right,
+    };
+  });
 }
 
-async function expectAboveEditor(
+function viewport0Right(page: Page) {
+  return page.viewportSize()!.width;
+}
+
+async function expectAboveMarker(
   page: Page,
   dialog: Locator,
   floating: Locator,
 ) {
   await expect(floating).toBeVisible();
   const item = await boxOf(floating);
-  const editor = await editorBox(dialog);
+  const marker = await markerBox(dialog);
   const modal = await boxOf(dialog);
   const viewport = page.viewportSize()!;
-  // Acima do editor.
-  expect(item.bottom).toBeLessThanOrEqual(editor.top);
+  // Logo acima da linha da marcação: a base fica até 12px acima do topo do # ou @.
+  expect(item.bottom).toBeLessThanOrEqual(marker.top + 1);
+  expect(marker.top - item.bottom).toBeLessThanOrEqual(12);
+  // Canto esquerdo alinhado ao caractere, ou deslocado só para caber na tela.
+  const aligned = Math.abs(item.left - marker.left) <= 2;
+  const pushedLeft =
+    item.left < marker.left && item.right <= viewport0Right(page);
+  expect(aligned || pushedLeft).toBe(true);
   // Inteiro dentro da viewport.
   expect(item.top).toBeGreaterThanOrEqual(0);
   expect(item.bottom).toBeLessThanOrEqual(viewport.height);
@@ -102,13 +137,25 @@ async function checkSuggestions(page: Page, dialog: Locator, prefix: string) {
 
   // SUG-01, SUG-03, SUG-04, SUG-12: categorias acima, sem balão.
   await content.click();
-  await page.keyboard.type(prefix + '#');
+  await page.keyboard.type(prefix + 'Olá pessoal #');
   await expect(list).toBeVisible();
   await expect(list.getByRole('option').first()).toBeVisible();
   await expect(tip).toHaveCount(0);
-  await expectAboveEditor(page, dialog, list);
+  await expectAboveMarker(page, dialog, list);
   await expect(content).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Backspace');
+  for (let i = 0; i < 'Olá pessoal #'.length; i += 1) {
+    await page.keyboard.press('Backspace');
+  }
+  await expect(list).toBeHidden();
+  // Segunda linha: a lista acompanha a linha do #.
+  await page.keyboard.type('Primeira linha');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('segunda linha #');
+  await expect(list).toBeVisible();
+  await expectAboveMarker(page, dialog, list);
+  for (let i = 0; i < 'Primeira linhasegunda linha #'.length + 1; i += 1) {
+    await page.keyboard.press('Backspace');
+  }
   await expect(list).toBeHidden();
 
   // SUG-06: balão enquanto a busca de usuários está pendente.
@@ -120,16 +167,16 @@ async function checkSuggestions(page: Page, dialog: Locator, prefix: string) {
     await gate;
     await route.continue();
   });
-  await page.keyboard.type('@');
+  await page.keyboard.type('Oi @');
   await expect(tip).toBeVisible();
-  await expectAboveEditor(page, dialog, tip);
+  await expectAboveMarker(page, dialog, tip);
 
   // SUG-02, SUG-07: a lista de usuários substitui o balão, acima.
   release();
   await expect(list).toBeVisible();
   await expect(tip).toHaveCount(0);
   await expect(list.getByRole('option').first()).toBeVisible();
-  await expectAboveEditor(page, dialog, list);
+  await expectAboveMarker(page, dialog, list);
 
   // SUG-09: escolher com o teclado insere a menção.
   await page.keyboard.press('Enter');
@@ -138,8 +185,8 @@ async function checkSuggestions(page: Page, dialog: Locator, prefix: string) {
   await page.unroute('**/users/suggestions**');
 }
 
-test.describe('sugestões de # e @ acima do editor no composer', () => {
-  test('SUG-01 SUG-02 SUG-03 SUG-04 SUG-06 SUG-07 SUG-09 SUG-12 #1179 criar publicação: listas acima do editor e balão Carregando @smoke', async ({
+test.describe('sugestões de # e @ acima da marcação no composer', () => {
+  test('SUG-01 SUG-02 SUG-03 SUG-04 SUG-06 SUG-07 SUG-09 SUG-12 SUG-16 #1179 criar publicação: listas acima da marcação e balão Carregando @smoke', async ({
     page,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -153,7 +200,7 @@ test.describe('sugestões de # e @ acima do editor no composer', () => {
     await checkSuggestions(page, composer, '');
   });
 
-  test('SUG-01 SUG-02 SUG-04 SUG-06 #1179 editar publicação: listas acima do editor e balão Carregando @smoke', async ({
+  test('SUG-01 SUG-02 SUG-04 SUG-06 #1179 editar publicação: listas acima da marcação e balão Carregando @smoke', async ({
     page,
   }, testInfo) => {
     test.setTimeout(120_000);
