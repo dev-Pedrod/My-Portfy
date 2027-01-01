@@ -306,11 +306,19 @@ public class EngagementQueryRepository {
      * silêncio de quem lê também escondem o grupo).
      */
     private static String reactionGroupsExpr() {
-        return "(select string_agg(g.type || ':' || g.cnt, ',') from (select post_id as grp_target,"
-                + " type, count(*) as cnt from post_reactions r"
-                + " where exists (select 1 from _user ru where ru.id = r.user_id and ru.disabled_at is null)"
+        // #1224: o filtro do post mora dentro da subconsulta: antes
+        // ela agregava post_reactions inteira por post_id e só
+        // descartava os outros posts no fim, então cada abertura do
+        // "quem reagiu" varria e agrupava a tabela toda. O id vem de
+        // uma subconsulta pelo publicId (parâmetro da query) em vez
+        // de correlação com o p externo: correlação atravessando a
+        // tabela derivada não resolve no H2 dos testes.
+        return "(select string_agg(g.type || ':' || g.cnt, ',') from (select type, count(*) as cnt"
+                + " from post_reactions r"
+                + " where r.post_id = (select id from _post where public_id = :postPublicId)"
+                + " and exists (select 1 from _user ru where ru.id = r.user_id and ru.disabled_at is null)"
                 + " and " + BlockMuteSql.authorVisible("r.user_id")
-                + " group by post_id, type) g where g.grp_target = p.id) as reaction_groups";
+                + " group by type) g) as reaction_groups";
     }
 
     public static Instant toInstant(Object value) {

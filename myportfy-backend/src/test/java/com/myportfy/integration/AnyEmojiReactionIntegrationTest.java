@@ -147,6 +147,37 @@ class AnyEmojiReactionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value("REACTION_EMOJI_INVALID"));
     }
 
+    // #1224: os grupos do "quem reagiu" são só do post consultado,
+    // mesmo com outro post cheio de reações de outros emojis. A
+    // subconsulta dos grupos correlaciona pelo post dentro dela;
+    // antes agregava a tabela inteira e filtrava no fim.
+    @Test
+    void quemReagiuMostraSoOsGruposDoPostConsultado() throws Exception {
+        LoginResult author = registerConfirmAndLogin("emoji4-autor", "emoji4-autor@example.com");
+        LoginResult ana = registerConfirmAndLogin("emoji4-ana", "emoji4-ana@example.com");
+        LoginResult beto = registerConfirmAndLogin("emoji4-beto", "emoji4-beto@example.com");
+        LoginResult caio = registerConfirmAndLogin("emoji4-caio", "emoji4-caio@example.com");
+        String postId = createPost(author);
+        String otherPostId = createPost(author);
+
+        reactToPostViaBatch(ana, postId, FOGO);
+        reactToPostViaBatch(ana, otherPostId, PALMAS);
+        reactToPostViaBatch(beto, otherPostId, PALMAS);
+        reactToPostViaBatch(caio, otherPostId, CORACAO);
+
+        mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups.length()").value(1))
+                .andExpect(jsonPath("$.groups[0].emoji").value(FOGO))
+                .andExpect(jsonPath("$.groups[0].count").value(1))
+                .andExpect(jsonPath("$.total").value(1));
+
+        mockMvc.perform(get("/posts/" + otherPostId + "/reactions").cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups.length()").value(2))
+                .andExpect(jsonPath("$.total").value(3));
+    }
+
     private String createPost(LoginResult author) throws Exception {
         MvcResult created = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
