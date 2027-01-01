@@ -25,17 +25,26 @@ async function postSignup(user: E2eUser, turnstileToken?: string) {
 }
 
 /**
- * Desafio anti-robô (#880) contra a stack com as chaves de teste
- * oficiais da Cloudflare: a site key que sempre aprova no front e
- * a secret par no back. O bloqueio se prova dos dois lados — sem
- * token e com token que não é o dummy de teste, o servidor recusa
- * (a secret de teste só aceita o token dummy, como a real só
- * aceita token de verdade).
+ * Desafio anti-robô (#880) contra a stack com a secret de teste
+ * oficial da Cloudflare no back, validada no dublê local do
+ * siteverify. Desde a #1231 o widget do front é o de teste: o
+ * servidor anuncia o modo pelo /auth/config e o componente emite
+ * o token localmente, sem carregar o script do provedor — a suíte
+ * não depende do Cloudflare ao vivo no navegador. O bloqueio sem
+ * token se prova pela API, direto no servidor.
  */
 test.describe('desafio anti-robô (#880)', () => {
   test('cadastro pela tela com o widget de teste completa e entra @smoke', async ({
     page,
   }) => {
+    // #1231: nenhuma chamada ao provedor sai do navegador; o
+    // token do cadastro nasce local, no modo de teste.
+    const providerCalls: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('challenges.cloudflare.com')) {
+        providerCalls.push(request.url());
+      }
+    });
     const user = newUser('turnstile');
     await page.goto('/signup');
     await page.getByLabel(/nome completo/i).fill(user.fullName);
@@ -46,11 +55,12 @@ test.describe('desafio anti-robô (#880)', () => {
     await page.getByLabel(/^senha/i).fill(user.password);
     await page.getByLabel(/confirme a senha/i).fill(user.password);
 
-    // O widget de teste resolve sozinho e libera o envio (o clique
-    // do Playwright espera o botão habilitar).
+    // O token local libera o envio (o clique do Playwright espera
+    // o botão habilitar).
     await page.getByRole('button', { name: /criar minha conta/i }).click();
     await expect(page.getByText('Conta criada!')).toBeVisible();
     await expect(page).toHaveURL(/\/feed/);
+    expect(providerCalls).toEqual([]);
   });
 
   test('sem token, cadastro e recuperação são barrados no servidor @smoke', async () => {
@@ -77,17 +87,23 @@ test.describe('desafio anti-robô (#880)', () => {
   // controlável: CaptchaFlowIntegrationTest (cadastro, recuperação e login
   // progressivo com o verificador stubado).
 
-  test('com o script do desafio bloqueado, a recuperação mostra o erro e não envia', async ({
+  test('recuperação pela tela usa o token local e não chama o provedor (#1231)', async ({
     page,
   }) => {
-    await page.route(/challenges\.cloudflare\.com/, (route) => route.abort());
+    const providerCalls: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('challenges.cloudflare.com')) {
+        providerCalls.push(request.url());
+      }
+    });
     await page.goto('/forgot');
     await page.getByLabel('E-mail').fill('alguem@example.com');
+    await page.getByRole('button', { name: 'Enviar' }).click();
 
     await expect(
-      page.getByText(/não foi possível carregar a confirmação anti-robô/i),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+      page.getByRole('heading', { name: 'Verifique seu email' }),
+    ).toBeVisible({ timeout: 20_000 });
+    expect(providerCalls).toEqual([]);
   });
 
   test('com a configuração do desafio inacessível, a recuperação mostra o erro de carregamento, trava o envio e recupera ao reconsultar (#961)', async ({

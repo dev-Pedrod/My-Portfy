@@ -13,7 +13,10 @@ vi.mock('../../api/auth', () => ({
 }));
 
 vi.mock('../../api/config', () => ({
-  getAuthConfig: vi.fn(async () => ({ captchaRequired: true })),
+  getAuthConfig: vi.fn(async () => ({
+    captchaRequired: true,
+    captchaTestWidget: false,
+  })),
 }));
 
 const forgotMock = vi.mocked(forgotPassword);
@@ -32,7 +35,10 @@ function widgetOptions() {
 describe('Forgot com desafio anti-robô (#880)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    authConfigMock.mockResolvedValue({ captchaRequired: true });
+    authConfigMock.mockResolvedValue({
+      captchaRequired: true,
+      captchaTestWidget: false,
+    });
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
     window.turnstile = {
       render: renderWidget,
@@ -109,7 +115,10 @@ describe('Forgot com a fonte única do desafio (#905)', () => {
   });
 
   it('servidor sem exigência: a site key presente não trava o envio nem pede token', async () => {
-    authConfigMock.mockResolvedValue({ captchaRequired: false });
+    authConfigMock.mockResolvedValue({
+      captchaRequired: false,
+      captchaTestWidget: false,
+    });
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
     forgotMock.mockResolvedValue({} as never);
     renderWithProviders(<Forgot />, '/forgot');
@@ -125,7 +134,10 @@ describe('Forgot com a fonte única do desafio (#905)', () => {
   });
 
   it('servidor exige sem site key: erro de configuração visível e envio travado', async () => {
-    authConfigMock.mockResolvedValue({ captchaRequired: true });
+    authConfigMock.mockResolvedValue({
+      captchaRequired: true,
+      captchaTestWidget: false,
+    });
     forgotMock.mockResolvedValue({} as never);
     renderWithProviders(<Forgot />, '/forgot');
 
@@ -182,7 +194,10 @@ describe('Forgot com a consulta da configuração falhando (#961)', () => {
       await screen.findByText(/não foi possível carregar a configuração/i),
     ).toBeInTheDocument();
 
-    authConfigMock.mockResolvedValue({ captchaRequired: true });
+    authConfigMock.mockResolvedValue({
+      captchaRequired: true,
+      captchaTestWidget: false,
+    });
     await userEvent.click(
       screen.getByRole('button', { name: 'Tentar novamente' }),
     );
