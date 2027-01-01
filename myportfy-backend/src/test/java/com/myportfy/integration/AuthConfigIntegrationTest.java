@@ -28,7 +28,8 @@ class AuthConfigIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(get("/auth/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.captchaRequired").value(true));
+                .andExpect(jsonPath("$.captchaRequired").value(true))
+                .andExpect(jsonPath("$.captchaTestWidget").value(false));
     }
 
     @Test
@@ -37,6 +38,29 @@ class AuthConfigIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(get("/auth/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.captchaRequired").value(false));
+                .andExpect(jsonPath("$.captchaRequired").value(false))
+                .andExpect(jsonPath("$.captchaTestWidget").value(false));
+    }
+
+    @Test
+    void configExpoeWidgetDeTesteQuandoOServidorAnunciaOModo() throws Exception {
+        lenient().when(captchaVerifier.isEnabled()).thenReturn(true);
+        lenient().when(captchaVerifier.isTestWidgetActive()).thenReturn(true);
+
+        mockMvc.perform(get("/auth/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.captchaRequired").value(true))
+                .andExpect(jsonPath("$.captchaTestWidget").value(true));
+    }
+
+    @Test
+    void configNaoExpoeWidgetDeTesteSemDesafioLigado() throws Exception {
+        lenient().when(captchaVerifier.isEnabled()).thenReturn(false);
+        lenient().when(captchaVerifier.isTestWidgetActive()).thenReturn(true);
+
+        mockMvc.perform(get("/auth/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.captchaRequired").value(false))
+                .andExpect(jsonPath("$.captchaTestWidget").value(false));
     }
 }

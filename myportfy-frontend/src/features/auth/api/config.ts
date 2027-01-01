@@ -3,6 +3,12 @@ import { api } from '../../../shared/api/client';
 export type AuthConfig = {
   /** O servidor exige o desafio anti-robô neste ambiente (#905). */
   captchaRequired: boolean;
+  /**
+   * Widget de teste neste ambiente (#1231): o servidor valida no
+   * dublê local e o componente emite o token sem carregar o script
+   * do provedor. Só o ambiente de testes recebe true.
+   */
+  captchaTestWidget: boolean;
 };
 
 /**

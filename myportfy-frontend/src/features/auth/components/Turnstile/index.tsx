@@ -40,6 +40,14 @@ declare global {
 const SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+/**
+ * Token emitido localmente no modo de teste (#1231): o servidor
+ * anuncia o modo pelo `/auth/config` e valida o token no dublê
+ * local do siteverify, que aprova qualquer token não vazio sob a
+ * secret de teste. Nenhum script externo é carregado nesse modo.
+ */
+export const TURNSTILE_TEST_WIDGET_TOKEN = 'test-widget-token';
+
 let scriptPromise: Promise<void> | null = null;
 
 /**
@@ -192,6 +200,8 @@ type TurnstileProps = {
  */
 export const Turnstile = ({ onTokenChange, ref }: TurnstileProps) => {
   const { resolved } = useThemeMode();
+  const { data: authConfig } = useAuthConfig();
+  const testWidget = authConfig?.captchaTestWidget === true;
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const tokenChangeRef = useRef(onTokenChange);
@@ -201,13 +211,30 @@ export const Turnstile = ({ onTokenChange, ref }: TurnstileProps) => {
   useImperativeHandle(ref, () => ({
     reset: () => {
       tokenChangeRef.current(null);
+      if (testWidget) {
+        // Token novo no ato: no modo de teste não há widget para
+        // resetar, e o formulário espera um token fresco (#1231).
+        tokenChangeRef.current(TURNSTILE_TEST_WIDGET_TOKEN);
+        return;
+      }
       if (window.turnstile && widgetIdRef.current) {
         window.turnstile.reset(widgetIdRef.current);
       }
     },
   }));
 
+  // Modo de teste (#1231): emite o token local assim que o servidor
+  // anuncia o modo, sem script nem iframe do provedor.
   useEffect(() => {
+    if (testWidget) {
+      tokenChangeRef.current(TURNSTILE_TEST_WIDGET_TOKEN);
+    }
+  }, [testWidget]);
+
+  useEffect(() => {
+    if (testWidget) {
+      return;
+    }
     const siteKey = turnstileSiteKey();
     if (!siteKey || !containerRef.current) {
       return;
@@ -248,9 +275,9 @@ export const Turnstile = ({ onTokenChange, ref }: TurnstileProps) => {
         widgetIdRef.current = null;
       }
     };
-  }, [resolved]);
+  }, [resolved, testWidget]);
 
-  if (!turnstileEnabled()) {
+  if (!turnstileEnabled() || testWidget) {
     return null;
   }
 
