@@ -39,6 +39,15 @@ public class UserCreateRequest extends ResponseBase {
     private LocalDate birthDate;
     private Gender gender;
 
+    /**
+     * Escolha de avatar da etapa 2 do cadastro (#1166): documento
+     * JSON da galeria Personas ou do montador, validado por {@link
+     * com.myportfy.account.domain.AvatarChoice} no validador do
+     * cadastro. Ausente ou vazio = avatar padrão (bolinha).
+     */
+    @Length(max = 400, message = "A escolha de avatar é inválida.")
+    private String avatarChoice;
+
     /** Texto livre do gênero "Outro" (#589); o back só grava com gender = OTHER. */
     @Length(max = 60, message = "A descrição do gênero deve ter no máximo 60 caracteres.")
     private String genderDescription;

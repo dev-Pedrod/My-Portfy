@@ -1,6 +1,7 @@
 package com.myportfy.account.api.response;
 
 import com.myportfy.account.api.request.UserCreateRequest;
+import com.myportfy.account.domain.AvatarChoice;
 import com.myportfy.account.domain.User;
 
 /**
@@ -28,6 +29,7 @@ public final class UserMapper {
         dto.setFullName(user.getFullName());
         dto.setProfilePictureURL(user.getProfilePictureURL());
         dto.setGender(user.getGender());
+        dto.setAvatarChoice(user.getAvatarChoice());
         return dto;
     }
 
@@ -42,6 +44,7 @@ public final class UserMapper {
         dto.setFullName(user.getFullName());
         dto.setProfilePictureURL(user.getProfilePictureURL());
         dto.setGender(user.getGender());
+        dto.setAvatarChoice(user.getAvatarChoice());
         return dto;
     }
 
@@ -54,6 +57,9 @@ public final class UserMapper {
         user.setBirthDate(dto.getBirthDate());
         user.setGender(dto.getGender());
         user.setGenderDescription(User.normalizeGenderDescription(dto.getGender(), dto.getGenderDescription()));
+        // O validador do cadastro já recusou documento inválido;
+        // aqui só entra a forma canônica (ou null, sem escolha).
+        user.setAvatarChoice(AvatarChoice.canonicalize(dto.getAvatarChoice()));
         return user;
     }
 }

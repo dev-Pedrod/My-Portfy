@@ -104,6 +104,7 @@ public class ProfileActivityRepository {
                 + " owner.username as owner_username, owner.full_name as owner_full_name,"
                 + " owner.profile_pictureurl as owner_profile_pictureurl,"
                 + " owner.gender as owner_gender,"
+                + " owner.avatar_choice as owner_avatar_choice,"
                 + " c.deleted_at as comment_deleted_at"
                 + " from _user owner"
                 + " left join activity_page on true"

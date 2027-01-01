@@ -27,6 +27,12 @@ export type UpdateCurrentUserData = {
   viewCountVisibility?: 'PUBLIC' | 'ONLY_AUTHOR';
   username?: string;
   biography?: string;
+  /**
+   * Escolha de avatar (#1166): documento JSON da biblioteca ou do
+   * montador; string vazia limpa a escolha (volta ao padrão) e
+   * ausente não altera.
+   */
+  avatarChoice?: string;
   /** Versão carregada no GET /users/me (#665); defasada = 409. */
   version?: number;
 };

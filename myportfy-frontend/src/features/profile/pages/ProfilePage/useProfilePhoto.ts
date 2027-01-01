@@ -8,10 +8,15 @@ import {
 
 import {
   useDeleteProfilePicture,
+  useUpdateAvatarChoice,
   useUploadProfilePicture,
 } from '../../hooks/useProfile';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { LEGACY_DEFAULT_AVATAR_URL } from '../../../../shared/lib/avatar';
+import {
+  serializeAvatarChoice,
+  type AvatarSelection,
+} from '../../../../shared/lib/personas';
 import type { User } from '../../../../shared/types/user';
 import type { BurnResult } from '../../../../shared/ui/AttachEditor/burn';
 
@@ -36,6 +41,7 @@ export const useProfilePhoto = ({
 }: UseProfilePhotoOptions) => {
   const uploadPhotoMutation = useUploadProfilePicture();
   const deletePhotoMutation = useDeleteProfilePicture();
+  const avatarChoiceMutation = useUpdateAvatarChoice();
   const [pendingPhoto, setPendingPhoto] = useState<{
     file: File;
     previewUrl: string;
@@ -131,6 +137,43 @@ export const useProfilePhoto = ({
     }
   };
 
+  /**
+   * Escolha de avatar no painel (#1166): salva na hora pelo PUT
+   * /users/me (a bolinha é a string vazia, que limpa a escolha) e
+   * aplica a resposta na conta e no contexto, como a edição do
+   * perfil faz. A foto real, quando existe, segue vencendo na
+   * exibição; a escolha vale quando a foto sai.
+   */
+  const handleSelectAvatar = async (selection: AvatarSelection) => {
+    try {
+      const updated = await avatarChoiceMutation.mutateAsync({
+        fullName: account?.fullName ?? contextUser?.fullName ?? '',
+        avatarChoice: serializeAvatarChoice(selection) ?? '',
+        ...(account?.version !== undefined ? { version: account.version } : {}),
+      });
+      const merged: User = {
+        ...contextUser,
+        ...account,
+        ...updated,
+        username:
+          updated?.username ?? account?.username ?? contextUser?.username ?? '',
+        email: updated?.email ?? account?.email ?? contextUser?.email ?? '',
+        fullName: updated?.fullName ?? account?.fullName ?? '',
+      };
+      setAccount(merged);
+      setUser(merged);
+      showToast('Avatar atualizado!', true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          'Não foi possível trocar o avatar. Tente novamente.',
+        ),
+        false,
+      );
+    }
+  };
+
   const handleRemovePhoto = async () => {
     try {
       await deletePhotoMutation.mutateAsync();
@@ -158,9 +201,11 @@ export const useProfilePhoto = ({
     hasRealPhoto,
     uploadPending: uploadPhotoMutation.isPending,
     deletePending: deletePhotoMutation.isPending,
+    avatarPending: avatarChoiceMutation.isPending,
     onPhotoSelected,
     clearPendingPhoto,
     handleConfirmPhoto,
     handleRemovePhoto,
+    handleSelectAvatar,
   };
 };

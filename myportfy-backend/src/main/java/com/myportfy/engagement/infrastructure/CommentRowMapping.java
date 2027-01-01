@@ -88,7 +88,18 @@ final class CommentRowMapping {
                 (String) row.get(prefix + "_username"),
                 (String) row.get(prefix + "_full_name"),
                 (String) row.get(prefix + "_profile_pictureurl"),
-                row.get(prefix + "_gender") == null ? null : Gender.valueOf((String) row.get(prefix + "_gender")));
+                row.get(prefix + "_gender") == null ? null : Gender.valueOf((String) row.get(prefix + "_gender")),
+                optionalString(row, prefix + "_avatar_choice"));
+    }
+
+    /** Coluna opcional da projeção: alias ausente devolve null. */
+    private static String optionalString(Tuple row, String alias) {
+        try {
+            Object value = row.get(alias);
+            return value == null ? null : value.toString();
+        } catch (IllegalArgumentException aliasAusente) {
+            return null;
+        }
     }
 
     /**

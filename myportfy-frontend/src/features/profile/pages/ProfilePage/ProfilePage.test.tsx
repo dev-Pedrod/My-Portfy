@@ -376,6 +376,58 @@ describe('ProfilePage', () => {
     );
   });
 
+  it('painel de avatar: escolher na biblioteca salva a escolha pelo PUT /users/me (#1166)', async () => {
+    updateCurrentUserMock.mockResolvedValue({
+      ...me,
+      avatarChoice: '{"kind":"PERSONA","id":"f1"}',
+    });
+    renderProfile();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /trocar foto de perfil/i }),
+    );
+    // O painel oferece o envio de foto de sempre e a biblioteca.
+    expect(
+      await screen.findByRole('dialog', { name: /trocar foto de perfil/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /enviar foto/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Avatares: Personas by Draftbit'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Avatar 1' }));
+
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        avatarChoice: '{"kind":"PERSONA","id":"f1"}',
+      }),
+    );
+    expect(await screen.findByText(/avatar atualizado/i)).toBeInTheDocument();
+    // Escolher fecha o painel.
+    expect(
+      screen.queryByRole('dialog', { name: /trocar foto de perfil/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('painel de avatar: Enviar foto cai no seletor de arquivo de sempre (#1166)', async () => {
+    renderProfile();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /trocar foto de perfil/i }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: /enviar foto/i }),
+    );
+    expect(
+      screen.queryByRole('dialog', { name: /trocar foto de perfil/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/escolher nova foto de perfil/i),
+    ).toBeInTheDocument();
+  });
+
   it('recusa arquivo inválido mantendo a foto atual', async () => {
     renderProfile();
     await screen.findByDisplayValue('João Pedro');

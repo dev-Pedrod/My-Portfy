@@ -79,4 +79,48 @@ test.describe('foto de perfil', () => {
       page.getByRole('button', { name: /remover foto/i }),
     ).toHaveCount(0);
   });
+
+  test('escolher avatar da biblioteca no painel e voltar ao padrão (#1166)', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('avatar');
+    await applySession(page, user);
+    await page.goto('/profile');
+
+    // Sem foto nem escolha, o cabeçalho mostra a bolinha padrão.
+    const avatar = page.getByAltText('Foto de perfil');
+    await expect(avatar).toHaveAttribute('src', /padrao-b/);
+
+    await page.getByRole('button', { name: /trocar foto de perfil/i }).click();
+    const panel = page.getByRole('dialog', {
+      name: /trocar foto de perfil/i,
+    });
+    await expect(panel).toBeVisible();
+    await expect(
+      panel.getByRole('button', { name: /enviar foto/i }),
+    ).toBeVisible();
+    await expect(
+      panel.getByText('Avatares: Personas by Draftbit'),
+    ).toBeVisible();
+
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().includes('/users/me') &&
+        response.request().method() === 'PUT',
+    );
+    await panel.getByRole('radio', { name: 'Avatar 3', exact: true }).click();
+    expect((await saved).status()).toBe(200);
+    await expect(page.getByText(/avatar atualizado/i)).toBeVisible();
+    await expect(panel).toBeHidden();
+    await expect(avatar).toHaveAttribute('src', /n1/);
+
+    // Reabrir mostra a escolha marcada; o padrão limpa a escolha.
+    await page.getByRole('button', { name: /trocar foto de perfil/i }).click();
+    await expect(
+      panel.getByRole('radio', { name: 'Avatar 3', exact: true }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await panel.getByRole('radio', { name: 'Avatar padrão' }).click();
+    await expect(page.getByText(/avatar atualizado/i).last()).toBeVisible();
+    await expect(avatar).toHaveAttribute('src', /padrao-b/);
+  });
 });

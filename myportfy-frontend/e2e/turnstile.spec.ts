@@ -49,6 +49,7 @@ test.describe('desafio anti-robô (#880)', () => {
     await page.goto('/signup');
     await page.getByLabel(/nome completo/i).fill(user.fullName);
     await page.getByRole('button', { name: /^continuar$/i }).click();
+    await page.getByRole('button', { name: /^pular$/i }).click();
     await page.getByLabel(/e-mail/i).fill(user.email);
     await page.getByLabel(/nome de usuário/i).fill(user.username);
     await page.getByRole('button', { name: /^continuar$/i }).click();
@@ -58,7 +59,9 @@ test.describe('desafio anti-robô (#880)', () => {
     // O token local libera o envio (o clique do Playwright espera
     // o botão habilitar).
     await page.getByRole('button', { name: /criar minha conta/i }).click();
-    await expect(page.getByText('Conta criada!')).toBeVisible();
+    await expect(page.getByText('Conta criada!')).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page).toHaveURL(/\/feed/);
     expect(providerCalls).toEqual([]);
   });

@@ -2,7 +2,6 @@ import type { ChangeEvent, ComponentType } from 'react';
 import { FaMars, FaUser, FaVenus } from 'react-icons/fa';
 
 import type { UserError } from '../../../../shared/types/user';
-import { SocialLoginButtons } from '../SocialLoginButtons';
 import { BirthDateFields } from './BirthDateFields';
 import type { GenderOption, SignupForm } from './signup-form';
 import * as Styled from './styles';
@@ -28,9 +27,10 @@ type StepAboutProps = {
 };
 
 /**
- * Etapa 1 — Sobre você (#586): sociais no topo como atalho, nome,
- * gênero em chips de uma linha (Outro expande o texto livre da
- * #589) e nascimento segmentado.
+ * Etapa 1 — Sobre você (#586): nome, gênero em chips de uma
+ * linha (Outro expande o texto livre da #589) e nascimento
+ * segmentado. Os sociais ficam no topo do cartão, fora da
+ * etapa, e descrição nenhuma acompanha o formulário.
  */
 export const StepAbout = ({
   data,
@@ -40,12 +40,6 @@ export const StepAbout = ({
   onComposeBirthDate,
 }: StepAboutProps) => (
   <Wizard.StepSlide>
-    <SocialLoginButtons dividerText="ou preencha abaixo" />
-    <Styled.FormSubtitle>
-      Crie sua conta em três etapinhas, ou entre direto com uma conta que você
-      já tem.
-    </Styled.FormSubtitle>
-
     <Styled.FormLabel htmlFor="fullName">Nome completo*</Styled.FormLabel>
     <Styled.DivInput $hasError={errors.fullName != null}>
       <Styled.Personicon aria-hidden="true" />

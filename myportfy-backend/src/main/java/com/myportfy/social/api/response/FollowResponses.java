@@ -15,6 +15,7 @@ public final class FollowResponses {
             String fullName,
             String profilePictureURL,
             String gender,
+            String avatarChoice,
             boolean followedByMe,
             // Fonte interna do cursor keyset, como o id acima: a
             // lista não exibe a data e ela não sai da API (#926).
