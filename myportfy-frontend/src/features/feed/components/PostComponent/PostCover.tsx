@@ -16,6 +16,7 @@ import * as Carousel from './carousel-styles';
 import { PostCarousel } from './PostCarousel';
 import { feedFrameRatio, feedImageFit } from './feed-image-fit';
 import {
+  detailCropAspect,
   detailCropFrameStyle,
   detailCropImageStyle,
   detailCropOf,
@@ -122,27 +123,49 @@ export const PostCover = ({
     ? '(max-width: 820px) 100vw, 900px'
     : '(max-width: 820px) 100vw, 640px';
   if (stage) {
-    // Palco (#1109): a foto entra inteira na StageHug — sem o
-    // corte do detalhe clássico (#1014), que é do layout de uma
-    // coluna — e o selo de visualizações fica no canto dela.
+    // Palco (#1109): a foto entra na StageHug e o selo de
+    // visualizações fica no canto dela. Com corte salvo (#1014),
+    // a moldura assume a proporção do retângulo e só o corte
+    // aparece, como no detalhe de uma coluna — antes o palco
+    // ignorava o corte e mostrava a foto inteira (#1020). Sem a
+    // medida da foto, vale a foto inteira até o carregamento
+    // medir, como no ramo clássico.
+    const stageCrop = detailCrop && measuredRatio !== null ? detailCrop : null;
     return (
       <Styled.StageCover>
         <Carousel.StageHug
           style={
             {
-              '--stage-ratio': measuredRatio ?? 4 / 3,
+              '--stage-ratio': stageCrop
+                ? detailCropAspect(stageCrop, measuredRatio as number)
+                : (measuredRatio ?? 4 / 3),
             } as CSSProperties
           }
         >
-          <Styled.StageImage
-            src={src}
-            srcSet={srcSet}
-            sizes={sizes}
-            loading="eager"
-            decoding="async"
-            alt=""
-            onLoad={handleLoad}
-          />
+          {stageCrop ? (
+            <Carousel.SlideCropFrame>
+              <Carousel.SlideCropImage
+                style={detailCropImageStyle(stageCrop)}
+                src={src}
+                srcSet={srcSet}
+                sizes={sizes}
+                loading="eager"
+                decoding="async"
+                alt=""
+                onLoad={handleLoad}
+              />
+            </Carousel.SlideCropFrame>
+          ) : (
+            <Styled.StageImage
+              src={src}
+              srcSet={srcSet}
+              sizes={sizes}
+              loading="eager"
+              decoding="async"
+              alt=""
+              onLoad={handleLoad}
+            />
+          )}
           {badge}
         </Carousel.StageHug>
       </Styled.StageCover>
