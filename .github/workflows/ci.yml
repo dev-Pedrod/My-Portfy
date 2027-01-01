@@ -8,7 +8,16 @@ on:
 
 permissions:
   contents: read
-  
+
+# One run per branch at a time (#1226): a push to a branch that also has an
+# open pull request used to run the whole pipeline twice for the same commit
+# (push + pull_request), and parallel runs starved the E2E smoke of runner
+# capacity. head_ref unifies the push and pull_request runs of a branch in a
+# single group; a newer run cancels the older one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend (Java 21)
