@@ -67,7 +67,9 @@ class EmailProviderSelectionTest {
         // Lista fora de ordem de propósito: quem manda é a prioridade.
         sendSystemEmail(service(smtp, resend, brevo));
 
-        verify(brevo).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(brevo)
+                .send(new EmailMessage(
+                        null, "user@example.com", "Assunto", "<p>oi</p>", "oi", null, java.util.Map.of()));
         verify(resend, never()).send(any());
         verify(smtp, never()).send(any());
     }
@@ -97,7 +99,9 @@ class EmailProviderSelectionTest {
 
         sendSystemEmail(service(brevo, resend, smtp));
 
-        verify(resend).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(resend)
+                .send(new EmailMessage(
+                        null, "user@example.com", "Assunto", "<p>oi</p>", "oi", null, java.util.Map.of()));
         verify(smtp, never()).send(any());
     }
 
@@ -147,7 +151,9 @@ class EmailProviderSelectionTest {
 
         sendSystemEmail(service(brevo, resend, smtp));
 
-        verify(resend).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(resend)
+                .send(new EmailMessage(
+                        null, "user@example.com", "Assunto", "<p>oi</p>", "oi", null, java.util.Map.of()));
         verify(smtp, never()).send(any());
     }
 
@@ -158,7 +164,9 @@ class EmailProviderSelectionTest {
 
         sendSystemEmail(service(brevo, resend, smtp));
 
-        verify(smtp).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(smtp)
+                .send(new EmailMessage(
+                        null, "user@example.com", "Assunto", "<p>oi</p>", "oi", null, java.util.Map.of()));
         verify(resend, never()).send(any());
     }
 

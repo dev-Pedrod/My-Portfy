@@ -61,13 +61,20 @@ public class SmtpEmailProvider implements EmailProvider {
     @Override
     public void send(EmailMessage message) throws Exception {
         MimeMessage mimeMessage = emailSender.createMimeMessage();
-        MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
+        boolean multipart = StringUtils.hasText(message.text());
+        MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, multipart, "utf-8");
         if (message.replyTo() != null) {
             mail.setFrom(message.replyTo());
         }
         mail.setTo(message.to());
         mail.setSubject(message.subject());
-        mail.setText(message.html(), true);
+        if (multipart) {
+            // multipart/alternative: texto puro e HTML da mesma
+            // mensagem (#1219).
+            mail.setText(message.text(), message.html());
+        } else {
+            mail.setText(message.html(), true);
+        }
         emailSender.send(mimeMessage);
         log.info("Email sent via SMTP to: {}", EmailAddressMask.mask(message.to()));
     }

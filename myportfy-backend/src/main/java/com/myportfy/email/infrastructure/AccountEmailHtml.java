@@ -19,6 +19,7 @@ public final class AccountEmailHtml {
         return EmailHtmlTemplate.page(
                 frontBaseUrl,
                 "Confirme sua conta",
+                "Confirme sua conta no My-Portfy para começar a usar.",
                 "",
                 greeting(name) + paragraph("Por favor, clique no botão abaixo para confirmar sua conta:"),
                 new EmailHtmlTemplate.Action("Confirme Agora", link),
@@ -30,6 +31,7 @@ public final class AccountEmailHtml {
         return EmailHtmlTemplate.page(
                 frontBaseUrl,
                 "Recupere sua conta",
+                "Defina uma nova senha para a sua conta no My-Portfy.",
                 "",
                 greeting(name) + paragraph("Clique no botão abaixo para definir uma nova senha"),
                 new EmailHtmlTemplate.Action("Definir nova senha", link),
@@ -41,6 +43,7 @@ public final class AccountEmailHtml {
         return EmailHtmlTemplate.page(
                 frontBaseUrl,
                 "Reative sua conta",
+                "Sentimos sua falta: reative sua conta no My-Portfy.",
                 "",
                 greeting(name) + paragraph("Sentimos sua falta! Clique no botão abaixo para reativar sua conta:"),
                 new EmailHtmlTemplate.Action("Reativar minha conta", link),
@@ -55,6 +58,7 @@ public final class AccountEmailHtml {
         return EmailHtmlTemplate.page(
                 frontBaseUrl,
                 "Libere a troca de e-mail",
+                "Confirme a liberação para trocar o e-mail da sua conta.",
                 "",
                 greeting(name)
                         + paragraph("Você pediu para trocar o e-mail da sua conta. Clique no botão abaixo "
@@ -71,6 +75,7 @@ public final class AccountEmailHtml {
         return EmailHtmlTemplate.page(
                 frontBaseUrl,
                 "Confirme seu novo e-mail",
+                "Confirme o novo e-mail para concluir a troca na sua conta.",
                 "",
                 greeting(name)
                         + paragraph("Clique no botão abaixo para confirmar o novo e-mail da sua conta: "
@@ -86,6 +91,7 @@ public final class AccountEmailHtml {
         return EmailHtmlTemplate.page(
                 frontBaseUrl,
                 "Sua conta foi excluída",
+                "Sua conta foi excluída. Você tem 30 dias para voltar.",
                 "",
                 greeting(name)
                         + paragraph("Sua conta foi excluída e suas publicações foram apagadas. "
