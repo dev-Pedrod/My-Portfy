@@ -35,6 +35,14 @@ class AccountEmailHtmlTest {
         assertFalse(html.contains("blockquote"), "a citação cinza antiga saiu");
         assertFalse(html.contains("#0b0c0c"), "a casca genérica antiga saiu");
         assertFalse(html.contains("—"), "nada de travessão nos textos (#1058)");
+        // #1219: a prévia oculta da caixa de entrada vem preenchida.
+        int start = html.indexOf("display:none");
+        int end = html.indexOf("</span>", start);
+        assertTrue(start >= 0 && end > start, "span de prévia presente");
+        String preheader = html.substring(html.indexOf('>', start) + 1, end)
+                .replace("&zwnj;&nbsp;", "")
+                .trim();
+        assertFalse(preheader.isEmpty(), "prévia preenchida");
     }
 
     @Test

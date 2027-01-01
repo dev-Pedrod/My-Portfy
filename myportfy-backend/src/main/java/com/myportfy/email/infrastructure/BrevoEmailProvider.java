@@ -124,6 +124,9 @@ public class BrevoEmailProvider implements EmailProvider {
             payload.put("params", message.params() == null ? Map.of() : message.params());
         } else {
             payload.put("htmlContent", message.html());
+            if (StringUtils.hasText(message.text())) {
+                payload.put("textContent", message.text());
+            }
         }
         if (StringUtils.hasText(message.replyTo())) {
             payload.put("replyTo", Map.of("email", message.replyTo().trim()));
