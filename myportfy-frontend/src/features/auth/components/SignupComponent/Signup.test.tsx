@@ -28,7 +28,10 @@ vi.mock('../../api/external', () => ({
 }));
 
 vi.mock('../../api/config', () => ({
-  getAuthConfig: vi.fn(async () => ({ captchaRequired: true })),
+  getAuthConfig: vi.fn(async () => ({
+    captchaRequired: true,
+    captchaTestWidget: false,
+  })),
 }));
 
 const authConfigMock = vi.mocked(getAuthConfig);
@@ -104,7 +107,10 @@ describe('Signup em etapas (#586)', () => {
     // Sem site key nestes testes, o ambiente é o de desafio
     // desligado; os testes do desafio ligam a exigência no
     // describe próprio (#880/#905).
-    authConfigMock.mockResolvedValue({ captchaRequired: false });
+    authConfigMock.mockResolvedValue({
+      captchaRequired: false,
+      captchaTestWidget: false,
+    });
   });
 
   it('começa na etapa 1 só com ícones no indicador, sem contador nem cartão de perfil (#1166)', async () => {
@@ -595,7 +601,10 @@ describe('Signup em etapas (#586)', () => {
     }
 
     beforeEach(() => {
-      authConfigMock.mockResolvedValue({ captchaRequired: true });
+      authConfigMock.mockResolvedValue({
+        captchaRequired: true,
+        captchaTestWidget: false,
+      });
     });
 
     afterEach(() => {
@@ -634,7 +643,10 @@ describe('Signup em etapas (#586)', () => {
     });
 
     it('servidor sem exigência: a site key presente não mostra widget nem trava a criação (#905)', async () => {
-      authConfigMock.mockResolvedValue({ captchaRequired: false });
+      authConfigMock.mockResolvedValue({
+        captchaRequired: false,
+        captchaTestWidget: false,
+      });
       vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
       installFakeTurnstile();
       createUserMock.mockResolvedValue({
@@ -660,7 +672,10 @@ describe('Signup em etapas (#586)', () => {
     });
 
     it('servidor exige sem site key: etapa final mostra o erro de configuração e trava a criação (#905)', async () => {
-      authConfigMock.mockResolvedValue({ captchaRequired: true });
+      authConfigMock.mockResolvedValue({
+        captchaRequired: true,
+        captchaTestWidget: false,
+      });
       createUserMock.mockResolvedValue({
         status: 201,
         data: { emailConfirmationSent: true },

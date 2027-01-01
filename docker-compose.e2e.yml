@@ -92,6 +92,10 @@ services:
       # define a variável; produção não define e segue no padrão do
       # back, a URL real.
       TURNSTILE_SITEVERIFY_URL: http://turnstile-stub:8080/siteverify
+      # Widget de teste (#1231): com o siteverify no dublê, o front
+      # nem carrega o script da Cloudflare; o token nasce local e a
+      # suíte não depende do serviço externo ao vivo no navegador.
+      TURNSTILE_TEST_WIDGET: "true"
       # A suíte cria dezenas de contas do mesmo IP: limites de abuso
       # sobem só neste ambiente descartável (produção não muda).
       RATE_LIMIT_LOGIN_PER_EMAIL_IP: "100000"
