@@ -14,6 +14,7 @@ $.content[].author.publicId
 $.content[].author.username
 $.content[].categories
 $.content[].categories[]
+$.content[].categories[].id
 $.content[].categories[].name
 $.content[].commentCount
 $.content[].createdAt

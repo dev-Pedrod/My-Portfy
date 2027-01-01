@@ -59,7 +59,7 @@ final class PostProjection {
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " a.avatar_choice as author_avatar_choice,"
                 + " mr.type as my_reaction,"
-                + " c.name as category_name,"
+                + " c.id as category_id, c.name as category_name,"
                 + reactionSummaryExpr("post_reactions", "post_id", "p.id") + " as reaction_summary,"
                 + (authorFollowedByMe
                         ? " case when mf.follower_id is null then false else true end as author_followed_by_me,"
@@ -110,7 +110,19 @@ final class PostProjection {
 
     static void addCategory(PostResponse dto, Tuple row) {
         if (row.get("category_name") != null) {
-            dto.getCategories().add(new PostCategoryResponse((String) row.get("category_name")));
+            dto.getCategories().add(new PostCategoryResponse(((Number) row.get("category_id")).longValue(), (String)
+                    row.get("category_name")));
+        }
+    }
+
+    /**
+     * Categoria só com o nome, para o detalhe do post: o id é
+     * consumidor das listas (link da hashtag nos cartões, #1196);
+     * o detalhe não o consome e não o devolve (minimização, #926).
+     */
+    static void addCategoryNameOnly(PostResponse dto, Tuple row) {
+        if (row.get("category_name") != null) {
+            dto.getCategories().add(new PostCategoryResponse(null, (String) row.get("category_name")));
         }
     }
 

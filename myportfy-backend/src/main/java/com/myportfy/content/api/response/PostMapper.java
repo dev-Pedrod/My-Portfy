@@ -37,7 +37,11 @@ public final class PostMapper {
         dto.setViewCountVisibilityOverride(post.getViewCountVisibilityOverride());
         if (post.getCategories() != null) {
             dto.setCategories(post.getCategories().stream()
-                    .map(category -> new PostCategoryResponse(category.getName()))
+                    // Sem o id da categoria: este caminho monta o
+                    // detalhe e as respostas de escrita, que não
+                    // têm o consumidor do id (o link da hashtag
+                    // vive nos cartões das listas, #1196).
+                    .map(category -> new PostCategoryResponse(null, category.getName()))
                     .collect(Collectors.toList()));
         }
         return dto;

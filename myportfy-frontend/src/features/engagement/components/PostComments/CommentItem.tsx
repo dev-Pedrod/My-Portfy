@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
 import { IoSend } from 'react-icons/io5';
 
@@ -129,6 +130,10 @@ const CommentBody = (props: CommentBodyProps) => {
     if (file) props.onAttachReplyImage(file);
   };
   const replyDrop = useFileDrop(attachReplyFile);
+  // Caixas inteiras dos composers de edição e de resposta: são elas
+  // que ancoram as listas de @ (#1215).
+  const editBarRef = useRef<HTMLFormElement | null>(null);
+  const replyBarRef = useRef<HTMLFormElement | null>(null);
   const mine =
     props.currentUserPublicId !== undefined &&
     props.currentUserPublicId === comment.author?.publicId;
@@ -260,6 +265,7 @@ const CommentBody = (props: CommentBodyProps) => {
       )}
       {props.editingId === comment.publicId && (
         <Styled.ComposerBar
+          ref={editBarRef}
           onSubmit={(event) => {
             event.preventDefault();
             props.onSaveEdit(comment);
@@ -268,6 +274,7 @@ const CommentBody = (props: CommentBodyProps) => {
           <Styled.ComposerRow>
             <MentionTextarea
               bare
+              suggestionsAnchorRef={editBarRef}
               aria-label="Editar comentário"
               value={props.editDraft}
               maxLength={2000}
@@ -292,6 +299,7 @@ const CommentBody = (props: CommentBodyProps) => {
       )}
       {replying && props.inlineReply && (
         <Styled.ComposerBar
+          ref={replyBarRef}
           onSubmit={(event) => {
             event.preventDefault();
             props.onSubmitReply(comment);
@@ -319,6 +327,7 @@ const CommentBody = (props: CommentBodyProps) => {
             />
             <MentionTextarea
               bare
+              suggestionsAnchorRef={replyBarRef}
               aria-label="Responder comentário"
               placeholder="Escreva uma resposta... Use @ para mencionar"
               value={props.replyDraft}

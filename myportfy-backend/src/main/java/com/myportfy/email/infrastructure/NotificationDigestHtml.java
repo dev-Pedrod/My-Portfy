@@ -33,9 +33,16 @@ public final class NotificationDigestHtml {
         String body = greeting(recipientName)
                 + paragraph("Enquanto você estava fora, isto aconteceu na comunidade:")
                 + cards(latest, otherCount, notificationsUrl);
+        // Prévia da caixa de entrada (#1219): o texto da notificação
+        // mais recente, nunca o número do badge nem o título crus.
+        String preheader =
+                latest != null && latest.text() != null && !latest.text().isBlank()
+                        ? latest.text()
+                        : "Você tem notificações não vistas no My-Portfy.";
         return EmailHtmlTemplate.page(
                 base,
                 "Suas notificações",
+                preheader,
                 bell(base, totalUnread, notificationsUrl),
                 body,
                 new EmailHtmlTemplate.Action("Ver minhas notificações", notificationsUrl),
@@ -84,23 +91,31 @@ public final class NotificationDigestHtml {
 
     /**
      * Sino do cabeçalho: o glifo é o PNG hospedado no front e o badge
-     * é HTML posicionado sobre ele (o número muda a cada envio, então
-     * não pode ir dentro da imagem), nos moldes do desenho aprovado.
+     * é uma pílula HTML ao lado dele, em tabela (o número muda a cada
+     * envio, então não pode ir dentro da imagem). Nada de
+     * posicionamento absoluto (#1219): cliente de e-mail não respeita
+     * {@code position:absolute} de forma confiável e a bolinha caía
+     * deslocada sobre o sino; a pílula ao lado e o rótulo embaixo
+     * rendem igual em qualquer cliente.
      */
     private static String bell(String base, int totalUnread, String notificationsUrl) {
         String badge = totalUnread > 99 ? "99+" : String.valueOf(Math.max(totalUnread, 0));
         return "<a href=\"" + escape(notificationsUrl) + "\" style=\"text-decoration:none\">"
-                + "<span style=\"display:inline-block;text-align:center\">"
-                + "<span style=\"position:relative;display:inline-block\">"
+                + "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\""
+                + " style=\"border-collapse:separate\">"
+                + "<tr><td style=\"vertical-align:middle\">"
                 + "<img src=\"" + base + "/email/bell.png\" alt=\"\" width=\"21\" height=\"21\""
                 + " style=\"display:block;width:21px;height:21px\">"
-                + "<span style=\"position:absolute;top:-7px;right:-10px;min-width:20px;height:20px;"
+                + "</td><td width=\"6\" style=\"font-size:0;line-height:0\">&nbsp;</td>"
+                + "<td style=\"vertical-align:middle\">"
+                + "<span style=\"display:inline-block;min-width:20px;height:20px;"
                 + "padding:0 5px;background:#DC143C;border-radius:999px;color:#ffffff;"
                 + "font-family:" + EmailHtmlTemplate.FONT_BODY + ";font-size:11px;font-weight:700;"
                 + "line-height:20px;text-align:center\">" + badge + "</span>"
-                + "</span>"
-                + "<span style=\"display:block;margin-top:2px;font-family:" + EmailHtmlTemplate.FONT_TITLE
-                + ";font-size:12px;font-weight:600;color:#47536B\">Notificações</span>"
-                + "</span></a>";
+                + "</td></tr>"
+                + "<tr><td colspan=\"3\" align=\"center\" style=\"padding-top:2px;font-family:"
+                + EmailHtmlTemplate.FONT_TITLE
+                + ";font-size:12px;font-weight:600;color:#47536B\">Notificações</td></tr>"
+                + "</table></a>";
     }
 }

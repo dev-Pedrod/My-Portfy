@@ -5,10 +5,6 @@ import type { Post, PostImage } from '../types/post';
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */
   search?: string;
-  /** Categoria real do back-end, quando conhecida. */
-  categoryId?: number;
-  /** Nome da categoria (link de #hashtag). */
-  category?: string;
   /** Cursor da próxima página (nextCursor da resposta anterior). */
   cursor?: string;
   size?: number;
@@ -19,19 +15,17 @@ export type GetPostsParams = {
 };
 
 /**
- * Lista publicações. Busca e categoria vão como query params para a
- * API filtrar no servidor; se uma versão antiga da API ignorar os
- * params, o feed ainda filtra no client com os mesmos critérios.
+ * Lista publicações. A busca vai como query param para a API
+ * filtrar no servidor; se uma versão antiga da API ignorar o
+ * param, o feed ainda filtra no client com o mesmo critério.
+ * Filtrar por categoria é da tela de pesquisa (#1196): o feed
+ * não filtra mais por hashtag.
  */
 export async function getAllPosts(params: GetPostsParams = {}) {
   const search = params.search?.trim();
   const response = await api.get<FeedPage<Post>>('/posts', {
     params: {
       ...(search ? { search } : {}),
-      ...(params.categoryId !== undefined
-        ? { categoryId: params.categoryId }
-        : {}),
-      ...(params.category ? { category: params.category } : {}),
       ...(params.cursor ? { cursor: params.cursor } : {}),
       ...(params.size !== undefined ? { size: params.size } : {}),
       ...(params.scope ? { scope: params.scope } : {}),

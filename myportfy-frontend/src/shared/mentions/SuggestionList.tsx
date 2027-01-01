@@ -13,8 +13,12 @@ import type { TagSuggestion } from './suggestions';
 
 const GAP = 4;
 const EDGE = 8;
-/** Altura máxima da lista (18rem, 1rem = 10px). */
-const MAX_LIST_HEIGHT = 180;
+/**
+ * Altura máxima da lista: quatro opções inteiras (4 × 4.4rem) mais o
+ * padding e as bordas, para a última opção visível nunca ficar cortada
+ * no meio pela rolagem interna (#1215). 1rem = 10px.
+ */
+const MAX_LIST_HEIGHT = 186;
 /** Uma opção (4.4rem) mais o padding e a borda da lista. */
 const MIN_LIST_HEIGHT = 54;
 /** Acima do modal do composer (111) e abaixo dos diálogos que abrem dele (200). */
@@ -27,7 +31,7 @@ const listStyle = css`
   border: 1px solid ${({ theme }) => theme.colors.borderCool};
   border-radius: 14px;
   box-shadow: ${({ theme }) => theme.shadows.menu};
-  max-height: 18rem;
+  max-height: ${MAX_LIST_HEIGHT / 10}rem;
   overflow: auto;
 `;
 
@@ -102,12 +106,20 @@ const Item = styled.li<{ $active: boolean }>`
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text};
   background: ${(props) => (props.$active ? props.theme.colors.mint : 'transparent')};
+  /* Sem min-width 0 e sem quebra, um @ ou nome longo estourava a
+     largura da lista e gerava rolagem horizontal, cortando o nome
+     (#1215). Quebrar em duas linhas mostra tudo, sem corte. */
   strong {
     font-family: Montserrat, sans-serif;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   span {
     color: ${({ theme }) => theme.colors.textSubtle};
     font-size: 0.9em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
   }
 `;
 

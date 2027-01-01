@@ -12,6 +12,7 @@ $.items[].author.publicId
 $.items[].author.username
 $.items[].categories
 $.items[].categories[]
+$.items[].categories[].id
 $.items[].categories[].name
 $.items[].commentCount
 $.items[].content

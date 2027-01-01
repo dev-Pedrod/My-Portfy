@@ -28,6 +28,7 @@ $.recentPosts[].author.publicId
 $.recentPosts[].author.username
 $.recentPosts[].categories
 $.recentPosts[].categories[]
+$.recentPosts[].categories[].id
 $.recentPosts[].categories[].name
 $.recentPosts[].commentCount
 $.recentPosts[].content

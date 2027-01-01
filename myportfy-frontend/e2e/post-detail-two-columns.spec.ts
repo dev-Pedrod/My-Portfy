@@ -13,10 +13,11 @@ import {
  * Jornada da #1109: no PC (≥821px) o post aberto com foto vira um
  * modal de tamanho fixo em duas colunas — palco da foto à esquerda
  * (foto inteira, controles sobre a imagem) e coluna de conversa à
- * direita (só os comentários rolam). Post sem foto não abre no PC:
- * é lido e comentado no feed, e o link direto cai no feed na
- * posição dele. No celular, o post aberto é exatamente o de hoje
- * (top bar da #1037), com e sem foto.
+ * direita (só os comentários rolam). Post sem foto abre no PC na
+ * coluna única de sempre, texto em cima e comentários embaixo
+ * (#1216, que substitui a regra da #1109 de não abrir). No
+ * celular, o post aberto é exatamente o de hoje (top bar da
+ * #1037), com e sem foto.
  */
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -432,7 +433,7 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     );
   });
 
-  test('post sem foto não abre no PC: nem pelo clique no feed, nem pelo link direto @smoke', async ({
+  test('post sem foto abre no PC em coluna única: pelo clique no feed e pelo link direto (#1216) @smoke', async ({
     page,
   }) => {
     await page.setViewportSize(DESKTOP);
@@ -440,31 +441,39 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     const title = `Só texto no PC ${author.username}`;
     const postId = await createPostViaApi(author, {
       title,
-      content: 'Post sem foto: no PC ele é lido no próprio feed.',
+      content: 'Post sem foto: no PC ele abre em coluna única.',
     });
     await applySession(page, author);
 
-    // No feed, o título não é botão e clicar nele não abre nada.
+    // No feed, o título é botão e clicar nele abre o diálogo.
     await page.goto('/feed');
-    const titleText = page.getByText(title, { exact: true });
-    await expect(titleText).toBeVisible();
-    await expect(page.getByRole('button', { name: title })).toHaveCount(0);
-    await titleText.click();
-    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
-      0,
-    );
-    await expect(page).toHaveURL(/\/feed/);
+    const titleButton = page.getByRole('button', { name: title });
+    await expect(titleButton).toBeVisible();
+    await titleButton.click();
+    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/post/${postId}`));
+    // Coluna única: o diálogo é o estreito (até 72rem), não o
+    // palco largo de duas colunas (118rem) do post com foto.
+    const box = await dialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThan(900);
+    // Texto em cima e o campo de comentário no mesmo diálogo.
+    await expect(dialog.getByText(title, { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('textbox', { name: 'Novo comentário' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Fechar publicação' }).click();
+    await expect(dialog).toHaveCount(0);
 
-    // O link direto cai no feed, na posição do post, sem diálogo.
+    // O link direto abre o mesmo diálogo, sem cair no feed.
     await page.goto(`/post/${postId}`);
-    await expect(page).toHaveURL(/\/feed/);
-    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
-      0,
-    );
-    await expect(page.getByText(title, { exact: true })).toBeInViewport();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/post/${postId}`));
+    await expect(dialog.getByText(title, { exact: true })).toBeVisible();
   });
 
-  test('link direto de post sem foto no PC não mostra o diálogo em carregamento (#1183) @smoke', async ({
+  test('link direto de post sem foto no PC não mostra o diálogo em carregamento e abre resolvido (#1183/#1216) @smoke', async ({
     page,
   }) => {
     await page.setViewportSize(DESKTOP);
@@ -472,7 +481,7 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     const title = `Link direto sem carregamento falso ${author.username}`;
     const postId = await createPostViaApi(author, {
       title,
-      content: 'Post sem foto: o link direto cai no feed sem a tela falsa.',
+      content: 'Post sem foto: o link direto abre sem a tela falsa.',
     });
 
     // Comporta do detalhe (padrão da #858): segura a resposta do
@@ -503,11 +512,11 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     await expect(dialog).toHaveCount(0);
 
     releaseDetail();
-    // Resolvido sem foto: cai no feed, na posição do post, e o
-    // diálogo nunca existiu.
-    await expect(page).toHaveURL(/\/feed/);
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByText(title, { exact: true })).toBeInViewport();
+    // Resolvido sem foto: o diálogo abre já com o post, na rota
+    // do post (#1216), sem ter passado por tela de carregamento.
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/post/${postId}`));
+    await expect(dialog.getByText(title, { exact: true })).toBeVisible();
   });
 
   test('celular: o post aberto é o de hoje, com e sem foto (#1109 não toca) @smoke', async ({

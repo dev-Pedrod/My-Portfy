@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import styled, { css } from 'styled-components';
 
 import { imageFilesFrom } from '../ui/FileDrop/useFileDrop';
@@ -225,6 +225,14 @@ type MentionTextareaProps = {
   /** Sem caixa própria: para barras de composer, onde o campo cresce com o texto. */
   bare?: boolean;
   /**
+   * Caixa que manda na largura e na posição da lista de sugestões
+   * (#1215): nos composers de comentário é a caixa inteira da barra
+   * (com botões e avisos), não só a área de digitação entre os
+   * botões, que estreitava a lista e cortava nomes no celular.
+   * Sem a prop, a lista segue a largura do próprio campo.
+   */
+  suggestionsAnchorRef?: RefObject<HTMLElement | null>;
+  /**
    * Arquivos de imagem de uma inserção no campo (colar ou a
    * entrega do teclado do celular, #968): quem tem fluxo de anexo
    * recebe os arquivos por aqui e anexa. Sem o callback, o colar
@@ -257,6 +265,7 @@ export function MentionTextarea({
   onValueChange,
   providers,
   bare,
+  suggestionsAnchorRef,
   onPasteFiles,
   placeholder,
   maxLength,
@@ -464,7 +473,7 @@ export function MentionTextarea({
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}
         onPick={pick}
-        belowAnchorRef={wrapRef}
+        belowAnchorRef={suggestionsAnchorRef ?? wrapRef}
       />
     </Wrap>
   );

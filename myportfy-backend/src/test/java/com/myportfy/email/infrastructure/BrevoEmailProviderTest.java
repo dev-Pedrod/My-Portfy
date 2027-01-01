@@ -93,6 +93,38 @@ class BrevoEmailProviderTest {
         server.verify();
     }
 
+    /** #1219: o HTML sai acompanhado da versão em texto puro. */
+    @Test
+    void sendsTextContentAlongsideHtml() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(
+                builder.build(),
+                new BrevoProperties("xkeysib-test", "https://api.brevo.com"),
+                new EmailProperties("My-Portfy <sender@example.com>", 300));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(content()
+                        .json(
+                                """
+                        {"sender":{"name":"My-Portfy","email":"sender@example.com"},
+                         "to":[{"email":"user@example.com"}],
+                         "subject":"Confirmação de conta","htmlContent":"<p>oi</p>",
+                         "textContent":"oi em texto puro"}""",
+                                true))
+                .andRespond(withSuccess("{\"messageId\":\"<id>\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage(
+                null,
+                "user@example.com",
+                "Confirmação de conta",
+                "<p>oi</p>",
+                "oi em texto puro",
+                null,
+                java.util.Map.of()));
+        server.verify();
+    }
+
     @Test
     void omitsReplyToWhenAbsentAndUsesDefaultSenderName() {
         RestClient.Builder builder = RestClient.builder();

@@ -96,6 +96,39 @@ class SearchServiceTest {
         verify(repository).searchUsers("react", 0, 10, 7L, SearchFilters.defaults());
     }
 
+    // #1196: sem termo, o filtro de categoria sozinho lista as
+    // postagens da categoria (chegada do clique na hashtag);
+    // usuários e portfólios continuam exigindo o termo mínimo.
+    @Test
+    void semTermoComCategoriaBuscaSoPostagens() {
+        when(currentUser.id()).thenReturn(7L);
+        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
+        SearchFilters filters = new SearchFilters(SearchFilters.Sort.RELEVANCE, 42L, false, false, false);
+
+        for (String term : new String[] {"", "ab"}) {
+            SearchResponse response = service.search(term, SearchService.Type.ALL, 0, 10, filters);
+
+            assertThat(response.users().content()).isEmpty();
+            assertThat(response.portfolios().content()).isEmpty();
+            verify(repository).searchPosts(term, 0, 10, 7L, filters);
+        }
+        verify(repository, never()).searchUsers(anyString(), anyInt(), anyInt(), anyLong(), any());
+        verify(repository, never()).searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any());
+    }
+
+    // #1196: a exceção sem termo é só da categoria — outro filtro
+    // sozinho (foto) não destrava listagem nenhuma.
+    @Test
+    void semTermoSemCategoriaNaoTocaORepositorio() {
+        SearchFilters filters = new SearchFilters(SearchFilters.Sort.RELEVANCE, null, true, false, false);
+
+        SearchResponse response = service.search("", SearchService.Type.POSTS, 0, 10, filters);
+
+        assertThat(response.posts().content()).isEmpty();
+        verify(repository, never()).searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any());
+    }
+
     @Test
     void termoNuloRetornaVazioSemTocarORepositorio() {
         SearchResponse response = service.search(null, SearchService.Type.ALL, 0, 10, SearchFilters.defaults());

@@ -5,6 +5,10 @@ import {
   createConfirmedUser,
   addPhotoToPost,
   createPostViaApi,
+  confirmEmail,
+  registerViaApi,
+  PASSWORD,
+  type E2eUser,
 } from './helpers';
 
 /**
@@ -229,7 +233,7 @@ test.describe('#1187 lista de @ dos comentários', () => {
     );
     await page.setViewportSize({ width: 1440, height: 900 });
     const author = await createConfirmedUser('cmlflip');
-    // Post sem foto abre no feed no computador; com foto, abre o modal.
+    // Com foto, abre o modal de duas colunas; sem foto, a coluna única (#1216).
     const id = await createPostViaApi(author, {
       title: 'Rodape ' + author.username,
       content: 'Publicação aberta com o campo de comentário no rodapé.',
@@ -247,6 +251,108 @@ test.describe('#1187 lista de @ dos comentários', () => {
     expect(state?.side).toBe('above');
     expect(state!.bottom).toBeLessThanOrEqual(state!.fieldTop! + 1);
     expect(state?.covered).toEqual([]);
+  });
+
+  test('CML-13 #1215 a lista ocupa a caixa inteira do composer e mostra @ e nome longos sem corte nem rolagem horizontal @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(180_000);
+    const mobile = testInfo.project.name === 'mobile-chromium';
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    );
+    const author = await createConfirmedUser('cmlwide');
+    // O caso do relato: @ longo (no teto de 16 caracteres do
+    // cadastro) e nome de exibição longo.
+    const suffix = Math.random().toString(36).slice(2, 7);
+    const longUser: E2eUser = {
+      username: `cecilia.x.${suffix}`,
+      email: `cecilia.x.${suffix}@e2e.local`,
+      fullName: 'Cecilia Fernanda Xavier de Oliveira',
+      password: PASSWORD,
+      cookieHeader: '',
+    };
+    await registerViaApi(longUser);
+    await confirmEmail(longUser);
+    await createPostViaApi(author, {
+      title: 'Larga ' + author.username,
+      content: 'Publicação para a lista de @ larga.',
+    });
+    await applySession(page, author);
+    await page.goto('/feed');
+    await openComments(page, 'Larga ' + author.username);
+    const comment = page
+      .getByRole('textbox', { name: 'Novo comentário' })
+      .first();
+    await comment.scrollIntoViewIfNeeded();
+    await comment.click();
+    await comment.pressSequentially('@cecilia', { delay: 60 });
+    const list = page.getByRole('listbox', { name: 'Sugestões' });
+    await expect(list).toBeVisible();
+    const option = list
+      .getByRole('option')
+      .filter({ hasText: `@${longUser.username}` })
+      .first();
+    await expect(option).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(400);
+
+    const state = await page.evaluate((expectedHandle) => {
+      const listEl = document.querySelector<HTMLElement>(
+        '[role=listbox][aria-label="Sugestões"]',
+      )!;
+      const field = document.activeElement as HTMLElement | null;
+      const form = field?.closest('form');
+      if (!form) return null;
+      const listRect = listEl.getBoundingClientRect();
+      const formRect = form.getBoundingClientRect();
+      // Casa o @ exato desta execução: os projetos desktop e
+      // mobile rodam em paralelo e criam usuárias irmãs.
+      const target = [...listEl.querySelectorAll('[role=option]')].find(
+        (item) => item.querySelector('strong')?.textContent === expectedHandle,
+      )!;
+      const strong = target.querySelector('strong')!;
+      const span = target.querySelector('span')!;
+      const optionRect = target.getBoundingClientRect();
+      const strongRect = strong.getBoundingClientRect();
+      const spanRect = span.getBoundingClientRect();
+      return {
+        listLeft: listRect.left,
+        listWidth: listRect.width,
+        formLeft: formRect.left,
+        formWidth: formRect.width,
+        listScrollWidth: listEl.scrollWidth,
+        listClientWidth: listEl.clientWidth,
+        optionScrollWidth: target.scrollWidth,
+        optionClientWidth: target.clientWidth,
+        strongText: strong.textContent,
+        spanText: span.textContent,
+        partsInside:
+          strongRect.left >= optionRect.left - 1 &&
+          strongRect.right <= optionRect.right + 1 &&
+          spanRect.left >= optionRect.left - 1 &&
+          spanRect.right <= optionRect.right + 1,
+      };
+    }, '@' + longUser.username);
+    expect(state).not.toBeNull();
+    // A lista segue a caixa inteira do composer (recuo de 4px de
+    // cada lado), não a área de digitação entre os botões.
+    expect(
+      Math.abs(state!.listLeft - (state!.formLeft + 4)),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(state!.listWidth - (state!.formWidth - 8)),
+    ).toBeLessThanOrEqual(2);
+    // Sem rolagem horizontal na lista nem na opção.
+    expect(state!.listScrollWidth).toBeLessThanOrEqual(
+      state!.listClientWidth + 1,
+    );
+    expect(state!.optionScrollWidth).toBeLessThanOrEqual(
+      state!.optionClientWidth + 1,
+    );
+    // @ e nome inteiros, dentro da opção.
+    expect(state!.strongText).toBe('@' + longUser.username);
+    expect(state!.spanText).toBe('Cecilia Fernanda Xavier de Oliveira');
+    expect(state!.partsInside).toBe(true);
   });
 
   test('CML-06 #1187 a lista do comentário acompanha o campo quando a página rola @smoke', async ({

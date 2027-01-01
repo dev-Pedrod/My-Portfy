@@ -439,10 +439,53 @@ describe('SearchPage', () => {
     expect(callsFor('portfolios')).toHaveLength(1);
   });
 
+  // #1196: a chegada do clique na hashtag é a busca sem termo
+  // com a categoria aplicada: a seção de postagens busca, o chip
+  // da categoria aparece removível e a ajuda das 3 letras não.
+  it('sem termo com categoria, lista as postagens da categoria (#1196)', async () => {
+    mockAllSections();
+    renderSearch('/busca?type=posts&categoryId=7');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      '',
+      'posts',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, categoryId: 7 },
+      expect.any(AbortSignal),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Remover filtro Tecnologia' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Digite pelo menos 3 letras para buscar.'),
+    ).not.toBeInTheDocument();
+  });
+
+  // #1196: na aba Tudo sem termo, só as postagens disparam; as
+  // outras seções esperam o termo mínimo, como no servidor.
+  it('sem termo com categoria na aba Tudo só busca postagens (#1196)', async () => {
+    mockAllSections();
+    renderSearch('/busca?categoryId=7');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+    expect(callsFor('posts')).toHaveLength(1);
+    expect(callsFor('users')).toHaveLength(0);
+    expect(callsFor('portfolios')).toHaveLength(0);
+  });
+
   it('estado vazio quando nada é encontrado', async () => {
     searchSectionMock.mockResolvedValue(emptyPage);
     renderSearch('/busca?q=xyz');
     expect(await screen.findByText(/Nenhum resultado/)).toBeInTheDocument();
+  });
+
+  // #1196: sem termo, o vazio fala dos filtros, não de um termo
+  // que quem chegou pelo clique na hashtag nunca digitou.
+  it('estado vazio sem termo fala dos filtros (#1196)', async () => {
+    searchSectionMock.mockResolvedValue(emptyPage);
+    renderSearch('/busca?type=posts&categoryId=7');
+    expect(
+      await screen.findByText('Nenhum resultado para os filtros selecionados.'),
+    ).toBeInTheDocument();
   });
 
   // #1144: ordenar por data refaz as buscas das seções visíveis
