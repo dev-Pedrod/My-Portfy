@@ -274,6 +274,11 @@ export const PostModal = ({
    * pelos limites dele (5MB/1600px) antes de entrar.
    */
   const handleAddFiles = async (files: FileList | File[]) => {
+    // Na edição, as fotos são intocáveis (decisão de 2027-01-01,
+    // #1020): não entra foto nova por nenhum caminho (botão, faixa,
+    // colar ou arrastar). Mudar as fotos é apagar o post e criar
+    // outro.
+    if (isUpdate) return;
     const room = MAX_POST_IMAGES - gallery.length;
     if (room <= 0) return;
     const accepted: ComposerImage[] = [];
@@ -829,14 +834,16 @@ export const PostModal = ({
               <ImagePreview
                 imagePreview={selectedImage.url}
                 frame={selectedImage.frame}
-                onRemove={() => handleRemoveAt(selectedIndex)}
+                onRemove={
+                  isUpdate ? undefined : () => handleRemoveAt(selectedIndex)
+                }
                 onAdjust={
-                  selectedImage.origin !== 'legacy'
+                  !isUpdate && selectedImage.origin !== 'legacy'
                     ? () => setFrameEditorKey(selectedImage.key)
                     : undefined
                 }
                 onEdit={
-                  selectedImage.origin !== 'legacy'
+                  !isUpdate && selectedImage.origin !== 'legacy'
                     ? openAttachEditor
                     : undefined
                 }
@@ -848,6 +855,7 @@ export const PostModal = ({
                 onRemove={handleRemoveAt}
                 onReorder={handleReorder}
                 onAddFiles={(files) => void handleAddFiles(files)}
+                readOnly={isUpdate}
               />
             </Styled.ImagePreviewSlot>
           )}

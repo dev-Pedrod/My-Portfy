@@ -1,9 +1,14 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCategories } from '../../api/categories';
-import { addPostImage, removePostImage, updatePost } from '../../api/posts';
+import {
+  addPostImage,
+  removePostImage,
+  reorderPostImages,
+  updatePost,
+} from '../../api/posts';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { PostModal } from '.';
@@ -41,20 +46,6 @@ const postComCapa = {
   ],
   categories: [{ id: 2, name: 'Tecnologia' }],
 };
-
-/** Anexar abre o editor (fluxo do LinkedIn, #1041): confirma no
- * "Avançar" para a foto entrar na galeria. Quando nada é aceito
- * (ex.: teto de fotos), o editor nem abre e não há o que confirmar. */
-async function confirmAttachEditor() {
-  const advance = await screen
-    .findByRole('button', { name: 'Avançar' }, { timeout: 3000 })
-    .catch(() => null);
-  if (!advance) return;
-  await userEvent.click(advance);
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog', { name: 'Editar fotos' })).toBeNull(),
-  );
-}
 
 function renderEditModal(postProps: unknown, toggle = vi.fn()) {
   return renderWithProviders(
@@ -158,67 +149,41 @@ describe('PostModal - edição (portal)', () => {
     expect(removePostImage).not.toHaveBeenCalled();
   });
 
-  it('remover a foto na edição tira a capa da galeria pelo publicId', async () => {
+  // Decisão de 2027-01-01 (#1020): na edição, as fotos são
+  // intocáveis. Ajuste e edição de foto só existem na criação;
+  // trocar ou tirar foto é apagar o post e criar outro.
+  it('na edição as fotos são intocáveis: sem ajustar, editar, remover ou adicionar (#1020)', async () => {
     renderEditModal(postComCapa);
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Remover imagem anexada' }),
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    expect(removePostImage).toHaveBeenCalledWith('post-7', 'img-9');
-    expect(addPostImage).not.toHaveBeenCalled();
-  });
-
-  it('adicionar foto na edição mantém a capa e sobe a nova ao fim da galeria (#560)', async () => {
-    renderEditModal(postComCapa);
-
-    const input =
-      document.body.querySelector<HTMLInputElement>('input[type="file"]');
-    expect(input).not.toBeNull();
-    await userEvent.upload(
-      input!,
-      new File(['png'], 'nova.png', { type: 'image/png' }),
-    );
-    await confirmAttachEditor();
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
-    expect(removePostImage).not.toHaveBeenCalled();
-  });
-
-  it('falha no upload na edição mantém o modal aberto com erro inline e a retomada não repete a remoção (#790)', async () => {
-    const toggle = vi.fn();
-    vi.mocked(addPostImage).mockRejectedValueOnce(new Error('falha'));
-    renderEditModal(postComCapa, toggle);
-
-    // Remove a capa e anexa uma foto nova no mesmo salvamento.
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Remover imagem anexada' }),
-    );
-    const input =
-      document.body.querySelector<HTMLInputElement>('input[type="file"]');
-    await userEvent.upload(
-      input!,
-      new File(['png'], 'nova.png', { type: 'image/png' }),
-    );
-    await confirmAttachEditor();
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
+    await screen.findByRole('button', { name: 'Salvar' });
+    // A foto continua visível na prévia...
     expect(
-      await screen.findByText(
-        /as alterações foram salvas, mas não foi possível enviar a imagem/i,
-      ),
-    ).toBeInTheDocument();
-    expect(toggle).not.toHaveBeenCalled();
-    expect(removePostImage).toHaveBeenCalledTimes(1);
+      document.querySelector('img[src="https://cdn.test/capa.png"]'),
+    ).not.toBeNull();
+    // ...mas nenhum controle de foto existe na edição.
+    expect(
+      screen.queryByRole('button', { name: 'Ajustar' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Remover imagem anexada' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /remover foto/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /adicionar imagem/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Adicionar mais fotos'),
+    ).not.toBeInTheDocument();
+    expect(document.body.querySelector('input[type="file"]')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    await waitFor(() => expect(toggle).toHaveBeenCalled());
-    // A retomada só envia a foto pendente: a remoção confirmada
-    // não se repete.
-    expect(removePostImage).toHaveBeenCalledTimes(1);
-    expect(addPostImage).toHaveBeenCalledTimes(2);
+    expect(addPostImage).not.toHaveBeenCalled();
+    expect(removePostImage).not.toHaveBeenCalled();
+    expect(reorderPostImages).not.toHaveBeenCalled();
   });
 });
