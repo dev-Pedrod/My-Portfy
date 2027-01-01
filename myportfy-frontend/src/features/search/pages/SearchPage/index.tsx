@@ -93,6 +93,21 @@ function parseCategoryId(value: string | null): number | null {
 }
 
 /**
+ * Filtro ativo para liberar a busca sem termo (#1229): qualquer
+ * filtro de conteúdo fora do padrão sustenta a pesquisa sozinho.
+ * A ordenação fica de fora: ela não filtra nada, sozinha listaria
+ * tudo. É a mesma régua do SearchService no back.
+ */
+function hasActiveFilters(filters: SearchFilters): boolean {
+  return (
+    filters.categoryId !== null ||
+    filters.hasPhoto ||
+    filters.onlyWithPortfolio ||
+    filters.onlyNotFollowing
+  );
+}
+
+/**
  * Filtros vivem na URL junto do termo e do tipo (#1144): a busca
  * filtrada é compartilhável e o histórico do navegador volta para
  * ela. Parâmetro ausente ou inválido é o padrão (relevância, sem
@@ -809,25 +824,26 @@ export const SearchPage = () => {
           ))}
         </Styled.Tabs>
 
+        {/* #1229: o botão Filtros é fixo na tela, inclusive antes de
+            digitar; o aviso das letras mínimas só aparece quando não
+            há termo suficiente nem filtro ativo. */}
+        <FilterControls
+          type={type}
+          filters={filters}
+          onChange={updateFilters}
+        />
         {q.trim().length < MIN_SEARCH_TERM_LENGTH &&
-        filters.categoryId === null ? (
+        !hasActiveFilters(filters) ? (
           <Styled.Message>
             Digite pelo menos {MIN_SEARCH_TERM_LENGTH} letras para buscar.
           </Styled.Message>
         ) : (
-          <>
-            <FilterControls
-              type={type}
-              filters={filters}
-              onChange={updateFilters}
-            />
-            <SearchResults
-              key={`${q}|${type}|${JSON.stringify(filters)}`}
-              q={q}
-              type={type}
-              filters={filters}
-            />
-          </>
+          <SearchResults
+            key={`${q}|${type}|${JSON.stringify(filters)}`}
+            q={q}
+            type={type}
+            filters={filters}
+          />
         )}
       </Styled.Main>
     </>

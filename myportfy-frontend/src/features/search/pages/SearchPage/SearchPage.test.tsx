@@ -472,6 +472,50 @@ describe('SearchPage', () => {
     expect(callsFor('portfolios')).toHaveLength(0);
   });
 
+  // #1229: o botão Filtros é fixo na tela: aparece mesmo sem termo
+  // e sem filtro, junto do aviso das 3 letras (o relato do João: a
+  // pesquisa abria sem botão nenhum para abrir os filtros).
+  it('sem termo e sem filtro, o botão Filtros aparece junto do aviso (#1229)', async () => {
+    renderSearch('/busca');
+    expect(
+      await screen.findByText('Digite pelo menos 3 letras para buscar.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeInTheDocument();
+    expect(searchSectionMock).not.toHaveBeenCalled();
+  });
+
+  // #1229: sem termo, o filtro de foto sustenta a seção de
+  // postagens, como a categoria já fazia.
+  it('sem termo com filtro de foto, lista as postagens com foto (#1229)', async () => {
+    mockAllSections();
+    renderSearch('/busca?type=posts&hasPhoto=true');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      '',
+      'posts',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, hasPhoto: true },
+      expect.any(AbortSignal),
+    );
+    expect(
+      screen.queryByText('Digite pelo menos 3 letras para buscar.'),
+    ).not.toBeInTheDocument();
+  });
+
+  // #1229: sem termo, o filtro de portfólio sustenta a seção de
+  // usuários, e as outras seções não disparam.
+  it('sem termo com filtro de portfólio, lista os usuários com portfólio (#1229)', async () => {
+    mockAllSections();
+    renderSearch('/busca?onlyWithPortfolio=true');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+    expect(callsFor('users')).toHaveLength(1);
+    expect(callsFor('posts')).toHaveLength(0);
+    expect(callsFor('portfolios')).toHaveLength(0);
+    expect(
+      screen.queryByText('Digite pelo menos 3 letras para buscar.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('estado vazio quando nada é encontrado', async () => {
     searchSectionMock.mockResolvedValue(emptyPage);
     renderSearch('/busca?q=xyz');
