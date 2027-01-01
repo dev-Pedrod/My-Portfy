@@ -46,8 +46,10 @@ test.describe('destino de link de e-mail com a sessão morta (#1082)', () => {
     await page.goto(releaseLink);
 
     // A página fica e mostra o próprio desfecho: nada de ida ao
-    // login nem de "sessão expirou".
+    // login nem de "sessão expirou". O clique no botão é quem
+    // consome o token (#1225).
     await expect(page).toHaveURL(/\/confirmar-troca-email\//);
+    await page.getByRole('button', { name: 'Liberar troca' }).click();
     await expect(page.getByText(/troca liberada/i)).toBeVisible({
       timeout: 20_000,
     });
@@ -56,6 +58,7 @@ test.describe('destino de link de e-mail com a sessão morta (#1082)', () => {
     // A confirmação no e-mail novo conclui a troca.
     const confirmLink = await emailChangeConfirmationLinkFromMailpit(newEmail);
     await page.goto(confirmLink);
+    await page.getByRole('button', { name: 'Confirmar novo e-mail' }).click();
     await expect(page.getByText(/novo e-mail confirmado/i)).toBeVisible({
       timeout: 20_000,
     });
@@ -72,6 +75,7 @@ test.describe('destino de link de e-mail com a sessão morta (#1082)', () => {
     await page.goto(link);
 
     await expect(page).toHaveURL(/\/confirmar-email\//);
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
     await expect(page.getByText(/e-mail confirmado/i)).toBeVisible({
       timeout: 20_000,
     });
@@ -92,6 +96,7 @@ test.describe('páginas de retorno com textos curtos e botão (#1101)', () => {
     const link = await confirmationLinkFromMailpit(user.email);
 
     await page.goto(link);
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
 
     await expect(
       page.getByText('Sua conta está pronta para usar.'),
@@ -122,6 +127,7 @@ test.describe('páginas de retorno com textos curtos e botão (#1101)', () => {
 
     const releaseLink = await emailChangeReleaseLinkFromMailpit(user.email);
     await page.goto(releaseLink);
+    await page.getByRole('button', { name: 'Liberar troca' }).click();
 
     await expect(
       page.getByText('Enviamos a confirmação para o e-mail novo.'),
@@ -133,6 +139,7 @@ test.describe('páginas de retorno com textos curtos e botão (#1101)', () => {
     // A confirmação no e-mail novo mostra a frase curta dela.
     const confirmLink = await emailChangeConfirmationLinkFromMailpit(newEmail);
     await page.goto(confirmLink);
+    await page.getByRole('button', { name: 'Confirmar novo e-mail' }).click();
     await expect(page.getByText('Seu login já usa o e-mail novo.')).toBeVisible(
       { timeout: 20_000 },
     );
@@ -143,6 +150,9 @@ test.describe('páginas de retorno com textos curtos e botão (#1101)', () => {
   }) => {
     await page.goto('/confirmar-email/token-que-nao-existe');
 
+    // #1225: o erro só aparece depois do clique de confirmação;
+    // abrir a página mostra o botão, sem consumir nada.
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
     await expect(
       page.getByRole('heading', { name: 'Este link não vale mais' }),
     ).toBeVisible({ timeout: 20_000 });
@@ -162,6 +172,7 @@ test.describe('páginas de retorno com textos curtos e botão (#1101)', () => {
   }) => {
     await page.goto('/confirmar-novo-email/token-que-nao-existe');
 
+    await page.getByRole('button', { name: 'Confirmar novo e-mail' }).click();
     await expect(
       page.getByRole('heading', { name: 'Este link não vale mais' }),
     ).toBeVisible({ timeout: 20_000 });

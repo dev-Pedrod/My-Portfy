@@ -45,6 +45,20 @@ export const ActionLink = styled(Link)`
   `}
 `;
 
+/** Botão de confirmação da página (#1225): o mesmo primário do
+ *  ActionLink, mas como botão de verdade — é o clique explícito
+ *  dele que consome o token, nunca a abertura da página. */
+export const ActionButton = styled.button`
+  ${formButtonStyles}
+  ${({ theme }) => css`
+    width: 100%;
+    margin-top: 0.4rem;
+    && {
+      color: ${theme.colors.onMint};
+    }
+  `}
+`;
+
 /** Link de texto sob o botão (ex.: "Voltar para entrar"): na cor
  *  do texto da página, não em verde. */
 export const TextLink = styled(Link)`

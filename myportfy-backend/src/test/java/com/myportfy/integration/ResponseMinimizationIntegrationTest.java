@@ -385,7 +385,7 @@ class ResponseMinimizationIntegrationTest extends IntegrationTestSupport {
                 LocalDateTime.now().plusHours(1),
                 "min2-volta@example.com",
                 TokenPurpose.ACCOUNT_REACTIVATION));
-        MvcResult reativacao = mockMvc.perform(get("/users/reactivate-user").param("token", reactivationToken))
+        MvcResult reativacao = mockMvc.perform(post("/users/reactivate-user").param("token", reactivationToken))
                 .andExpect(status().isOk())
                 .andReturn();
         assertThat(reativacao.getResponse().getContentAsString()).isEmpty();

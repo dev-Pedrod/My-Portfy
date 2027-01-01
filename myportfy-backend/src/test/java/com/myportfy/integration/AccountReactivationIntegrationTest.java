@@ -6,7 +6,6 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -67,14 +66,14 @@ class AccountReactivationIntegrationTest extends IntegrationTestSupport {
 
         // O retorno com o token limpa o disabledAt e o login volta.
         String token = issueReactivationToken("volta-763@example.com");
-        mockMvc.perform(get("/users/reactivate-user").param("token", token)).andExpect(status().isOk());
+        mockMvc.perform(post("/users/reactivate-user").param("token", token)).andExpect(status().isOk());
         mockMvc.perform(post("/login")
                         .contentType("application/json")
                         .content("{\"username\": \"volta-763\", \"password\": \"" + PASSWORD + "\"}"))
                 .andExpect(status().isOk());
 
         // Uso unico: o mesmo token nao reativa de novo.
-        mockMvc.perform(get("/users/reactivate-user").param("token", token)).andExpect(status().is4xxClientError());
+        mockMvc.perform(post("/users/reactivate-user").param("token", token)).andExpect(status().is4xxClientError());
     }
 
     @Test

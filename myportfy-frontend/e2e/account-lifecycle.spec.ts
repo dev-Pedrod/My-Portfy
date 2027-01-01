@@ -161,6 +161,8 @@ test.describe('ciclo de vida da conta', () => {
 
     const link = await reactivationLinkFromMailpit(user.email);
     await page.goto(link);
+    // #1225: abrir não consome; o clique no botão reativa.
+    await page.getByRole('button', { name: 'Reativar minha conta' }).click();
     await expect(
       page.getByRole('heading', { name: 'Sua conta foi reativada!' }),
     ).toBeVisible({ timeout: 20_000 });

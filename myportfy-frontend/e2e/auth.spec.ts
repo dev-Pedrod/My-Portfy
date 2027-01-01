@@ -38,7 +38,9 @@ test.describe('autenticação', () => {
     const confirmPage = await page.context().newPage();
     await confirmPage.goto(link);
     // O link cai na página amigável do front (#1057), não mais na
-    // resposta crua da API ("Confirmed!").
+    // resposta crua da API ("Confirmed!"). Abrir não consome o
+    // token (#1225): quem confirma é o clique no botão da página.
+    await confirmPage.getByRole('button', { name: 'Confirmar e-mail' }).click();
     await expect(confirmPage.getByText(/e-mail confirmado/i)).toBeVisible();
     await confirmPage.close();
 

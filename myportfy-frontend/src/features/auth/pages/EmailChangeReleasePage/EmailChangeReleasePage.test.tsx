@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +24,11 @@ function renderPage() {
   );
 }
 
+/** #1225: quem consome o token é o clique no botão, não a abertura. */
+async function confirmar() {
+  await userEvent.click(screen.getByRole('button', { name: 'Liberar troca' }));
+}
+
 describe('EmailChangeReleasePage — textos de uma linha (#1101)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -31,6 +37,8 @@ describe('EmailChangeReleasePage — textos de uma linha (#1101)', () => {
   it('sucesso mostra o texto curto e o destino principal para o feed', async () => {
     vi.mocked(releaseEmailChange).mockResolvedValue(undefined as never);
     renderPage();
+    expect(vi.mocked(releaseEmailChange)).not.toHaveBeenCalled();
+    await confirmar();
     expect(vi.mocked(releaseEmailChange)).toHaveBeenCalledWith('token-do-link');
     expect(
       await screen.findByText('Enviamos a confirmação para o e-mail novo.'),
@@ -43,6 +51,7 @@ describe('EmailChangeReleasePage — textos de uma linha (#1101)', () => {
   it('erro mostra o texto curto e o destino principal para as Configurações', async () => {
     vi.mocked(releaseEmailChange).mockRejectedValue(new Error('400'));
     renderPage();
+    await confirmar();
     expect(
       await screen.findByText('O link expirou ou já foi usado.'),
     ).toBeInTheDocument();

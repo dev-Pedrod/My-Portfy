@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useParams } from 'react-router-dom';
 
@@ -14,6 +14,11 @@ type TokenLandingProps = {
   pageTitle: string;
   /** Chamada ao endpoint do link (uso único) com o token da URL. */
   call: (token: string) => Promise<unknown>;
+  /** Estado inicial (#1225): a página pede a confirmação explícita
+   *  antes de consumir o token. */
+  confirmTitle: string;
+  confirmText: ReactNode;
+  confirmLabel: string;
   loadingTitle: string;
   successTitle: string;
   successText: ReactNode;
@@ -29,15 +34,18 @@ type TokenLandingProps = {
 
 /**
  * Página de retorno de um link de e-mail com token na URL
- * (/confirmar-email/:token e os links da troca, #1057): valida o
- * token no back e mostra carregando, sucesso ou erro com saída.
- * A guarda por ref impede a chamada dupla do StrictMode de
- * transformar um sucesso (token de uso único) em erro — o mesmo
- * cuidado da página de reativação.
+ * (/confirmar-email/:token e os links da troca, #1057): mostra a
+ * confirmação e só consome o token no clique explícito do botão
+ * (#1225) — abrir a página não muda nada, para scanner de e-mail
+ * e antivírus não gastarem o token ao pré-abrir o link. Depois do
+ * clique, mostra carregando, sucesso ou erro com saída.
  */
 export const TokenLanding = ({
   pageTitle,
   call,
+  confirmTitle,
+  confirmText,
+  confirmLabel,
   loadingTitle,
   successTitle,
   successText,
@@ -49,39 +57,36 @@ export const TokenLanding = ({
 }: TokenLandingProps) => {
   const illustration = useThemedArt(email, emailDark);
   const { token } = useParams();
-  const [state, setState] = useState<'loading' | 'done' | 'failed'>('loading');
-  const calledRef = useRef(false);
+  const [state, setState] = useState<'confirm' | 'loading' | 'done' | 'failed'>(
+    token ? 'confirm' : 'failed',
+  );
 
   useEffect(() => {
     document.title = pageTitle;
     window.scrollTo(0, 0);
   }, [pageTitle]);
 
-  useEffect(() => {
-    if (calledRef.current) {
+  const confirm = () => {
+    if (!token || state !== 'confirm') {
       return;
     }
-    calledRef.current = true;
-    if (!token) {
-      setState('failed');
-      return;
-    }
+    setState('loading');
     call(token)
       .then(() => {
         onSuccess?.();
         setState('done');
       })
       .catch(() => setState('failed'));
-    // A chamada acontece uma única vez por montagem (uso único).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
 
   const welcome =
     state === 'done'
       ? { title: 'Tudo certo!', text: 'Pode voltar para o My Portfy.' }
       : state === 'failed'
         ? { title: 'Não deu certo', text: 'O link não vale mais.' }
-        : { title: 'Quase lá', text: 'Estamos validando o seu link.' };
+        : state === 'confirm'
+          ? { title: 'Quase lá', text: 'Confirme para concluir.' }
+          : { title: 'Quase lá', text: 'Estamos validando o seu link.' };
 
   return (
     <AuthLayout
@@ -92,6 +97,15 @@ export const TokenLanding = ({
     >
       <Styled.ReactivateContainer>
         <Own.LandingArt src={illustration} alt="" aria-hidden="true" />
+        {state === 'confirm' && (
+          <>
+            <Styled.FormH1>{confirmTitle}</Styled.FormH1>
+            <Styled.FormSubtitle>{confirmText}</Styled.FormSubtitle>
+            <Own.ActionButton type="button" onClick={confirm}>
+              {confirmLabel}
+            </Own.ActionButton>
+          </>
+        )}
         {state === 'loading' && (
           <>
             <Styled.FormH1>{loadingTitle}</Styled.FormH1>

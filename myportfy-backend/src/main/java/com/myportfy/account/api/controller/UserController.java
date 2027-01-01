@@ -127,23 +127,25 @@ public class UserController {
     }
 
     /**
-     * Retorno do link de liberação da troca (#1057, Modelo B):
+     * Confirmação do link de liberação da troca (#1057, Modelo B):
      * público como a confirmação — quem autentica é o token de
      * uso único da finalidade. Liberar dispara o link de
-     * confirmação ao e-mail novo.
+     * confirmação ao e-mail novo. POST explícito a partir da página
+     * de confirmação (#1225): GET não consome token.
      */
-    @GetMapping("/email-change/release")
+    @PostMapping("/email-change/release")
     public ResponseEntity<Void> releaseEmailChange(@RequestParam("token") String token) {
         emailChange.release(token);
         return ResponseEntity.ok().build();
     }
 
     /**
-     * Retorno do link de confirmação da troca (#1057): é este
-     * clique que faz a troca valer. Com a própria sessão aberta,
-     * renova o access token como o confirm-account faz.
+     * Confirmação do link da troca (#1057): é este POST que faz a
+     * troca valer (#1225: GET não consome token). Com a própria
+     * sessão aberta, renova o access token como o confirm-account
+     * faz.
      */
-    @GetMapping("/email-change/confirm")
+    @PostMapping("/email-change/confirm")
     public ResponseEntity<Void> confirmEmailChange(@RequestParam("token") String token, HttpServletResponse response) {
         User changed = emailChange.confirm(token);
         refreshSessionIfSameUser(changed, response);
@@ -205,7 +207,7 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/confirm-account")
+    @PostMapping("/confirm-account")
     public ResponseEntity<String> confirmAccount(@RequestParam("token") String token, HttpServletResponse response) {
         User confirmed = tokenService.validateAndConfirmAccount(token);
         refreshSessionIfSameUser(confirmed, response);
@@ -213,11 +215,13 @@ public class UserController {
     }
 
     /**
-     * Retorno do link de reativacao (#763): valida o token de uso
-     * unico e limpa o disabledAt. As sessoes revogadas na exclusao
-     * nao voltam — a pessoa entra de novo com a senha.
+     * Confirmação do link de reativacao (#763): valida o token de
+     * uso unico e limpa o disabledAt. POST explícito a partir da
+     * página de confirmação (#1225): GET não consome token. As
+     * sessoes revogadas na exclusao nao voltam — a pessoa entra de
+     * novo com a senha.
      */
-    @GetMapping("/reactivate-user")
+    @PostMapping("/reactivate-user")
     public ResponseEntity<Void> reactivateUser(@RequestParam(value = "token", required = false) String token) {
         if (token == null || token.isBlank()) {
             // Sem o parâmetro, o Spring lançaria MissingServletRequestParameter

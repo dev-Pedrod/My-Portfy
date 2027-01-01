@@ -70,7 +70,7 @@ class EmailChangeIntegrationTest extends IntegrationTestSupport {
                 user,
                 TokenPurpose.EMAIL_CHANGE_CONFIRMATION,
                 LocalDateTime.now().plusHours(1));
-        mockMvc.perform(get("/users/email-change/confirm").param("token", token))
+        mockMvc.perform(post("/users/email-change/confirm").param("token", token))
                 .andExpect(status().isOk());
 
         // O clique no link do novo e-mail troca E confirma de uma vez.
@@ -101,7 +101,7 @@ class EmailChangeIntegrationTest extends IntegrationTestSupport {
         // Confirmar sem liberar não anda: token desconhecido é
         // recusado (404, como no confirm-account) e o e-mail segue
         // o atual.
-        mockMvc.perform(get("/users/email-change/confirm")
+        mockMvc.perform(post("/users/email-change/confirm")
                         .param("token", UUID.randomUUID().toString()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/users/me").cookie(login.cookie()))
@@ -111,7 +111,7 @@ class EmailChangeIntegrationTest extends IntegrationTestSupport {
         User user = userRepository.findByUsernameIgnoreCase("trocadois");
         String releaseToken = seedToken(
                 user, TokenPurpose.EMAIL_CHANGE_RELEASE, LocalDateTime.now().plusHours(1));
-        mockMvc.perform(get("/users/email-change/release").param("token", releaseToken))
+        mockMvc.perform(post("/users/email-change/release").param("token", releaseToken))
                 .andExpect(status().isOk());
         // Liberou: o link de confirmação parte para o e-mail novo.
         verify(emailService).sendEmailChangeConfirmation(any(User.class));
@@ -127,7 +127,7 @@ class EmailChangeIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/users/me").cookie(login.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailChangeStep").value("AWAITING_CONFIRMATION"));
-        mockMvc.perform(get("/users/email-change/confirm").param("token", confirmToken))
+        mockMvc.perform(post("/users/email-change/confirm").param("token", confirmToken))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/users/me").cookie(login.cookie()))
@@ -204,19 +204,19 @@ class EmailChangeIntegrationTest extends IntegrationTestSupport {
 
         String wrongPurpose = seedToken(
                 user, TokenPurpose.ACCOUNT_CONFIRMATION, LocalDateTime.now().plusHours(1));
-        mockMvc.perform(get("/users/email-change/confirm").param("token", wrongPurpose))
+        mockMvc.perform(post("/users/email-change/confirm").param("token", wrongPurpose))
                 .andExpect(status().isBadRequest());
         String wrongPurposeRelease = seedToken(
                 user,
                 TokenPurpose.EMAIL_CHANGE_CONFIRMATION,
                 LocalDateTime.now().plusHours(1));
-        mockMvc.perform(get("/users/email-change/release").param("token", wrongPurposeRelease))
+        mockMvc.perform(post("/users/email-change/release").param("token", wrongPurposeRelease))
                 .andExpect(status().isBadRequest());
         String expired = seedToken(
                 user,
                 TokenPurpose.EMAIL_CHANGE_CONFIRMATION,
                 LocalDateTime.now().minusMinutes(1));
-        mockMvc.perform(get("/users/email-change/confirm").param("token", expired))
+        mockMvc.perform(post("/users/email-change/confirm").param("token", expired))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/users/me").cookie(login.cookie()))

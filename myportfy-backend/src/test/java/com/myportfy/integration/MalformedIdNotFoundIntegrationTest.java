@@ -28,7 +28,7 @@ class MalformedIdNotFoundIntegrationTest extends IntegrationTestSupport {
         // A rota foi removida na #497 e REVIVIDA na #763 (retorno do link
         // de reativação): sem o parâmetro token, a resposta é 400 de token
         // inválido — nunca o 500 de parâmetro ausente.
-        mockMvc.perform(get("/users/reactivate-user").cookie(login.cookie()))
+        mockMvc.perform(post("/users/reactivate-user").cookie(login.cookie()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CONFIRMATION_TOKEN_INVALID"));
         mockMvc.perform(get("/posts/abc/comments").cookie(login.cookie())).andExpect(status().isNotFound());

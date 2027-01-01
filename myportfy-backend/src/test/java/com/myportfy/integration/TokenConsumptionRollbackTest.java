@@ -3,7 +3,7 @@ package com.myportfy.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.application.UserService;
@@ -74,7 +74,8 @@ class TokenConsumptionRollbackTest extends IntegrationTestSupport {
             doThrow(new IllegalStateException("falha simulada ao habilitar"))
                     .when(userService)
                     .enableUser(anyLong());
-            mockMvc.perform(get("/users/confirm-account").param("token", token)).andExpect(status().is5xxServerError());
+            mockMvc.perform(post("/users/confirm-account").param("token", token))
+                    .andExpect(status().is5xxServerError());
 
             assertThat(confirmedAt(token)).isNull();
             assertThat(userRepository.findById(user.getId()).orElseThrow().getIsEmailEnabled())
@@ -82,7 +83,8 @@ class TokenConsumptionRollbackTest extends IntegrationTestSupport {
 
             // Sem a falha, o mesmo token confirma a conta.
             Mockito.reset(userService);
-            mockMvc.perform(get("/users/confirm-account").param("token", token)).andExpect(status().isOk());
+            mockMvc.perform(post("/users/confirm-account").param("token", token))
+                    .andExpect(status().isOk());
             assertThat(confirmedAt(token)).isNotNull();
             assertThat(userRepository.findById(user.getId()).orElseThrow().getIsEmailEnabled())
                     .isTrue();

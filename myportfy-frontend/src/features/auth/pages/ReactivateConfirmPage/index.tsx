@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -7,50 +7,62 @@ import emailDark from '../../../../assets/images/email-dark.svg';
 import { useThemedArt } from '../../../../shared/ui/ThemedArt';
 import { AuthLayout } from '../../components/AuthLayout';
 import * as Styled from '../../components/Reactivate/styles';
+import { ActionButton } from '../../components/TokenLanding/styles';
 import { reactivateUser } from '../../api/auth';
 
-type State = 'loading' | 'done' | 'failed';
+type State = 'confirm' | 'loading' | 'done' | 'failed';
 
 /**
- * Retorno do link de reativacao (#763): valida o token de uso
- * unico no back e mostra o desfecho. O token so pode ser consumido
- * uma vez — a guarda por ref impede a chamada dupla do StrictMode
- * de transformar um sucesso em erro.
+ * Retorno do link de reativacao (#763): a página pede a
+ * confirmação explícita e só então consome o token de uso unico
+ * no back (#1225) — abrir a página não reativa nada, para scanner
+ * de e-mail não gastar o token. Depois do clique, mostra o
+ * desfecho.
  */
 export const ReactivateConfirmPage = () => {
   const illustration = useThemedArt(email, emailDark);
   const [params] = useSearchParams();
-  const [state, setState] = useState<State>('loading');
-  const calledRef = useRef(false);
+  const token = params.get('token');
+  const [state, setState] = useState<State>(token ? 'confirm' : 'failed');
 
   useEffect(() => {
     document.title = 'Reativar conta | MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    if (calledRef.current) {
+  const confirm = () => {
+    if (!token || state !== 'confirm') {
       return;
     }
-    calledRef.current = true;
-    const token = params.get('token');
-    if (!token) {
-      setState('failed');
-      return;
-    }
+    setState('loading');
     reactivateUser(token)
       .then(() => setState('done'))
       .catch(() => setState('failed'));
-  }, [params]);
+  };
 
   return (
     <AuthLayout
       illustration={illustration}
       illustrationAlt="Ilustração de reativação de conta por e-mail"
       welcomeTitle="Quase lá"
-      welcomeText="Estamos confirmando o seu retorno."
+      welcomeText={
+        state === 'confirm'
+          ? 'Confirme para concluir.'
+          : 'Estamos confirmando o seu retorno.'
+      }
     >
       <Styled.ReactivateContainer>
+        {state === 'confirm' && (
+          <>
+            <Styled.FormH1>Reativar sua conta</Styled.FormH1>
+            <Styled.FormSubtitle>
+              Toque no botão para reativar sua conta e voltar a entrar.
+            </Styled.FormSubtitle>
+            <ActionButton type="button" onClick={confirm}>
+              Reativar minha conta
+            </ActionButton>
+          </>
+        )}
         {state === 'loading' && (
           <>
             <Styled.FormH1>Reativando sua conta…</Styled.FormH1>

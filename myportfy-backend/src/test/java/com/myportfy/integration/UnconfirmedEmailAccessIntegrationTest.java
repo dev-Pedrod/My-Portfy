@@ -141,7 +141,7 @@ class UnconfirmedEmailAccessIntegrationTest extends IntegrationTestSupport {
                 token, LocalDateTime.now().plusHours(1), reader, TokenPurpose.ACCOUNT_CONFIRMATION));
 
         MvcResult confirmResult = mockMvc.perform(
-                        get("/users/confirm-account").param("token", token).cookie(unconfirmed.cookie()))
+                        post("/users/confirm-account").param("token", token).cookie(unconfirmed.cookie()))
                 .andExpect(status().isOk())
                 .andReturn();
         entityManager.flush();

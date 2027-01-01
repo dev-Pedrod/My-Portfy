@@ -70,16 +70,6 @@ public class SecurityConfig {
         // Métricas saem por push OTLP, nunca por endpoint.
         "/actuator/health",
         "/actuator/info",
-        "/users/confirm-account",
-        // Retorno do link de reativacao (#763): publico como a
-        // confirmacao — quem autentica e o token de uso unico.
-        "/users/reactivate-user",
-        // Retorno dos links da troca de e-mail (#1057): liberação
-        // pelo e-mail atual e confirmação pelo novo — públicos
-        // como a confirmação, quem autentica é o token de uso
-        // único de cada finalidade.
-        "/users/email-change/release",
-        "/users/email-change/confirm",
         // Disponibilidade de username do cadastro (#588): pública
         // por desenho (o cadastro é pré-login), só devolve booleano
         // e tem rate limit próprio apertado por IP no filtro.
@@ -112,6 +102,16 @@ public class SecurityConfig {
         // Pedido de reativacao (#763): publico como o forgot; quem
         // autentica e a posse do e-mail, com tetos no caso de uso.
         "/auth/reactivate",
+        // Confirmações por link de e-mail (#1225): a mutação é POST
+        // explícito a partir da página de confirmação — GET com
+        // token não muda estado, para scanner de e-mail e antivírus
+        // não consumirem o token ao pré-abrir o link. Públicos como
+        // a confirmação sempre foi: quem autentica é o token de
+        // uso único de cada finalidade (#763, #1057).
+        "/users/confirm-account",
+        "/users/reactivate-user",
+        "/users/email-change/release",
+        "/users/email-change/confirm",
         // Renovacao de sessao: o access token pode ja ter expirado;
         // quem autentica e o refresh token (cookie restrito + CSRF
         // header + rate limit no controller).

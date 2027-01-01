@@ -21,6 +21,9 @@ export const ConfirmNewEmailPage = () => {
           queryKey: queryKeys.currentUser,
         });
       }}
+      confirmTitle="Confirmar novo e-mail"
+      confirmText="Toque no botão para concluir a troca para este e-mail."
+      confirmLabel="Confirmar novo e-mail"
       loadingTitle="Confirmando seu novo e-mail…"
       successTitle="Novo e-mail confirmado!"
       successText="Seu login já usa o e-mail novo."
