@@ -386,7 +386,7 @@ function renderEditGallery(toggle = vi.fn()) {
   );
 }
 
-describe('PostModal - sincronização da galeria na edição (#560)', () => {
+describe('PostModal - galeria na edição: fotos intocáveis (#1020)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getCategories).mockResolvedValue([
@@ -405,27 +405,29 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     vi.mocked(reorderPostImages).mockResolvedValue({ status: 200 } as never);
   });
 
-  it('remover e reordenar sincroniza as remoções e a ordem exata final', async () => {
+  // Decisão de 2027-01-01 (#1020): na edição nenhuma foto muda.
+  // A faixa vira só leitura: sem remover, sem adicionar e sem
+  // reordenar; salvar não chama nenhuma mutação de imagem.
+  it('a faixa é só leitura: sem remover, sem adicionar e arrastar não reordena (#1020)', async () => {
     const toggle = vi.fn();
     renderEditGallery(toggle);
     await screen.findByText('3 fotos');
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /remover foto 2/i }),
-    );
-    expect(await screen.findByText('2 fotos')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /remover foto/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Adicionar mais fotos'),
+    ).not.toBeInTheDocument();
 
-    // Arrasta a primeira (img-1) para o fim: a ordem final é img-3, img-1.
+    const before = thumbSrcs();
     dragThumb(0, 80);
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(thumbSrcs()).toEqual(before);
 
-    expect(removePostImage).toHaveBeenCalledWith('post-7', 'img-2');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(removePostImage).not.toHaveBeenCalled();
     expect(addPostImage).not.toHaveBeenCalled();
-    expect(reorderPostImages).toHaveBeenCalledWith('post-7', [
-      'img-3',
-      'img-1',
-    ]);
-    // Sem toast de sucesso (#790): o modal simplesmente fecha.
+    expect(reorderPostImages).not.toHaveBeenCalled();
     await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 
@@ -434,9 +436,11 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     await screen.findByText('3 fotos');
 
     const content = screen.getByLabelText(/conteúdo da publicação/i);
-    const preview = screen
-      .getByRole('button', { name: 'Remover imagem anexada' })
-      .parentElement?.querySelector('img');
+    // A prévia grande é a primeira ocorrência da foto selecionada
+    // no documento (as miniaturas da faixa vêm depois dela).
+    const preview = document.querySelector<HTMLImageElement>(
+      'img[src="https://cdn.test/um.png"]',
+    );
     expect(preview).not.toBeNull();
     expect(
       preview!.compareDocumentPosition(content) &
@@ -458,16 +462,14 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     expect(addPostImage).not.toHaveBeenCalled();
   });
 
-  it('foto nova entra no fim e a ordem dela é a da faixa, sem reordem', async () => {
+  it('na edição não há entrada de arquivo: nenhum input de foto no modal (#1020)', async () => {
     renderEditGallery();
     await screen.findByText('3 fotos');
 
-    await userEvent.upload(fileInput(), file('nova.png'));
-    await confirmAttachEditor();
-    expect(await screen.findByText('4 fotos')).toBeInTheDocument();
+    expect(document.body.querySelector('input[type="file"]')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
+    expect(addPostImage).not.toHaveBeenCalled();
     expect(reorderPostImages).not.toHaveBeenCalled();
     expect(removePostImage).not.toHaveBeenCalled();
   });
