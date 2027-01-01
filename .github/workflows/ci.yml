@@ -1,8 +1,14 @@
 name: CI
 
 on:
+  # Push only on the long-lived branches (#1226): work branches are
+  # validated by their pull request. A push run on a work branch was
+  # cancelled by the concurrency group when the pull_request run
+  # started, and the cancelled check runs blocked the merge even with
+  # the pull_request run green, because branch protection tracks the
+  # job names, not the event.
   push:
-    branches: [master, dev, 'feature/**', 'fix/**', 'test/**']
+    branches: [master, dev]
   pull_request:
     branches: [master, dev]
 
