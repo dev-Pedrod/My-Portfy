@@ -8,7 +8,16 @@ on:
 
 permissions:
   contents: read
-  
+
+# One run per branch at a time (#1226): a push to a branch that also has an
+# open pull request used to run the whole pipeline twice for the same commit
+# (push + pull_request), and parallel runs starved the E2E smoke of runner
+# capacity. head_ref unifies the push and pull_request runs of a branch in a
+# single group; a newer run cancels the older one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     name: Backend (Java 21)
@@ -69,7 +78,7 @@ jobs:
   e2e-smoke:
     name: E2E smoke (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up Node
@@ -94,16 +103,17 @@ jobs:
         run: npm run e2e:typecheck
       - name: Start disposable stack
         run: docker compose -f docker-compose.e2e.yml up --build --wait
-      # Orçamento do smoke: 10 min de testes (medido no log). A suíte
-      # de smoke chegou a 89 testes e as rodadas saudáveis medem
-      # ~4,7 min só de testes, sem folga nos 5 min antigos. A suíte
-      # completa roda no workflow noturno (e2e-nightly.yml).
-      - name: Run E2E smoke (budget 10 min)
+      # Orçamento do smoke: 25 min de testes (medido no log). A suíte
+      # cresceu de 89 para ~280 testes @smoke (desktop + mobile) e as
+      # rodadas passaram a medir ~13 min até o corte antigo de 600s,
+      # derrubando PRs saudáveis com timeouts aleatórios (#1226). A
+      # suíte completa roda no workflow noturno (e2e-nightly.yml).
+      - name: Run E2E smoke (budget 25 min)
         working-directory: myportfy-frontend
         run: |
           start=$(date +%s)
-          timeout 600 npm run e2e:smoke
-          echo "E2E smoke duration: $(( $(date +%s) - start ))s (budget 600s)"
+          timeout 1500 npm run e2e:smoke
+          echo "E2E smoke duration: $(( $(date +%s) - start ))s (budget 1500s)"
       - name: Stack logs on failure
         if: failure()
         run: docker compose -f docker-compose.e2e.yml logs --tail=200
