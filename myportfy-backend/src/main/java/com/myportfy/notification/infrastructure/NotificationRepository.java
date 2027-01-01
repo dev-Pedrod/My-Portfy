@@ -24,7 +24,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     // Projeção enxuta (#619): joins comuns, sem fetch das entidades.
     @Query("select new com.myportfy.notification.infrastructure.EmailDueNotification("
             + "n.id, r.id, r.username, r.email, r.fullName, a.fullName, n.actorCount, n.type,"
-            + " p.publicId, c.publicId)"
+            + " p.publicId, c.publicId, n.groupKey)"
             + " from Notification n join n.recipient r join n.actor a"
             + " left join n.post p left join n.comment c"
             + " where n.readAt is null and n.emailSentAt is null and n.emailDueAt is not null"

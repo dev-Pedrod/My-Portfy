@@ -18,4 +18,5 @@ public record EmailDueNotification(
         int actorCount,
         NotificationType type,
         UUID postPublicId,
-        UUID commentPublicId) {}
+        UUID commentPublicId,
+        String groupKey) {}

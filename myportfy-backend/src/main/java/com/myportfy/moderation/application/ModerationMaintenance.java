@@ -38,7 +38,7 @@ public class ModerationMaintenance {
             scoreQueries.unhideTarget(targetType, targetId);
             maintenanceQueries.clearAutoHidden(caseId);
             scoreQueries.log(caseId, null, "AUTO_RESTORE_24H", null, null, now);
-            caseQueries.caseDataById(caseId).ifPresent(data -> notifier.notifyAuthor(data, false));
+            caseQueries.caseDataById(caseId).ifPresent(data -> notifier.notifyAuthor(data, ModerationOutcome.RESTORED));
             restored++;
         }
         maintenanceQueries.closeDeletedTargets(now);
