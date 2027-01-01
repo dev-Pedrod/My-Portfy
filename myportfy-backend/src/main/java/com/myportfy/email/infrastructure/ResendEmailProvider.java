@@ -74,6 +74,9 @@ public class ResendEmailProvider implements EmailProvider {
         payload.put("to", List.of(to));
         payload.put("subject", subject);
         payload.put("html", html);
+        if (StringUtils.hasText(message.text())) {
+            payload.put("text", message.text());
+        }
         if (StringUtils.hasText(replyTo)) {
             payload.put("reply_to", replyTo);
         }

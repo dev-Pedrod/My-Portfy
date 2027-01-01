@@ -1,5 +1,6 @@
 package com.myportfy.search.infrastructure;
 
+import com.myportfy.shared.text.AccentFold;
 import org.hibernate.boot.model.FunctionContributions;
 import org.hibernate.boot.model.FunctionContributor;
 import org.hibernate.type.StandardBasicTypes;

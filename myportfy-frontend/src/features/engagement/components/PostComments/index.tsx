@@ -77,6 +77,8 @@ export const PostComments = ({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
   const actionInFlight = useRef(false);
+  // Caixa inteira do composer: é ela que ancora a lista de @ (#1215).
+  const composerBarRef = useRef<HTMLFormElement | null>(null);
 
   const {
     query,
@@ -452,6 +454,7 @@ export const PostComments = ({
 
   const composer = user ? (
     <Styled.ComposerBar
+      ref={composerBarRef}
       onSubmit={(event) => {
         event.preventDefault();
         void submit(replyMode ? replyDraft : draft, replyMode ? replyTo : null);
@@ -498,6 +501,7 @@ export const PostComments = ({
         <MentionTextarea
           key={replyMode ? 'reply' : 'new'}
           bare
+          suggestionsAnchorRef={composerBarRef}
           autoFocus={replyMode}
           aria-label={replyMode ? 'Nova resposta' : 'Novo comentário'}
           placeholder={

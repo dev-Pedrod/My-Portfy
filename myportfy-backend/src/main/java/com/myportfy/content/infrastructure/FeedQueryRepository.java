@@ -4,6 +4,7 @@ import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.media.application.ImageDelivery;
+import com.myportfy.shared.text.AccentFold;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -183,8 +184,8 @@ public class FeedQueryRepository {
                     + " and uf.following_id = p.user_id))");
         }
         if (searchPattern != null) {
-            inner.append(" and (lower(p.title) like :pattern escape '\\'"
-                    + " or lower(p.content) like :pattern escape '\\')");
+            inner.append(" and (" + AccentFold.sql("p.title") + " like :pattern escape '\\'" + " or "
+                    + AccentFold.sql("p.content") + " like :pattern escape '\\')");
         }
         if (categoryId != null || categoryName != null) {
             inner.append(" and exists (select 1 from _post_categories pc"
@@ -239,7 +240,8 @@ public class FeedQueryRepository {
         if (rows.isEmpty()) return Optional.empty();
         PostResponse dto = PostProjection.toResponse(rows.get(0));
         for (Tuple row : rows) {
-            PostProjection.addCategory(dto, row);
+            // Detalhe: categoria só com o nome; o id é das listas (#1196).
+            PostProjection.addCategoryNameOnly(dto, row);
         }
         attachImages(em, List.of(dto), ImageDelivery.Surface.DETAIL);
         return Optional.of(dto);

@@ -90,6 +90,37 @@ class ResendEmailProviderTest {
         server.verify();
     }
 
+    /** #1219: o HTML sai acompanhado da versão em texto puro. */
+    @Test
+    void sendsTextAlongsideHtml() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        ResendEmailProvider client = new ResendEmailProvider(
+                builder.build(),
+                new ResendProperties("re_test_key", "https://api.resend.com"),
+                new EmailProperties("onboarding@resend.dev", 300));
+
+        server.expect(requestTo("https://api.resend.com/emails"))
+                .andExpect(content()
+                        .json(
+                                """
+                        {"from":"onboarding@resend.dev","to":["user@example.com"],
+                         "subject":"Confirmação de conta","html":"<p>oi</p>",
+                         "text":"oi em texto puro"}""",
+                                true))
+                .andRespond(withSuccess("{\"id\":\"email-id\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage(
+                null,
+                "user@example.com",
+                "Confirmação de conta",
+                "<p>oi</p>",
+                "oi em texto puro",
+                null,
+                java.util.Map.of()));
+        server.verify();
+    }
+
     @Test
     void apiErrorPropagates() {
         RestClient.Builder builder = RestClient.builder();

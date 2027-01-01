@@ -44,6 +44,43 @@ class NotificationDigestHtmlTest {
                 "linha miúda fora do cartão");
     }
 
+    /** #1219: o sino não usa posicionamento absoluto, que os clientes de e-mail quebram. */
+    @Test
+    void bellHasNoAbsolutePositioning() {
+        String html = NotificationDigestHtml.buildNotificationDigest(
+                BASE,
+                "João Pedro",
+                new NotificationDigestHtml.DigestItem("Bruno reagiu à sua publicação.", null),
+                0,
+                1,
+                NOTIFICATIONS_URL);
+
+        assertFalse(html.contains("position:absolute"), "badge sem posicionamento absoluto");
+        assertFalse(html.contains("position:relative"), "sino sem posicionamento relativo");
+        assertTrue(html.contains(">1</span>"), "badge segue presente como pílula ao lado do sino");
+    }
+
+    /** #1219: a prévia da caixa de entrada é o texto da notificação mais recente. */
+    @Test
+    void preheaderCarriesLatestNotificationText() {
+        String html = NotificationDigestHtml.buildNotificationDigest(
+                BASE,
+                "João Pedro",
+                new NotificationDigestHtml.DigestItem("Cecilia comentou na sua publicação.", null),
+                2,
+                3,
+                NOTIFICATIONS_URL);
+
+        int start = html.indexOf("display:none");
+        int end = html.indexOf("</span>", start);
+        assertTrue(start >= 0 && end > start, "span de prévia presente");
+        String preheader = html.substring(start, end);
+        assertTrue(preheader.contains("Cecilia comentou na sua publicação."), "prévia com a notificação mais recente");
+        assertFalse(
+                preheader.startsWith("display:none;font-size:1px;color:#EEF3F1;max-height:0;overflow:hidden\">3"),
+                "prévia não começa pelo número do badge");
+    }
+
     @Test
     void digestWithOneOtherUsesSingular() {
         String html = NotificationDigestHtml.buildNotificationDigest(

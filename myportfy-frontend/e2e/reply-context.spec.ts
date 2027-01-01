@@ -63,8 +63,8 @@ test.describe('linha de contexto da resposta (#651)', () => {
       title: `Post do contexto ${author.username}`,
       content: 'Post para a jornada da linha de contexto.',
     });
-    // Com foto para o detalhe abrir também no PC (#1109: post
-    // sem foto não abre no desktop).
+    // Com foto: o detalhe desta jornada é o com foto (no PC, o
+    // modal de duas colunas da #1109).
     await addPhotoToPost(author, postId);
     const rootId = await commentViaApi(visitor, postId, 'Comentário raiz');
     const replyId = await commentViaApi(

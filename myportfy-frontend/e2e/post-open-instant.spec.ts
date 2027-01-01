@@ -46,8 +46,8 @@ test.describe('abertura instantânea do post', () => {
       title,
       content: 'Conteúdo que já estava no feed.',
     });
-    // Com foto para o clique abrir o detalhe também no PC
-    // (#1109: post sem foto não abre no desktop).
+    // Com foto: o clique abre o detalhe com foto (no PC, o
+    // modal de duas colunas da #1109).
     await addPhotoToPost(author, postId);
 
     let releaseDetail!: () => void;

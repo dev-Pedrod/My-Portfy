@@ -26,6 +26,74 @@ export function positionAt(editable: HTMLElement, index: number) {
 }
 
 /**
+ * Posição do caractere que começa no índice, na mesma contagem de
+ * textBeforeCaret. Quando o índice cai no fim de um nó de texto e há
+ * outro depois (início de linha nova, depois de <br> ou de bloco), vale
+ * o nó seguinte, onde o caractere está.
+ */
+export function characterPositionAt(editable: HTMLElement, index: number) {
+  const walker = document.createTreeWalker(editable, NodeFilter.SHOW_TEXT);
+  let remaining = index;
+  let node = walker.nextNode() as Text | null;
+  let last: Text | null = null;
+  while (node) {
+    if (remaining < node.length) return { node, offset: remaining };
+    if (node.length > 0) last = node;
+    remaining -= node.length;
+    node = walker.nextNode() as Text | null;
+  }
+  return last ? { node: last, offset: last.length } : null;
+}
+
+/**
+ * Texto do editor até o cursor, com um \n em cada quebra de linha
+ * (<br> ou troca de bloco), e as posições dessas quebras na contagem de
+ * textBeforeCaret, que não conta quebras.
+ */
+export function textBeforeCaretWithBreaks(
+  editable: HTMLElement,
+): { text: string; breaks: number[] } | null {
+  const selection = window.getSelection();
+  if (!selection?.anchorNode || !editable.contains(selection.anchorNode)) {
+    return null;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(editable);
+  range.setEnd(selection.anchorNode, selection.anchorOffset);
+  const holder = document.createElement('div');
+  holder.append(range.cloneContents());
+  let text = '';
+  const breaks: number[] = [];
+  const addBreak = () => {
+    breaks.push(text.length - breaks.length);
+    text += '\n';
+  };
+  const isBlock = (el: Element) =>
+    ['DIV', 'P', 'LI', 'H3', 'H4', 'BLOCKQUOTE'].includes(el.tagName);
+  const walk = (node: Node) => {
+    node.childNodes.forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        text += child.textContent ?? '';
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const el = child as HTMLElement;
+        if (el.tagName === 'BR') {
+          const placeholder =
+            el.parentNode !== null &&
+            el.parentNode.childNodes.length === 1 &&
+            (el.parentNode.textContent ?? '') === '';
+          if (!placeholder) addBreak();
+          return;
+        }
+        if (isBlock(el) && text !== '' && !text.endsWith('\n')) addBreak();
+        walk(el);
+      }
+    });
+  };
+  walk(holder);
+  return { text, breaks };
+}
+
+/**
  * Destaca #categoria conhecida e @pessoa já presentes ao abrir o
  * editor. O chip é só visual: o sanitizador remove o span ao salvar,
  * preservando o texto da tag.

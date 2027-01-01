@@ -1,6 +1,7 @@
 package com.myportfy.email.application;
 
 import com.myportfy.email.infrastructure.EmailMessage;
+import com.myportfy.email.infrastructure.EmailPlainText;
 import com.myportfy.email.infrastructure.EmailProvider;
 import com.myportfy.shared.domain.EmailException;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -74,7 +75,10 @@ public class EmailDelivery {
         if (configured.isEmpty()) {
             throw new IllegalStateException("Nenhum provedor de e-mail configurado");
         }
-        EmailMessage message = new EmailMessage(from, to, subject, html, templateId, params);
+        // Texto puro gerado do mesmo HTML (#1219): todo envio sai
+        // com as duas partes, qualquer que seja o chamador.
+        String text = EmailPlainText.fromHtml(html);
+        EmailMessage message = new EmailMessage(from, to, subject, html, text, templateId, params);
         Exception lastRefusal = null;
         boolean attempted = false;
         for (EmailProvider provider : configured) {

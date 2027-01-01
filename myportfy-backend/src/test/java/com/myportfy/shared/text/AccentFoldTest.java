@@ -1,4 +1,4 @@
-package com.myportfy.search.infrastructure;
+package com.myportfy.shared.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

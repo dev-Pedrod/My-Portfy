@@ -60,9 +60,8 @@ test.describe('arrastar e colar imagem (#638)', () => {
       title,
       content: 'Post para receber comentário com foto solta.',
     });
-    // Com foto para a página do post abrir também no PC (#1109:
-    // post sem foto não abre no desktop e o composer de
-    // comentário nem apareceria).
+    // Com foto: a jornada exercita o post aberto com foto (no
+    // PC, o modal de duas colunas da #1109).
     await addPhotoToPost(author, postId);
     await applySession(page, author);
     await page.goto(`/post/${postId}`);

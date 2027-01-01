@@ -46,10 +46,11 @@ export const PostDetailModal = () => {
   // (#1183).
   const seed = (location.state as { post?: PostType } | null)?.post;
   const { data: post, error, isError } = usePostDetail(postId, seed);
-  // Layout do detalhe (#1109): até 820px, o post aberto é o de
-  // sempre; no PC, post COM foto abre no modal de duas colunas e
-  // post SEM foto não abre — o link direto cai no feed, na posição
-  // do post (o clique nas listas nem navega, ver PostComponent).
+  // Layout do detalhe: no PC, post COM foto abre no modal de duas
+  // colunas (#1109); post SEM foto abre na coluna única de sempre,
+  // texto em cima e comentários embaixo, nos dois tamanhos de tela
+  // (#1216, decisão de 2026-12-31, que substitui a regra da #1109
+  // de não abrir post de texto no PC).
   const isNarrowViewport = useMobileViewport('(max-width: 820px)');
   const hasMedia = post
     ? (post.images?.length ?? 0) > 0 || Boolean(post.imageURL)
@@ -61,18 +62,12 @@ export const PostDetailModal = () => {
   // o clique) e a mensagem de erro vence o seed.
   const detailNotFound = isError && getApiStatus(error) === 404;
   const showError = detailNotFound || (isError && !post);
-  // #1109: com o detalhe resolvido, sem mídia e fora do celular,
-  // o post não abre no PC: a rota cai no feed (efeito abaixo).
-  const redirectToFeed =
-    !isNarrowViewport && Boolean(post) && !hasMedia && !detailNotFound;
   // #1183: no PC, a abertura sem seed segura o diálogo até o
   // detalhe resolver. Enquanto a busca corre, o fundo fica como
-  // está, sem o diálogo em "Carregando…"; resolvido sem foto, a
-  // rota cai no feed sem o diálogo ter aparecido; resolvido com
-  // foto (ou com erro), o diálogo abre já com o desfecho. No
+  // está, sem o diálogo em "Carregando…"; resolvido (com ou sem
+  // foto, ou com erro), o diálogo abre já com o desfecho. No
   // celular e na abertura com seed, o diálogo pinta como sempre.
-  const holdDialog =
-    !isNarrowViewport && !seed && ((!post && !showError) || redirectToFeed);
+  const holdDialog = !isNarrowViewport && !seed && !post && !showError;
   const [searchParams] = useSearchParams();
   const highlightCommentId = searchParams.get('comment') ?? undefined;
   const hasBackground = Boolean(
@@ -147,18 +142,6 @@ export const PostDetailModal = () => {
       document.body.style.overflow = previousOverflow;
     };
   }, [pageMode, holdDialog]);
-
-  // #1109: no PC, o detalhe de post sem foto não existe — com o
-  // post carregado e sem mídia, a rota troca para o feed, que
-  // rola até a posição do post (state.scrollToPostId, lido pela
-  // FeedPage). O 404 continua mostrando a mensagem de erro.
-  useEffect(() => {
-    if (!redirectToFeed || !post) return;
-    navigate('/feed', {
-      replace: true,
-      state: { scrollToPostId: post.publicId ?? postId },
-    });
-  }, [redirectToFeed, post, navigate, postId]);
 
   const wideLayout = wide && !showError;
 

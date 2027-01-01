@@ -72,6 +72,45 @@ class SmtpEmailProviderTest {
         assertTrue(provider.canDeliverToAnyRecipient());
     }
 
+    /** #1219: com texto puro, a mensagem sai multipart com as duas partes. */
+    @Test
+    void sendsPlainTextAndHtmlParts() throws Exception {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+        SmtpEmailProvider provider =
+                new SmtpEmailProvider(mailSender, mailProperties("smtp.example.com", "conta@example.com"));
+
+        provider.send(new EmailMessage(
+                null, "user@example.com", "Assunto", "<p>oi</p>", "oi em texto puro", null, java.util.Map.of()));
+
+        verify(mailSender).send(mimeMessage);
+        // O transporte materializa os cabeçalhos MIME no envio;
+        // sem isso os tipos das partes não aparecem na inspeção.
+        mimeMessage.saveChanges();
+        StringBuilder plain = new StringBuilder();
+        StringBuilder html = new StringBuilder();
+        collectParts(mimeMessage.getContent(), plain, html);
+        assertTrue(plain.toString().contains("oi em texto puro"), "parte de texto puro presente");
+        assertTrue(html.toString().contains("<p>oi</p>"), "parte HTML presente");
+    }
+
+    /** Percorre a árvore MIME (o alternative pode vir aninhado no mixed). */
+    private static void collectParts(Object content, StringBuilder plain, StringBuilder html) throws Exception {
+        if (content instanceof jakarta.mail.Multipart multipart) {
+            for (int i = 0; i < multipart.getCount(); i++) {
+                jakarta.mail.BodyPart part = multipart.getBodyPart(i);
+                if (part.isMimeType("text/plain")) {
+                    plain.append(part.getContent());
+                } else if (part.isMimeType("text/html")) {
+                    html.append(part.getContent());
+                } else {
+                    collectParts(part.getContent(), plain, html);
+                }
+            }
+        }
+    }
+
     /** #901: sem host SMTP, o provedor não entra na escada de failover. */
     @Test
     void semHostNaoEstaConfigurado() {

@@ -273,9 +273,8 @@ test.describe('aviso de e-mail não confirmado no clique (#1068)', () => {
       title: `Reação barrada ${author.username}`,
       content: 'Publicação para a jornada da reação sem confirmação.',
     });
-    // Com foto para o detalhe abrir também no PC (#1109: post sem
-    // foto não abre no desktop, e a reação desta jornada é no
-    // post aberto).
+    // Com foto: a reação desta jornada é no post aberto com
+    // foto (no PC, o modal de duas colunas da #1109).
     await addPhotoToPost(author, postId);
     const user = await createUnconfirmedUser('reageaviso');
     await applySession(page, user);

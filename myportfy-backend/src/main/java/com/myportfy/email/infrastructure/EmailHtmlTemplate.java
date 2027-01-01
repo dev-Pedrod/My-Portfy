@@ -39,16 +39,20 @@ public final class EmailHtmlTemplate {
     public record Action(String label, String url) {}
 
     /**
-     * Monta a página inteira. {@code headerExtraHtml} é o bloco à
-     * direita da logo (o sino do resumo de notificações; vazio nos
-     * e-mails de conta), {@code bodyHtml} traz saudação e textos de
-     * abertura, {@code notesHtml} os textos miúdos depois do botão
-     * (expiração, link puro de reserva, despedida) e {@code reasonLine}
-     * a explicação fora do cartão.
+     * Monta a página inteira. {@code preheader} é a prévia que a
+     * caixa de entrada mostra ao lado do assunto (#1219): sem ela,
+     * o cliente monta a prévia com o primeiro texto do HTML e ela
+     * sai quebrada. {@code headerExtraHtml} é o bloco à direita da
+     * logo (o sino do resumo de notificações; vazio nos e-mails de
+     * conta), {@code bodyHtml} traz saudação e textos de abertura,
+     * {@code notesHtml} os textos miúdos depois do botão (expiração,
+     * link puro de reserva, despedida) e {@code reasonLine} a
+     * explicação fora do cartão.
      */
     public static String page(
             String frontBaseUrl,
             String title,
+            String preheader,
             String headerExtraHtml,
             String bodyHtml,
             Action action,
@@ -63,7 +67,13 @@ public final class EmailHtmlTemplate {
                         + "&family=Open+Sans:wght@400;600;700&display=swap\" rel=\"stylesheet\" type=\"text/css\">\n")
                 .append("<span style=\"display:none;font-size:1px;color:")
                 .append(BACKGROUND)
-                .append(";max-height:0;overflow:hidden\"></span>\n")
+                .append(";max-height:0;overflow:hidden\">")
+                .append(escape(preheader))
+                // Preenchimento invisível: empurra o conteúdo real
+                // para fora da prévia quando ela é mais longa que o
+                // texto.
+                .append("&zwnj;&nbsp;".repeat(12))
+                .append("</span>\n")
                 .append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\""
                         + " bgcolor=\"")
                 .append(BACKGROUND)

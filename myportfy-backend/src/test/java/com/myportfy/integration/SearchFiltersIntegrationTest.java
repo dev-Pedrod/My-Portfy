@@ -104,7 +104,11 @@ class SearchFiltersIntegrationTest extends IntegrationTestSupport {
     }
 
     private List<String> search(String section, String field, String... params) throws Exception {
-        var request = get("/search").param("q", "ziltro").cookie(viewer.cookie());
+        return searchWithQuery("ziltro", section, field, params);
+    }
+
+    private List<String> searchWithQuery(String q, String section, String field, String... params) throws Exception {
+        var request = get("/search").param("q", q).cookie(viewer.cookie());
         for (int i = 0; i < params.length; i += 2) {
             request = request.param(params[i], params[i + 1]);
         }
@@ -128,6 +132,22 @@ class SearchFiltersIntegrationTest extends IntegrationTestSupport {
                 .containsExactly("Post ziltro C", "Post ziltro A");
         assertThat(postTitles("type", "posts", "categoryId", String.valueOf(categoryB.getId())))
                 .containsExactly("Post ziltro B");
+    }
+
+    // #1196: a chegada do clique na hashtag é a busca sem termo
+    // com a categoria aplicada — lista as postagens da categoria;
+    // sem categoria, termo vazio continua sem resultado (#839).
+    @Test
+    void semTermoComCategoriaListaOsPostsDaCategoria() throws Exception {
+        assertThat(searchWithQuery(
+                        "", "posts", "title", "type", "posts", "categoryId", String.valueOf(categoryA.getId())))
+                .containsExactly("Post ziltro C", "Post ziltro A");
+        assertThat(searchWithQuery("", "posts", "title", "type", "posts")).isEmpty();
+        // Usuários e portfólios não listam sem termo, mesmo com a
+        // categoria na URL: a exceção é só das postagens.
+        assertThat(searchWithQuery(
+                        "", "users", "username", "type", "all", "categoryId", String.valueOf(categoryA.getId())))
+                .isEmpty();
     }
 
     @Test

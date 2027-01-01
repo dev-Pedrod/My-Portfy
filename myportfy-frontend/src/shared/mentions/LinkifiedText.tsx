@@ -13,12 +13,38 @@ const TagLink = styled(Link)`
 const normalize = (value: string) =>
   value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** Categoria que o linkify conhece: id para o filtro, nome para casar. */
+export type LinkifyCategory = { id: number; name: string };
+
 /**
- * #Categoria conhecida vira link de filtro do feed; @usuario vira
- * link do perfil público. Hashtag desconhecida continua texto puro.
+ * Destino do clique numa hashtag (#1196): hashtag que casa com
+ * uma categoria (sem diferenciar caixa nem acentos) abre a busca
+ * já filtrada por ela; as demais abrem a busca pelo termo da
+ * hashtag. O filtro do feed não existe mais: quem filtra é a
+ * tela de pesquisa.
  */
-export function linkifyHtml(html: string, categories: string[] = []): string {
-  const known = new Map(categories.map((name) => [normalize(name), name]));
+export function hashtagSearchHref(
+  hashtag: string,
+  categories: LinkifyCategory[],
+): string {
+  const match = categories.find(
+    (category) => normalize(category.name) === normalize(hashtag),
+  );
+  return match
+    ? `/busca?type=posts&categoryId=${match.id}`
+    : `/busca?q=${encodeURIComponent(hashtag)}`;
+}
+
+/**
+ * #Hashtag vira link para a busca (filtrada pela categoria que
+ * casa, ou pelo termo); @usuario vira link do perfil público.
+ * Sem a lista de categorias de quem renderiza, hashtag continua
+ * texto puro: o linkify de hashtag é comportamento das postagens.
+ */
+export function linkifyHtml(
+  html: string,
+  categories?: LinkifyCategory[],
+): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   const textNodes: Text[] = [];
@@ -35,8 +61,8 @@ export function linkifyHtml(html: string, categories: string[] = []): string {
     while ((match = pattern.exec(text)) !== null) {
       const [whole, hashtag, mention] = match;
       let href: string | null = null;
-      if (hashtag && known.has(normalize(hashtag))) {
-        href = `/feed?category=${encodeURIComponent(known.get(normalize(hashtag))!)}`;
+      if (hashtag && categories !== undefined) {
+        href = hashtagSearchHref(hashtag, categories);
       } else if (mention && !mention.endsWith('.') && !mention.endsWith('-')) {
         href = `/u/${mention}`;
       }

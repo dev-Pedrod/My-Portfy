@@ -1,5 +1,6 @@
 import {
   useId,
+  useRef,
   useLayoutEffect,
   useState,
   type CSSProperties,
@@ -12,8 +13,12 @@ import type { TagSuggestion } from './suggestions';
 
 const GAP = 4;
 const EDGE = 8;
-/** Altura máxima da lista (18rem, 1rem = 10px). */
-const MAX_LIST_HEIGHT = 180;
+/**
+ * Altura máxima da lista: quatro opções inteiras (4 × 4.4rem) mais o
+ * padding e as bordas, para a última opção visível nunca ficar cortada
+ * no meio pela rolagem interna (#1215). 1rem = 10px.
+ */
+const MAX_LIST_HEIGHT = 186;
 /** Uma opção (4.4rem) mais o padding e a borda da lista. */
 const MIN_LIST_HEIGHT = 54;
 /** Acima do modal do composer (111) e abaixo dos diálogos que abrem dele (200). */
@@ -26,7 +31,7 @@ const listStyle = css`
   border: 1px solid ${({ theme }) => theme.colors.borderCool};
   border-radius: 14px;
   box-shadow: ${({ theme }) => theme.shadows.menu};
-  max-height: 18rem;
+  max-height: ${MAX_LIST_HEIGHT / 10}rem;
   overflow: auto;
 `;
 
@@ -101,12 +106,20 @@ const Item = styled.li<{ $active: boolean }>`
   cursor: pointer;
   color: ${({ theme }) => theme.colors.text};
   background: ${(props) => (props.$active ? props.theme.colors.mint : 'transparent')};
+  /* Sem min-width 0 e sem quebra, um @ ou nome longo estourava a
+     largura da lista e gerava rolagem horizontal, cortando o nome
+     (#1215). Quebrar em duas linhas mostra tudo, sem corte. */
   strong {
     font-family: Montserrat, sans-serif;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   span {
     color: ${({ theme }) => theme.colors.textSubtle};
     font-size: 0.9em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
   }
 `;
 
@@ -298,6 +311,51 @@ function placeList(box: Box): Floating {
   };
 }
 
+/**
+ * Lista dos comentários em portal (#1187): sempre abaixo do campo,
+ * com a mesma largura e o mesmo recuo de 0.4rem da lista absoluta
+ * de antes. Quando a lista inteira não cabe abaixo e há mais espaço
+ * acima, abre acima do campo (decisão do João, 2026-12-31).
+ */
+function placeBelow(box: Box, listHeight: number): Floating {
+  const view = visibleArea();
+  const width = box.width - GAP * 2;
+  const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+  const left = Math.max(
+    EDGE,
+    Math.min(box.left + GAP, viewportWidth - EDGE - width),
+  );
+  const base = { left, width };
+  const fieldTop = box.caretTop;
+  const fieldBottom = box.caretBottom;
+  const spaceBelow = view.bottom - fieldBottom - GAP - EDGE;
+  const spaceAbove = fieldTop - view.top - GAP - EDGE;
+  const height = Math.min(listHeight, MAX_LIST_HEIGHT);
+  if (height > spaceBelow && spaceAbove > spaceBelow) {
+    return {
+      side: 'above',
+      style: {
+        ...base,
+        bottom: window.innerHeight - fieldTop + GAP,
+        maxHeight: Math.max(
+          Math.min(spaceAbove, MAX_LIST_HEIGHT),
+          MIN_LIST_HEIGHT,
+        ),
+      },
+    };
+  }
+  return {
+    side: 'below',
+    style: {
+      ...base,
+      top: fieldBottom + GAP,
+      ...(spaceBelow < MAX_LIST_HEIGHT
+        ? { maxHeight: Math.max(spaceBelow, MIN_LIST_HEIGHT) }
+        : {}),
+    },
+  };
+}
+
 function placeTip(
   box: Box,
   side: 'above' | 'below',
@@ -318,6 +376,7 @@ export function SuggestionList({
   loading = false,
   listId,
   optionIdPrefix,
+  belowAnchorRef,
 }: {
   items: TagSuggestion[];
   activeIndex: number;
@@ -332,15 +391,27 @@ export function SuggestionList({
   loading?: boolean;
   listId?: string;
   optionIdPrefix?: string;
+  /** Comentários (#1187): lista em portal no body, abaixo do campo indicado. */
+  belowAnchorRef?: RefObject<HTMLElement | null>;
 }) {
-  const floating = Boolean(anchorRef);
+  const below = Boolean(belowAnchorRef);
+  const floating = Boolean(anchorRef) || below;
   const showLoading = floating && loading && items.length === 0;
   const box = useAnchorBox(
-    anchorRef,
+    below ? belowAnchorRef : anchorRef,
     editableRef,
     caretIndex,
     floating && (items.length > 0 || showLoading),
   );
+  const listRef = useRef<HTMLUListElement>(null);
+  const [listHeight, setListHeight] = useState<number | null>(null);
+  // Altura inteira da lista dos comentários (#1187): scrollHeight não
+  // muda quando a altura máxima é limitada, então o lado não oscila.
+  useLayoutEffect(() => {
+    if (!below || !listRef.current) return;
+    const height = listRef.current.scrollHeight;
+    setListHeight((current) => (current === height ? current : height));
+  });
   const fallbackId = useId();
   const prefix = optionIdPrefix ?? fallbackId;
 
@@ -372,7 +443,9 @@ export function SuggestionList({
 
   if (items.length === 0 && !showLoading) return null;
   if (!box) return null;
-  const placement = placeList(box);
+  const placement = below
+    ? placeBelow(box, listHeight ?? MAX_LIST_HEIGHT)
+    : placeList(box);
 
   if (showLoading) {
     return createPortal(
@@ -391,6 +464,7 @@ export function SuggestionList({
 
   return createPortal(
     <FloatingList
+      ref={below ? listRef : undefined}
       role="listbox"
       aria-label="Sugestões"
       id={listId}

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { theme } from '../ui/styles/theme';
 import { categorySuggestions, triggerBeforeCaret } from './index';
-import { LinkifiedText, linkifyHtml } from './LinkifiedText';
+import { hashtagSearchHref, LinkifiedText, linkifyHtml } from './LinkifiedText';
 
 describe('hashtags e menções', () => {
   it('detecta gatilho # e @ antes do cursor', () => {
@@ -33,13 +33,39 @@ describe('hashtags e menções', () => {
     expect(found.map((item) => item.label)).toEqual(['#Tecnologia']);
   });
 
-  it('hashtag conhecida vira link de filtro e desconhecida fica texto', () => {
+  // #1196: o clique na hashtag abre a pesquisa, nunca mais o
+  // filtro do feed (que deixou de existir).
+  it('hashtag de categoria abre a busca filtrada e as demais, a busca pelo termo', () => {
     const html = linkifyHtml('<p>#Tecnologia #Inventada @dev-pedrod</p>', [
-      'Tecnologia',
+      { id: 7, name: 'Tecnologia' },
     ]);
-    expect(html).toContain('href="/feed?category=Tecnologia"');
+    // No HTML serializado o & do href aparece escapado (&amp;).
+    expect(html).toContain('href="/busca?type=posts&amp;categoryId=7"');
+    expect(html).toContain('href="/busca?q=Inventada"');
     expect(html).toContain('href="/u/dev-pedrod"');
-    expect(html).not.toContain('category=Inventada');
+    expect(html).not.toContain('/feed?category=');
+  });
+
+  it('casamento hashtag e categoria ignora caixa e acentos (#1196)', () => {
+    const categories = [{ id: 7, name: 'Tecnologia' }];
+    expect(hashtagSearchHref('tecnologia', categories)).toBe(
+      '/busca?type=posts&categoryId=7',
+    );
+    expect(hashtagSearchHref('TECNOLOGIA', categories)).toBe(
+      '/busca?type=posts&categoryId=7',
+    );
+    expect(hashtagSearchHref('Atenção', [{ id: 3, name: 'Atencao' }])).toBe(
+      '/busca?type=posts&categoryId=3',
+    );
+    expect(hashtagSearchHref('Inventada', categories)).toBe(
+      '/busca?q=Inventada',
+    );
+  });
+
+  it('sem a lista de categorias, hashtag continua texto puro', () => {
+    const html = linkifyHtml('<p>#Tecnologia @dev-pedrod</p>');
+    expect(html).not.toContain('/busca');
+    expect(html).toContain('href="/u/dev-pedrod"');
   });
 
   it('menção em comentário vira link do perfil', () => {

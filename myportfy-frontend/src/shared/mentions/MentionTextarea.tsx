@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import styled, { css } from 'styled-components';
 
 import { imageFilesFrom } from '../ui/FileDrop/useFileDrop';
@@ -19,7 +19,9 @@ const Field = styled.div<{ $bare?: boolean }>`
   width: 100%;
   box-sizing: border-box;
   font: inherit;
-  font-size: 1.45rem;
+  /* 16px é o limiar do Safari iOS: campo editável abaixo disso
+     ganha zoom automático ao focar (#1203). Não baixar. */
+  font-size: 1.6rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   cursor: text;
@@ -223,6 +225,14 @@ type MentionTextareaProps = {
   /** Sem caixa própria: para barras de composer, onde o campo cresce com o texto. */
   bare?: boolean;
   /**
+   * Caixa que manda na largura e na posição da lista de sugestões
+   * (#1215): nos composers de comentário é a caixa inteira da barra
+   * (com botões e avisos), não só a área de digitação entre os
+   * botões, que estreitava a lista e cortava nomes no celular.
+   * Sem a prop, a lista segue a largura do próprio campo.
+   */
+  suggestionsAnchorRef?: RefObject<HTMLElement | null>;
+  /**
    * Arquivos de imagem de uma inserção no campo (colar ou a
    * entrega do teclado do celular, #968): quem tem fluxo de anexo
    * recebe os arquivos por aqui e anexa. Sem o callback, o colar
@@ -255,6 +265,7 @@ export function MentionTextarea({
   onValueChange,
   providers,
   bare,
+  suggestionsAnchorRef,
   onPasteFiles,
   placeholder,
   maxLength,
@@ -264,6 +275,7 @@ export function MentionTextarea({
 }: MentionTextareaProps) {
   const suggestions = useTagSuggestions(providers);
   const ref = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
   const consumedRef = useRef<{ signature: string; at: number } | null>(null);
   const onPasteFilesRef = useRef(onPasteFiles);
@@ -413,7 +425,7 @@ export function MentionTextarea({
   };
 
   return (
-    <Wrap>
+    <Wrap ref={wrapRef}>
       <Field
         {...props}
         ref={ref}
@@ -426,7 +438,11 @@ export function MentionTextarea({
         data-empty={value.length === 0}
         onInput={emit}
         onKeyDown={(event) => {
-          if (suggestions.handleKey(event.key, pick)) {
+          if (
+            suggestions.handleKey(event.key, pick, {
+              shiftKey: event.shiftKey,
+            })
+          ) {
             event.preventDefault();
           }
         }}
@@ -457,6 +473,7 @@ export function MentionTextarea({
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}
         onPick={pick}
+        belowAnchorRef={suggestionsAnchorRef ?? wrapRef}
       />
     </Wrap>
   );

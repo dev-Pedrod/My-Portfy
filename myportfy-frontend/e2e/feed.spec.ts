@@ -38,11 +38,10 @@ async function openPost(page: Page, id: string) {
 
 /**
  * Post com foto para as jornadas do detalhe: desde a #1109 o
- * post aberto no PC é o modal de duas colunas e post sem foto
- * não abre no desktop (o link direto cai no feed) — quem
- * exercita o detalhe (reagir, comentar, editar, excluir...)
- * semeia o post já com mídia, para o detalhe existir nos dois
- * projetos (no celular, a página da #1156).
+ * post aberto com foto no PC é o modal de duas colunas (o sem
+ * foto abre em coluna única, #1216) — quem exercita o detalhe
+ * com foto (reagir, comentar, editar, excluir...) semeia o
+ * post já com mídia.
  */
 async function createDetailPost(
   author: E2eUser,
