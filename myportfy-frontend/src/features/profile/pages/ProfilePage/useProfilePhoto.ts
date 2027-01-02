@@ -6,12 +6,15 @@ import {
   type SetStateAction,
 } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import {
   useDeleteProfilePicture,
   useUpdateAvatarChoice,
   useUploadProfilePicture,
 } from '../../hooks/useProfile';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { queryKeys } from '../../../../shared/api/query-keys';
 import { LEGACY_DEFAULT_AVATAR_URL } from '../../../../shared/lib/avatar';
 import {
   serializeAvatarChoice,
@@ -39,9 +42,22 @@ export const useProfilePhoto = ({
   setUser,
   showToast,
 }: UseProfilePhotoOptions) => {
+  const queryClient = useQueryClient();
   const uploadPhotoMutation = useUploadProfilePicture();
   const deletePhotoMutation = useDeleteProfilePicture();
   const avatarChoiceMutation = useUpdateAvatarChoice();
+
+  // A página pública do perfil (/u/<username>) lê outra query: sem
+  // invalidar, ela segue servindo a foto/avatar antigos do cache e
+  // a troca só aparece depois de recarregar a página (#1166).
+  function refreshPublicProfile() {
+    const username = account?.username ?? contextUser?.username;
+    if (username) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.publicProfile(username),
+      });
+    }
+  }
   const [pendingPhoto, setPendingPhoto] = useState<{
     file: File;
     previewUrl: string;
@@ -124,6 +140,7 @@ export const useProfilePhoto = ({
     try {
       const url = await uploadPhotoMutation.mutateAsync(pendingPhoto.file);
       applyPhotoUrl(url);
+      refreshPublicProfile();
       clearPendingPhoto();
       showToast('Foto de perfil atualizada!', true);
     } catch (error) {
@@ -163,11 +180,13 @@ export const useProfilePhoto = ({
       };
       setAccount(merged);
       setUser(merged);
+      refreshPublicProfile();
       if (hasRealPhoto) {
         try {
           await deletePhotoMutation.mutateAsync();
           setAccount({ ...merged, profilePictureURL: undefined });
           setUser({ ...merged, profilePictureURL: undefined });
+          refreshPublicProfile();
         } catch {
           showToast(
             'Avatar salvo, mas a foto atual continua aparecendo. Remova a foto para usar o avatar.',
@@ -192,6 +211,7 @@ export const useProfilePhoto = ({
     try {
       await deletePhotoMutation.mutateAsync();
       applyPhotoUrl(undefined);
+      refreshPublicProfile();
       clearPendingPhoto();
       showToast('Foto removida. Voltamos ao avatar padrão.', true);
     } catch (error) {
