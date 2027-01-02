@@ -905,8 +905,12 @@ test.describe('feed e publicações', () => {
     // fica escondido e não volta por cima do campo (#1156, decisão
     // de 2026-12-31): a caixa da barra fica além da borda da tela.
     if (testInfo.project.name === 'mobile-chromium') {
-      const bottomNav = page.locator('nav', {
-        has: page.getByRole('link', { name: /comunidade/i }),
+      // A barra certa é a inferior (aria-label próprio): um nav
+      // qualquer com link de comunidade também casa a barra
+      // superior pelo logo, e ela recolhe para cima, nunca para
+      // baixo da tela — o poll esperava para sempre.
+      const bottomNav = page.getByRole('navigation', {
+        name: 'Navegação inferior',
       });
       await expect
         .poll(
