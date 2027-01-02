@@ -7,10 +7,30 @@ import {
   createPostViaApi,
 } from './helpers';
 
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
 // Regressão da #841: trocar de página herdava a rolagem da página
 // anterior (a página nova abria no meio, com o cabeçalho cortado).
 // O modal da publicação não é troca de página: fechar devolve o
-// feed na posição em que estava.
+// feed na posição em que estava. No celular, desde a #1156 o
+// post aberto é uma página: ela guarda a posição do feed ao
+// abrir e devolve no fechamento — o mesmo contrato, conferido
+// nos dois modos.
 test.describe('rolagem na troca de página (#841)', () => {
   // Autor com posts bastantes para o feed e o perfil dele passarem
   // bem de uma viewport: sem altura na página nova, a rolagem
@@ -332,14 +352,26 @@ test.describe('rolagem na troca de página (#841)', () => {
     // atingível no centro dele antes de clicar (ver
     // waitForHitTarget).
     await waitForHitTarget(titleText);
+    // A posição do feed no momento do clique: é ela que o
+    // fechamento tem que devolver, nos dois modos.
+    const feedPosition = await page.evaluate(() => window.scrollY);
     await titleText.click();
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    const dialog = detailScope(page);
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/post\//);
-    // Com o modal aberto, a janela continua na posição do feed: é
-    // essa posição que o fechamento tem que devolver.
-    const during = await page.evaluate(() => window.scrollY);
-    expect(during).toBeGreaterThan(400);
+    // No PC, com o modal aberto, a janela continua na posição do
+    // feed — e é essa posição que o fechamento devolve. No
+    // celular (#1156) a janela passa a ser a página do post e
+    // abre no topo; a posição do feed fica guardada na abertura
+    // e volta no fechamento.
+    const pageMode = (page.viewportSize()?.width ?? 0) <= 820;
+    let during = 0;
+    if (pageMode) {
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    } else {
+      during = await page.evaluate(() => window.scrollY);
+      expect(during).toBeGreaterThan(400);
+    }
 
     // Fecha pelo controle visível no tamanho atual: no celular a
     // top bar do detalhe (#1037) fecha pela seta "Voltar"; no
@@ -351,6 +383,8 @@ test.describe('rolagem na troca de página (#841)', () => {
       .click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/feed/);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(during);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBe(pageMode ? feedPosition : during);
   });
 });

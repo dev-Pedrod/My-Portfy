@@ -112,7 +112,10 @@ export const Dots = styled.div`
      o selo, ancorado no canto, cobre as bolinhas do centro e
      engolia o toque delas: a galeria ficava sem navegação por
      bolinha (#1159). Fora da sobreposição, nada muda: as caixas
-     não se tocam e a pintura é a mesma. */
+     não se tocam e a pintura é a mesma. E este 6 só disputa
+     DENTRO da moldura: o Cover isola o empilhamento dos controles
+     (#1156), então as bolinhas nunca vazam para cima de barras
+     da tela. */
   z-index: 6;
   display: flex;
   align-items: center;

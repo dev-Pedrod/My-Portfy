@@ -53,6 +53,13 @@ import {
  * informação: a navegação fica acima do selo na moldura, e esta
  * jornada clica as três bolinhas com o selo presente e a
  * moldura estreita medida.
+ *
+ * Atualização da #1156 (só o celular): o post aberto virou uma
+ * PÁGINA — não há mais diálogo no celular. As jornadas de
+ * celular desta spec ancoram na casca da página
+ * (openPostOnMobile); as de PC seguem no diálogo. As geometrias
+ * conferidas (barra de 46px, foto centrada no teto, bolinhas
+ * dentro da foto e acima do selo) são as mesmas.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -205,6 +212,30 @@ async function openPost(page: Page, id: string) {
 }
 
 /**
+ * Post aberto no celular (#1156): não há diálogo — o post é uma
+ * página e quem faz o papel do contêiner do detalhe é a casca
+ * dela, a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura). O feed
+ * de trás sai de cena, então procurar dentro da casca é o
+ * equivalente ao escopo do diálogo no PC.
+ */
+function mobileDetailScope(page: Page) {
+  return page.locator('body > div:not(#root)', {
+    has: page.getByRole('button', { name: 'Voltar' }),
+  });
+}
+
+async function openPostOnMobile(page: Page, id: string) {
+  await page.goto(`/post/${id}`);
+  const scope = mobileDetailScope(page);
+  await expect(scope).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
+    0,
+  );
+  return scope;
+}
+
+/**
  * Caixa da top bar do celular (#1108): a barra é o avô do botão
  * Voltar (botão → bloco lateral → barra). Devolve também a
  * espessura da divisória (a borda de baixo da própria barra).
@@ -265,27 +296,26 @@ async function largestImageFullBox(scope: Locator) {
  * laterais são iguais. Antes da correção a caixa ficava colada
  * na esquerda: faixa zero de um lado e a faixa inteira do outro.
  */
-async function expectCenteredTallPhoto(
-  dialog: Locator,
-  viewportHeight: number,
-) {
+async function expectCenteredTallPhoto(scope: Locator, viewportHeight: number) {
   // Espera a foto carregar e a caixa assentar no teto: antes da
   // medida, a altura é a do 4/3 provisório (ou zero, na foto
   // única), bem abaixo dos 85vh.
   await expect
-    .poll(async () => (await largestImageFullBox(dialog))?.height ?? 0, {
+    .poll(async () => (await largestImageFullBox(scope))?.height ?? 0, {
       timeout: 15_000,
     })
     .toBeGreaterThan(viewportHeight * 0.8);
-  const dialogBox = await dialog.boundingBox();
-  const photo = await largestImageFullBox(dialog);
-  if (!dialogBox || !photo) {
-    throw new Error('diálogo ou foto alta sem caixa');
+  // A caixa de referência é a do contêiner do detalhe: no
+  // celular da #1156, a casca da página, que é a largura da tela.
+  const frameBox = await scope.boundingBox();
+  const photo = await largestImageFullBox(scope);
+  if (!frameBox || !photo) {
+    throw new Error('contêiner ou foto alta sem caixa');
   }
   // A altura é a do teto: o regime da #1149 é este.
   expect(Math.abs(photo.height - viewportHeight * 0.85)).toBeLessThanOrEqual(3);
-  const leftGap = photo.x - dialogBox.x;
-  const rightGap = dialogBox.x + dialogBox.width - (photo.x + photo.width);
+  const leftGap = photo.x - frameBox.x;
+  const rightGap = frameBox.x + frameBox.width - (photo.x + photo.width);
   // Sobrou faixa dos dois lados (a foto encolheu de verdade)...
   expect(leftGap).toBeGreaterThan(10);
   expect(rightGap).toBeGreaterThan(10);
@@ -304,32 +334,48 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
       content: 'Post da jornada da top bar no celular.',
     });
     await applySession(page, author);
-    const dialog = await openPost(page, postId);
+    // #1156: no celular o post aberto é uma PÁGINA (quem rola é a
+    // janela), não um diálogo — a jornada ancora no Voltar.
+    await page.goto(`/post/${postId}`);
+    const back = page.getByRole('button', { name: 'Voltar' });
+    await expect(back).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
+      0,
+    );
 
-    await expect(dialog.getByRole('button', { name: 'Voltar' })).toBeVisible();
-    await expect(dialog.getByText('Publicação', { exact: true })).toBeVisible();
+    await expect(page.getByText('Publicação', { exact: true })).toBeVisible();
     // O X do desktop não aparece no celular.
     await expect(
-      dialog.getByRole('button', { name: 'Fechar publicação' }),
+      page.getByRole('button', { name: 'Fechar publicação' }),
     ).toBeHidden();
 
-    // Geometria da emenda #1108: a barra é colada no topo e nas
-    // laterais do diálogo (que no celular é a tela inteira), sem
-    // padding, com 46px de altura total e a divisória fina de
-    // 1px logo abaixo dela, encostada no conteúdo.
-    const dialogBox = await dialog.boundingBox();
-    const bar = await topBarBox(dialog);
-    if (!dialogBox || !bar) {
-      throw new Error('diálogo ou barra do celular sem caixa');
+    // Geometria da emenda #1108: a barra é colada nas laterais da
+    // tela, sem padding, com 46px de altura total e a divisória
+    // fina de 1px logo abaixo dela, encostada no conteúdo. Na
+    // página da #1156 ela abre logo abaixo da navbar do app, que
+    // segue visível com o post aberto, como em qualquer página.
+    const bar = await topBarBox(page.locator('body'));
+    if (!bar) {
+      throw new Error('barra do celular sem caixa');
     }
-    expect(Math.abs(bar.y - dialogBox.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(bar.x - dialogBox.x)).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(bar.x + bar.width - (dialogBox.x + dialogBox.width)),
-    ).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.x + bar.width - 390)).toBeLessThanOrEqual(1);
     expect(Math.round(bar.height)).toBe(46);
     expect(bar.borderBottomWidth).toBe('1px');
-    const article = dialog.locator('article').first();
+    const headerBox = await page
+      .locator('header:visible')
+      .first()
+      .boundingBox();
+    if (!headerBox) {
+      throw new Error('navbar do app sem caixa');
+    }
+    expect(
+      Math.abs(bar.y - (headerBox.y + headerBox.height)),
+    ).toBeLessThanOrEqual(2);
+    // O article é o do detalhe, dentro da casca da página: o
+    // article do feed continua montado atrás (fora de cena) e o
+    // `.first()` da página casava com ele.
+    const article = mobileDetailScope(page).locator('article').first();
     await expect(article).toBeVisible();
     const articleBox = await article.boundingBox();
     if (!articleBox) {
@@ -337,9 +383,9 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     }
     expect(articleBox.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
 
-    await dialog.getByRole('button', { name: 'Voltar' }).click();
-    await expect(dialog).toBeHidden();
+    await back.click();
     await expect(page).toHaveURL(/\/feed/);
+    await expect(article).toBeHidden();
   });
 
   test('desktop: sem barra, o X simples no canto fecha @smoke', async ({
@@ -419,12 +465,13 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
 
     // Detalhe no celular (#1148): a bolinha também fica DENTRO
     // da foto, no estilo do feed — a caixa dela está contida na
-    // caixa da foto, como no PC e no feed.
+    // caixa da foto, como no PC e no feed. Desde a #1156 o
+    // detalhe do celular é a página do post, sem diálogo.
     await page.setViewportSize({ width: 390, height: 844 });
-    const mobileDialog = await openPost(page, postId);
-    const mobileDot = mobileDialog.getByRole('button', { name: 'Foto 1' });
+    const mobileScope = await openPostOnMobile(page, postId);
+    const mobileDot = mobileScope.getByRole('button', { name: 'Foto 1' });
     await expect(mobileDot).toBeVisible();
-    const mobileImgBox = await largestImageBox(mobileDialog);
+    const mobileImgBox = await largestImageBox(mobileScope);
     const mobileDotBox = await mobileDot.boundingBox();
     if (!mobileImgBox || !mobileDotBox) {
       throw new Error('foto ou bolinha do celular sem caixa');
@@ -433,8 +480,8 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     expect(mobileDotBox.y + mobileDotBox.height).toBeLessThanOrEqual(
       mobileImgBox.y + mobileImgBox.height + 2,
     );
-    await mobileDialog.getByRole('button', { name: 'Voltar' }).click();
-    await expect(mobileDialog).toBeHidden();
+    await mobileScope.getByRole('button', { name: 'Voltar' }).click();
+    await expect(mobileScope).toBeHidden();
   });
 });
 
@@ -455,10 +502,10 @@ test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
     await addTallPhoto(author, galleryId, 'alta-um.png');
     await addTallPhoto(author, galleryId, 'alta-dois.png');
     await serveRealTallPhotos(page, await postImageUrls(author, galleryId));
-    const galleryDialog = await openPost(page, galleryId);
-    await expectCenteredTallPhoto(galleryDialog, 844);
-    await galleryDialog.getByRole('button', { name: 'Voltar' }).click();
-    await expect(galleryDialog).toBeHidden();
+    const galleryScope = await openPostOnMobile(page, galleryId);
+    await expectCenteredTallPhoto(galleryScope, 844);
+    await galleryScope.getByRole('button', { name: 'Voltar' }).click();
+    await expect(galleryScope).toBeHidden();
 
     // Foto única: o mesmo contrato no caminho sem carrossel — o
     // elemento da imagem encolhe pelo teto e centra na moldura.
@@ -468,10 +515,10 @@ test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
     });
     await addTallPhoto(author, singleId, 'alta-unica.png');
     await serveRealTallPhotos(page, await postImageUrls(author, singleId));
-    const singleDialog = await openPost(page, singleId);
-    await expectCenteredTallPhoto(singleDialog, 844);
-    await singleDialog.getByRole('button', { name: 'Voltar' }).click();
-    await expect(singleDialog).toBeHidden();
+    const singleScope = await openPostOnMobile(page, singleId);
+    await expectCenteredTallPhoto(singleScope, 844);
+    await singleScope.getByRole('button', { name: 'Voltar' }).click();
+    await expect(singleScope).toBeHidden();
   });
 });
 
@@ -495,16 +542,16 @@ test.describe('post aberto — selo de visualizações e bolinhas (#1159)', () =
     await addExtremePhoto(author, postId, 'extrema-dois.png');
     await addExtremePhoto(author, postId, 'extrema-tres.png');
     await serveRealExtremePhotos(page, await postImageUrls(author, postId));
-    const dialog = await openPost(page, postId);
+    const scope = await openPostOnMobile(page, postId);
 
     // A moldura assentou no regime estreito: foto medida, altura
     // no teto de 85vh e largura bem abaixo da largura da tela.
     await expect
-      .poll(async () => (await largestImageFullBox(dialog))?.height ?? 0, {
+      .poll(async () => (await largestImageFullBox(scope))?.height ?? 0, {
         timeout: 15_000,
       })
       .toBeGreaterThan(844 * 0.8);
-    const photo = await largestImageFullBox(dialog);
+    const photo = await largestImageFullBox(scope);
     if (!photo) {
       throw new Error('foto extrema sem caixa');
     }
@@ -512,20 +559,20 @@ test.describe('post aberto — selo de visualizações e bolinhas (#1159)', () =
 
     // A precondição do defeito: o selo de visualizações do
     // próprio post está presente dentro da moldura.
-    await expect(dialog.getByLabel(/Visualizações:/)).toBeVisible();
+    await expect(scope.getByLabel(/Visualizações:/)).toBeVisible();
 
     // O toque cai nas bolinhas, não no selo: a navegação anda
     // pelas três fotos e volta, com o selo no lugar.
     const dot = (n: number) =>
-      dialog.getByRole('button', { name: new RegExp(`^foto ${n}$`, 'i') });
+      scope.getByRole('button', { name: new RegExp(`^foto ${n}$`, 'i') });
     await dot(2).click();
     await expect(dot(2)).toHaveAttribute('aria-current', 'true');
-    await expect(dialog.getByText('2/3')).toBeVisible();
+    await expect(scope.getByText('2/3')).toBeVisible();
     await dot(3).click();
     await expect(dot(3)).toHaveAttribute('aria-current', 'true');
-    await expect(dialog.getByText('3/3')).toBeVisible();
+    await expect(scope.getByText('3/3')).toBeVisible();
     await dot(1).click();
     await expect(dot(1)).toHaveAttribute('aria-current', 'true');
-    await expect(dialog.getByText('1/3')).toBeVisible();
+    await expect(scope.getByText('1/3')).toBeVisible();
   });
 });

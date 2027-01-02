@@ -10,11 +10,30 @@ import {
   type E2eUser,
 } from './helpers';
 
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura). O fundo
+ * sai de cena, então procurar dentro da casca é o equivalente
+ * ao escopo do diálogo.
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
 async function openPost(page: Page, id: string) {
   await page.goto(`/post/${id}`);
-  const dialog = page.getByRole('dialog', { name: /publicação/i });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  const detail = detailScope(page);
+  await expect(detail).toBeVisible();
+  return detail;
 }
 
 /**
@@ -130,7 +149,7 @@ test.describe('feed e publicações', () => {
 
     // Abre a publicação criada pelo feed: a URL usa o publicId.
     await page.getByText(title).first().click();
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible();
     const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
     expect(publicId).toBeTruthy();
@@ -148,7 +167,29 @@ test.describe('feed e publicações', () => {
     };
     expect(created.imageURL).toBeTruthy();
     expect(created.imageURL).not.toContain('w_1600');
-    await expect(detail.locator('img').first()).toBeVisible();
+    // A foto é o img da URL salva dentro do article do detalhe:
+    // no modo página (#1156) a casca também abriga a navbar do
+    // app, e o primeiro img dela é a logo; dentro do article, o
+    // primeiro img é o avatar do autor. A URL mira a foto mesma.
+    const photo = detail
+      .locator('article')
+      .locator(`img[src="${created.imageURL}"]`);
+    // O PostImage do detalhe não tem aspect-ratio nem dimensões
+    // antes da carga: a caixa nasce vazia e o toBeVisible lê
+    // "hidden" até o download terminar, e a foto de ~9,7MB passa
+    // do orçamento esperando a caixa nascer. Espera a carga real
+    // primeiro (o idioma das specs de moldura): naturalWidth > 0
+    // afirma que a foto em resolução real carregou, que é o
+    // assunto deste teste; só então a visibilidade é conferida.
+    await expect
+      .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+        // Same 30s budget as the large photo upload above: the
+        // full-resolution download can outlast the default poll
+        // timeout on a slow suite.
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(0);
+    await expect(photo).toBeVisible();
   });
 
   test('prévia abaixo do texto, sem etapa de recorte, e capa quadrada no feed após recarregar @smoke', async ({
@@ -202,9 +243,7 @@ test.describe('feed e publicações', () => {
     await expect(page.getByText(title)).toBeVisible();
 
     await page.getByText(title).first().click();
-    await expect(
-      page.getByRole('dialog', { name: /publicação/i }),
-    ).toBeVisible();
+    await expect(detailScope(page)).toBeVisible();
     const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
     expect(publicId).toBeTruthy();
     const detailResponse = await fetch(`${API_URL}/posts/${publicId}`, {
@@ -220,14 +259,15 @@ test.describe('feed e publicações', () => {
     // segue com a foto inteira da #709). O encaixe dentro da
     // moldura é o híbrido da #857: foto inteira (contain) de 4:5
     // para cima, cover no retrato extremo, decidido pela proporção
-    // medida no carregamento. A stack E2E não serve os bytes da
-    // imagem (o stub devolve URL local sem conteúdo), então a foto
-    // nunca carrega, a proporção fica sem medida e o fit estável
-    // aqui é o padrão cover; os casos da regra híbrida (16:9 e 4:5
-    // inteiras, 9:16 cortada) são cobertos pelos testes de
-    // componente com dimensões naturais simuladas (#857). Os sinais
-    // estáveis são o fit e a geometria da caixa: o aspect-ratio
-    // reserva o quadrado mesmo sem a foto carregar.
+    // medida no carregamento. A stack E2E serve os bytes reais da
+    // foto (o stub os guarda no volume compartilhado, #1156), a
+    // foto deste post é quadrada e a proporção medida (1) cai no
+    // contain da #857 — que na moldura quadrada preenche igual ao
+    // cover, sem faixa nenhuma, como a própria regra documenta.
+    // Os demais casos da regra híbrida (16:9 e 4:5 inteiras, 9:16
+    // cortada) são cobertos pelos testes de componente com
+    // dimensões naturais simuladas (#857). Os sinais estáveis são
+    // o fit e a geometria da caixa.
     const readCover = async () => {
       const cover = page.locator(`img[src="${created.imageURL}"]`);
       await expect(cover).toBeAttached();
@@ -241,14 +281,14 @@ test.describe('feed e publicações', () => {
     };
     await page.goto('/feed');
     const first = await readCover();
-    expect(first.fit).toBe('cover');
+    expect(first.fit).toBe('contain');
     expect(Math.abs(first.box.width - first.box.height)).toBeLessThanOrEqual(1);
 
     // E continua quadrada depois de recarregar (veio da API, não do
     // composer).
     await page.reload();
     const reloaded = await readCover();
-    expect(reloaded.fit).toBe('cover');
+    expect(reloaded.fit).toBe('contain');
     expect(
       Math.abs(reloaded.box.width - reloaded.box.height),
     ).toBeLessThanOrEqual(1);
@@ -461,7 +501,7 @@ test.describe('feed e publicações', () => {
 
     // Na publicação aberta, o mesmo carrossel em tamanho maior.
     await card.getByText(title).first().click();
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible();
     await activeDot(detail, 1);
     await expect(detail.getByText('1/3')).toBeVisible();
@@ -719,7 +759,7 @@ test.describe('feed e publicações', () => {
 
     // Recarregar traz o mesmo estado do servidor: placeholder + fio.
     await page.reload();
-    const reopened = page.getByRole('dialog', { name: /publicação/i });
+    const reopened = detailScope(page);
     await expect(reopened.getByText('Comentário removido')).toBeVisible({
       timeout: 20_000,
     });
@@ -789,7 +829,7 @@ test.describe('feed e publicações', () => {
     // Persiste apos recarregar: reacao vem do servidor, nao do
     // estado otimista da tela.
     await page.reload();
-    const reopened = page.getByRole('dialog', { name: /publicação/i });
+    const reopened = detailScope(page);
     await expect(reopened).toBeVisible();
     await expect(
       reopened.getByRole('button', { name: /remover reação/i }),
@@ -862,6 +902,37 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
+    // No celular, enquanto a resposta está aberta o menu inferior
+    // fica escondido e não volta por cima do campo (#1156, decisão
+    // de 2026-12-31). A medição é geométrica, direto no DOM: com o
+    // campo de resposta focado, a barra nem é renderizada (ela some
+    // com campo de texto focado, para não disputar com o teclado) e
+    // a barra da casca do post não entra na árvore de
+    // acessibilidade — as medições por papel esperavam para sempre
+    // um elemento que não existe nesse estado. O que a decisão
+    // pede é que nenhuma barra inferior esteja dentro da tela:
+    // fora do DOM ou traduzida para além da borda, as duas formas
+    // valem; quem prova que a barra existe e recolhe no uso normal
+    // é a suíte de navegação do celular.
+    if (testInfo.project.name === 'mobile-chromium') {
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() => {
+              const bars = Array.from(
+                document.querySelectorAll(
+                  'nav[aria-label="Navegação inferior"]',
+                ),
+              );
+              const boxes = bars
+                .map((el) => el.getBoundingClientRect())
+                .filter((rect) => rect.width > 0 && rect.height > 0);
+              return boxes.every((rect) => rect.top >= window.innerHeight);
+            }),
+          { timeout: 10_000 },
+        )
+        .toBe(true);
+    }
     await replyField().fill('Resposta da resposta E2E');
     const secondReplyPosted = page.waitForResponse(
       (response) =>
@@ -882,7 +953,7 @@ test.describe('feed e publicações', () => {
     // servidor. O fio abre pelo controle único "Responder (N)"
     // (#730) e mostra tudo no mesmo nível (#607).
     await page.reload();
-    const afterReload = page.getByRole('dialog', { name: /publicação/i });
+    const afterReload = detailScope(page);
     await expect(afterReload).toBeVisible({ timeout: 20_000 });
     await afterReload.getByRole('button', { name: 'Responder (2)' }).click();
     await expect(afterReload.getByText('Resposta na thread E2E')).toBeVisible({
@@ -1841,7 +1912,7 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
 
     // No detalhe, o mesmo arrasto de ~30% também troca.
     await card.getByText(title).first().click();
-    const detail = page.getByRole('dialog', { name: /publicação/i });
+    const detail = detailScope(page);
     await expect(detail).toBeVisible();
     await activeDot(detail, 1);
     // A foto do carrossel (não o avatar do autor): as URLs do stub

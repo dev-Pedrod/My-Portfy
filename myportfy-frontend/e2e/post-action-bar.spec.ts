@@ -7,6 +7,23 @@ import {
 } from './helpers';
 
 /**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
+/**
  * Jornada da #1066: na barra de ações do post, salvar e denunciar
  * ficam no canto direito (reações e comentários à esquerda) e todo
  * botão da barra tem tooltip. Conferido no feed e no post aberto,
@@ -133,9 +150,9 @@ test.describe('barra de ações do post (#1066)', () => {
       card.getByRole('button', { name: /Ver quem reagiu/ }),
     ).toHaveAttribute('title', 'Ver quem reagiu');
 
-    // Post aberto: a mesma barra, no cartão dentro do diálogo.
+    // Post aberto: a mesma barra, no cartão dentro do detalhe.
     await page.goto(`/post/${postId}`);
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    const dialog = detailScope(page);
     await expect(dialog).toBeVisible();
     await expectActionBar(dialog.locator('article').first());
   });

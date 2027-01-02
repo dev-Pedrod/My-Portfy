@@ -293,6 +293,67 @@ describe('PostDetailModal', () => {
     resolveDetail(post as never);
     expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
   });
+
+  // Regressão da #1156 (a jornada de rolagem da #841 estourou no
+  // CI com o feed de volta ao topo): fechar a página do post tem
+  // que devolver o fundo na posição guardada. Com o fundo
+  // escondido, a lista virtualizada (#627) mede os itens em 0 e a
+  // altura da página encolhe; a devolução imediata do cleanup é
+  // cortada pelo navegador para o documento encolhido. A posição
+  // precisa ser REAFIRMADA depois que o fundo volta (dois
+  // quadros): sem a reafirmação, este teste não vê a segunda
+  // escrita e o feed abre no topo no navegador real.
+  it('fechar a página do post reafirma a rolagem guardada depois que o fundo volta (#1156)', async () => {
+    // O fundo mora num #root irmão do portal da página.
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.appendChild(root);
+    const scrollSpy = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(() => undefined);
+    Object.defineProperty(window, 'scrollY', {
+      value: 640,
+      configurable: true,
+    });
+    try {
+      renderWithProviders(
+        <Routes>
+          <Route path="/feed" element={<p>Feed de fundo</p>} />
+          <Route path="/post/:id" element={<PostDetailModal />} />
+        </Routes>,
+        `/post/${post.publicId}`,
+      );
+
+      expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+      // A página abriu: fundo fora de cena e janela no topo.
+      expect(root.style.display).toBe('none');
+      expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+
+      scrollSpy.mockClear();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Voltar', hidden: true }),
+      );
+      expect(await screen.findByText('Feed de fundo')).toBeInTheDocument();
+      expect(root.style.display).toBe('');
+      // A devolução imediata acontece (é a que o navegador corta
+      // quando o documento está encolhido)...
+      expect(scrollSpy).toHaveBeenCalledWith(0, 640);
+      scrollSpy.mockClear();
+      // ...e a posição é reafirmada dois quadros depois, com o
+      // fundo de volta e remedido. Sem a correção, esta espera
+      // estoura: nenhuma escrita tardia existe.
+      await vi.waitFor(() => {
+        expect(scrollSpy).toHaveBeenCalledWith({
+          top: 640,
+          behavior: 'instant',
+        });
+      });
+    } finally {
+      Reflect.deleteProperty(window, 'scrollY');
+      scrollSpy.mockRestore();
+      root.remove();
+    }
+  });
 });
 
 // #1183: no PC, a abertura sem seed (link direto, notificação)

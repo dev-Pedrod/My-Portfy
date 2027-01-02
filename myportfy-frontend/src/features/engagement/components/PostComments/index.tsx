@@ -15,6 +15,7 @@ import type { PostComment } from '../../types';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { MentionTextarea } from '../../../../shared/mentions';
+import { useScrollChromeHold } from '../../../../routes/layout/scrollChrome';
 import { ReportDialog } from '../../../moderation';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { CommentSkeleton } from '../../../../shared/ui/Skeleton';
@@ -431,6 +432,10 @@ export const PostComments = ({
   const replyTarget = replyTo ? findComment(replyTo) : null;
   const stickyReplyMode = Boolean(stickyComposer) && isMobile;
   const replyMode = stickyReplyMode && replyTarget !== null;
+  // Respondendo no post aberto, o menu inferior fica escondido até
+  // a resposta sair ou ser cancelada (#1156, decisão de 2026-12-31):
+  // ele não volta por cima do campo de resposta no meio da digitação.
+  useScrollChromeHold(replyMode);
   const activeFile = replyMode ? replyImageFile : imageFile;
   const activePreview = replyMode ? replyImagePreview : imagePreview;
 

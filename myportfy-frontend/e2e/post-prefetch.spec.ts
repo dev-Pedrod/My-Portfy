@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   addPhotoToPost,
   applySession,
@@ -8,9 +8,26 @@ import {
 } from './helpers';
 
 /**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
+/**
  * Jornada do prefetch por intenção (#629): parar o mouse sobre o
  * card antecipa os dados do detalhe; o clique em seguida abre o
- * modal já com o conteúdo, sem nova espera.
+ * detalhe já com o conteúdo, sem nova espera.
  *
  * O feed Geral é compartilhado pela suíte e os workers publicam em
  * paralelo (#1182): a jornada lê o feed Seguindo de um visitante
@@ -72,7 +89,7 @@ test.describe('prefetch por intenção', () => {
     // conteúdo: o clique vai no título do post.
     await card.getByText(title).click();
     await expect(
-      page.getByRole('dialog').getByText('Conteúdo antecipado pelo hover.'),
+      detailScope(page).getByText('Conteúdo antecipado pelo hover.'),
     ).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 
 import { API_URL, applySession, createConfirmedUser } from './helpers';
@@ -230,9 +230,26 @@ test.describe('ajuste da foto no post (#1014)', () => {
   });
 });
 
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
 async function openPost(page: Page, id: string) {
   await page.goto(`/post/${id}`);
-  const dialog = page.getByRole('dialog', { name: /publicação/i });
+  const dialog = detailScope(page);
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   return dialog;
 }

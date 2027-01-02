@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   API_URL,
   addPhotoToPost,
@@ -7,6 +7,23 @@ import {
   createPostViaApi,
   ensurePortfolioViaApi,
 } from './helpers';
+
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
 
 test.describe('busca e notificações', () => {
   test('busca encontra usuário, publicação e portfólio @smoke', async ({
@@ -162,7 +179,7 @@ test.describe('busca e notificações', () => {
 
     // Abrir a publicação a partir da busca abre o detalhe.
     await posts.getByText(`Componente ${term}`).click();
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    const dialog = detailScope(page);
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(`Postagem renderizada pelo componente do feed ${term}`),
@@ -348,7 +365,7 @@ test.describe('busca e notificações', () => {
     // Visitante comenta pela tela.
     await applySession(page, visitor);
     await page.goto(`/post/${id}`);
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    const dialog = detailScope(page);
     await dialog
       .getByLabel(/novo comentário/i)
       .fill('Comentário que gera notificação');
@@ -378,10 +395,10 @@ test.describe('busca e notificações', () => {
         `/post/${publicId}\\?comment=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`,
       ),
     );
-    // O modal do post abre pelo deep link já mostrando o comentário
-    // da notificação (#607: a lista de comentários lê o contrato
-    // plano da #606).
-    const openedDialog = page.getByRole('dialog', { name: /publicação/i });
+    // O detalhe do post abre pelo deep link já mostrando o
+    // comentário da notificação (#607: a lista de comentários lê
+    // o contrato plano da #606).
+    const openedDialog = detailScope(page);
     await expect(openedDialog).toBeVisible();
     await expect(
       openedDialog.getByText('Comentário que gera notificação'),
@@ -471,7 +488,7 @@ test.describe('busca e notificações', () => {
     // Visitante comenta pela tela: é o comentário que será respondido.
     await applySession(page, visitor);
     await page.goto(`/post/${id}`);
-    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    const dialog = detailScope(page);
     await dialog
       .getByLabel(/novo comentário/i)
       .fill('Comentário que recebe resposta');
@@ -484,7 +501,7 @@ test.describe('busca e notificações', () => {
     // notificação de resposta para o visitante.
     await applySession(page, author);
     await page.goto(`/post/${id}`);
-    const authorDialog = page.getByRole('dialog', { name: /publicação/i });
+    const authorDialog = detailScope(page);
     await authorDialog
       .getByRole('button', { name: /^responder$/i })
       .first()
@@ -533,7 +550,7 @@ test.describe('busca e notificações', () => {
 
     // #650: o fio abre sozinho — a resposta está visível sem clicar
     // no "(N)", rolada para a vista e destacada.
-    const openedDialog = page.getByRole('dialog', { name: /publicação/i });
+    const openedDialog = detailScope(page);
     await expect(openedDialog).toBeVisible();
     await expect(
       openedDialog.getByText('Resposta que gera notificação'),
