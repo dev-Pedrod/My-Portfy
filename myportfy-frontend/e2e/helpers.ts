@@ -175,9 +175,12 @@ export async function confirmEmail(user: E2eUser): Promise<void> {
   if (!token) throw new Error(`link de confirmação sem token: ${link}`);
   // #1225: GET não consome token; a confirmação é o POST, igual ao
   // clique no botão da página de confirmação.
-  const response = await api(`/users/confirm-account?token=${encodeURIComponent(token)}`, {
-    method: 'POST',
-  });
+  const response = await api(
+    `/users/confirm-account?token=${encodeURIComponent(token)}`,
+    {
+      method: 'POST',
+    },
+  );
   await expectOk(response, `confirmação de ${user.username}`);
 }
 
