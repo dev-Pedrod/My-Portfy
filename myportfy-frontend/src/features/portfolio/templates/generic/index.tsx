@@ -53,9 +53,6 @@ import {
   deleteMyPreset,
   getMyPosts,
   getMyPresets,
-  uploadPortfolioCardImage,
-  uploadPortfolioLogo,
-  uploadPortfolioPhoto,
   type MyPost,
   type MyPreset,
 } from '../../api/portfolio';
@@ -96,9 +93,19 @@ import {
 import {
   PORTFOLIO_LIMITS,
   isHttpUrl,
-  safeHttpUrl,
+  previewImageUrl,
   validatePortfolioFields,
 } from '../../validation';
+import {
+  dropStalePendingUrls,
+  isPendingImageUrl,
+  logoFileError,
+  photoFileError,
+  releasePendingImage,
+  releaseUnreferencedPendingImages,
+  resolvePendingImages,
+  stagePendingImage,
+} from './pending-images';
 import {
   SOCIAL_NETWORKS,
   isValidSocialUrl,
@@ -192,17 +199,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const savedSnapshot = useRef<Portfolio | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
   const cardImageInputRef = useRef<HTMLInputElement>(null);
   const cardImageTarget = useRef<{ section: number; item: number } | null>(
     null,
   );
-  const [uploadingCardImage, setUploadingCardImage] = useState<string | null>(
-    null,
-  );
   const logoInputRef = useRef<HTMLInputElement>(null);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [postSearch, setPostSearch] = useState('');
   const [myPosts, setMyPosts] = useState<MyPost[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
@@ -282,7 +284,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         const baseMatches =
           base !== null && JSON.stringify(base) === JSON.stringify(data);
         if (baseMatches) {
-          setPortfolio(draft);
+          setPortfolio(dropStalePendingUrls(draft));
           setDirty(true);
           return;
         }
@@ -839,68 +841,49 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
    * rascunho (ajustes resetados para o padrão) e só vira pública no
    * Salvar (PUT /templates/me).
    */
-  const handlePhotoFile = async (file: File | undefined) => {
-    if (!file || uploadingPhoto) return;
-    setUploadingPhoto(true);
-    try {
-      const photoUrl = await uploadPortfolioPhoto(file);
-      update({ photoUrl, ...clearedPhotoAdjustment });
-      showToast('Foto enviada! Ajuste e salve para publicar.', true);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(
-          error,
-          'Não foi possível enviar a foto. Use PNG, JPG ou WebP de até 15MB.',
-        ),
-        false,
-      );
-    } finally {
-      setUploadingPhoto(false);
-      if (photoInputRef.current) photoInputRef.current.value = '';
+  // Anexar nao envia nada (#1230): o arquivo fica pendente e a
+  // previa usa a URL local; o envio acontece so dentro do Salvar.
+  const handlePhotoFile = (file: File | undefined) => {
+    if (!file) return;
+    const error = photoFileError(file);
+    if (error) {
+      showToast(error, false);
+      return;
     }
+    const url = stagePendingImage(file, 'photo', portfolio?.photoUrl);
+    update({ photoUrl: url, ...clearedPhotoAdjustment });
+    showToast('Foto pronta. Salve para publicar.', true);
   };
 
-  /** Foto editada no editor visual: sobe e entra no rascunho. */
   const handleEditedPhoto = async (file: File) => {
-    const photoUrl = await uploadPortfolioPhoto(file);
-    update({
-      photoUrl,
-      photoZoom: null,
-      photoPositionX: null,
-      photoPositionY: null,
-      photoSize: null,
-      photoRotation: null,
-    });
-    showToast('Foto editada! Salve para publicar.', true);
+    const error = photoFileError(file);
+    if (error) {
+      showToast(error, false);
+      return;
+    }
+    const url = stagePendingImage(file, 'photo', portfolio?.photoUrl);
+    update({ photoUrl: url });
+    setPhotoEditorOpen(false);
+    showToast('Foto pronta. Salve para publicar.', true);
   };
 
-  /**
-   * Trocar a foto de um card: upload com qualidade de card/retina,
-   * URL entra no item do rascunho e só publica no Salvar. Arquivo
-   * inválido mantém a foto anterior do card.
-   */
-  const handleCardImageFile = async (file: File | undefined) => {
+  const handleCardImageFile = (file: File | undefined) => {
     const target = cardImageTarget.current;
-    if (!file || !target || uploadingCardImage) return;
-    setUploadingCardImage(`${target.section}-${target.item}`);
-    try {
-      const imageUrl = await uploadPortfolioCardImage(file);
-      // Trocar a imagem reseta o ajuste de recorte (#519).
-      patchItem(target.section, target.item, { imageUrl, ...clearedCardCrop });
-      showToast('Foto do card enviada! Salve para publicar.', true);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(
-          error,
-          'Não foi possível enviar a foto do card. Use PNG, JPG ou WebP de até 15MB.',
-        ),
-        false,
-      );
-    } finally {
-      setUploadingCardImage(null);
-      cardImageTarget.current = null;
-      if (cardImageInputRef.current) cardImageInputRef.current.value = '';
+    cardImageTarget.current = null;
+    if (cardImageInputRef.current) cardImageInputRef.current.value = '';
+    if (!file || !target || !portfolio) return;
+    const error = photoFileError(file);
+    if (error) {
+      showToast(error, false);
+      return;
     }
+    const item = portfolio.sections[target.section]?.items[target.item];
+    const url = stagePendingImage(file, 'card', item?.imageUrl);
+    patchItem(target.section, target.item, {
+      imageUrl: url,
+      ...clearedCardCrop,
+    });
+    showToast('Foto do card pronta. Salve para publicar.', true);
   };
 
   const openCardImagePicker = (section: number, item: number) => {
@@ -909,32 +892,22 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   /**
-   * Upload da logo em imagem: o back valida/sanitiza (SVG) e hospeda;
-   * a URL entra no rascunho e só vira pública no Salvar. Arquivo
-   * inválido mantém a logo anterior.
+   * Logo em imagem (#1230): anexar só registra a pendência e a
+   * prévia local; a validação pesada (SVG sanitizado) e a
+   * hospedagem acontecem no Salvar, no envio ao servidor.
    */
-  const handleLogoFile = async (file: File | undefined) => {
-    if (!file || uploadingLogo) return;
-    setUploadingLogo(true);
-    try {
-      const logoImageUrl = await uploadPortfolioLogo(file);
-      update({ logoImageUrl });
-      showToast('Logo enviada! Salve para publicar.', true);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(
-          error,
-          'Não foi possível enviar a logo. Use PNG, JPG, WebP de até 15MB ou SVG de até 512KB.',
-        ),
-        false,
-      );
-    } finally {
-      setUploadingLogo(false);
-      if (logoInputRef.current) logoInputRef.current.value = '';
+  const handleLogoFile = (file: File | undefined) => {
+    if (!file) return;
+    const error = logoFileError(file);
+    if (error) {
+      showToast(error, false);
+      return;
     }
+    const url = stagePendingImage(file, 'logo', portfolio?.logoImageUrl);
+    update({ logoImageUrl: url });
+    showToast('Logo pronta. Salve para publicar.', true);
   };
 
-  /** Arrastar no preview move a foto: delta em px vira % do preview. */
   const handlePhotoDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!portfolio) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -1027,6 +1000,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     hasInvalidProjectLink,
     hasInvalidSocialLink,
     saveMutation,
+    resolvePendingImages,
     setPortfolio,
     savedSnapshot,
     historyPast,
@@ -1046,6 +1020,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     const saved = savedSnapshot.current ?? query.data;
     setConfirmingDiscard(false);
     if (!saved) return;
+    releaseUnreferencedPendingImages(saved);
     setPortfolio(saved);
     setDirty(false);
     historyPast.current = [];
@@ -1423,27 +1398,23 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               <Styled.PhotoActions>
                 <Styled.SmallButton
                   type="button"
-                  disabled={
-                    uploadingCardImage === `${sectionIndex}-${openItem}`
-                  }
                   onClick={() => openCardImagePicker(sectionIndex, openItem)}
                 >
                   <FaCamera aria-hidden="true" />
-                  {uploadingCardImage === `${sectionIndex}-${openItem}`
-                    ? 'Enviando foto...'
-                    : item.imageUrl
-                      ? 'Trocar foto do card'
-                      : 'Adicionar foto do card'}
+                  {item.imageUrl
+                    ? 'Trocar foto do card'
+                    : 'Adicionar foto do card'}
                 </Styled.SmallButton>
                 {item.imageUrl && (
                   <Styled.SmallButton
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      releasePendingImage(item.imageUrl);
                       patchItem(sectionIndex, openItem, {
                         imageUrl: null,
                         ...clearedCardCrop,
-                      })
-                    }
+                      });
+                    }}
                   >
                     <FaTrashAlt aria-hidden="true" /> Remover foto do card
                   </Styled.SmallButton>
@@ -1766,7 +1737,6 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     portfolio,
     editing,
     location,
-    uploadingCardImage,
     postSearch,
     myPosts,
     postsLoading,
@@ -1812,9 +1782,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           data-editing={editing ? 'true' : undefined}
         >
           <span className="brand">
-            {safeHttpUrl(portfolio.logoImageUrl) ? (
+            {previewImageUrl(portfolio.logoImageUrl) ? (
               <Styled.LogoImage
-                src={safeHttpUrl(portfolio.logoImageUrl) ?? undefined}
+                src={previewImageUrl(portfolio.logoImageUrl) ?? undefined}
                 alt={
                   portfolio.logoImageAlt?.trim() ||
                   `Logo de ${portfolio.displayName ?? 'portfólio'}`
@@ -2383,17 +2353,28 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.EditorField>
               URL da foto
               <input
-                value={portfolio.photoUrl ?? ''}
+                value={
+                  isPendingImageUrl(portfolio.photoUrl)
+                    ? ''
+                    : (portfolio.photoUrl ?? '')
+                }
                 placeholder="https://..."
                 maxLength={PORTFOLIO_LIMITS.photoUrl}
                 aria-invalid={fieldErrors.photoUrl ? true : undefined}
                 aria-describedby={
                   fieldErrors.photoUrl ? 'pf-photo-url-error' : undefined
                 }
-                onChange={(event) =>
-                  update({ photoUrl: event.target.value || null })
-                }
+                onChange={(event) => {
+                  // Digitar uma URL substitui a foto escolhida (#1230).
+                  releasePendingImage(portfolio.photoUrl);
+                  update({ photoUrl: event.target.value || null });
+                }}
               />
+              {isPendingImageUrl(portfolio.photoUrl) && (
+                <Styled.FieldHint>
+                  Foto escolhida neste aparelho. Ela sobe ao salvar.
+                </Styled.FieldHint>
+              )}
               {fieldErrors.photoUrl && (
                 <Styled.FieldError id="pf-photo-url-error" role="alert">
                   {fieldErrors.photoUrl}
@@ -2401,7 +2382,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               )}
             </Styled.EditorField>
 
-            {safeHttpUrl(portfolio.photoUrl) && (
+            {previewImageUrl(portfolio.photoUrl) && (
               <Styled.PhotoPreview
                 data-shape={resolvePhotoShape(portfolio)}
                 role="img"
@@ -2412,7 +2393,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 onPointerCancel={handlePhotoDragEnd}
               >
                 <img
-                  src={safeHttpUrl(portfolio.photoUrl) ?? undefined}
+                  src={previewImageUrl(portfolio.photoUrl) ?? undefined}
                   alt=""
                   draggable={false}
                   style={
@@ -2429,22 +2410,18 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.PhotoActions>
               <Styled.SmallButton
                 type="button"
-                disabled={uploadingPhoto}
                 onClick={() => photoInputRef.current?.click()}
               >
                 <FaUpload aria-hidden="true" />
-                {uploadingPhoto
-                  ? 'Enviando foto...'
-                  : portfolio.photoUrl
-                    ? 'Trocar foto'
-                    : 'Enviar foto'}
+                {portfolio.photoUrl ? 'Trocar foto' : 'Enviar foto'}
               </Styled.SmallButton>
               {portfolio.photoUrl && (
                 <Styled.SmallButton
                   type="button"
-                  onClick={() =>
-                    update({ photoUrl: null, ...clearedPhotoAdjustment })
-                  }
+                  onClick={() => {
+                    releasePendingImage(portfolio.photoUrl);
+                    update({ photoUrl: null, ...clearedPhotoAdjustment });
+                  }}
                 >
                   <FaTrashAlt aria-hidden="true" /> Remover foto
                 </Styled.SmallButton>
@@ -2457,7 +2434,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   <FaUndoAlt aria-hidden="true" /> Restaurar padrão
                 </Styled.SmallButton>
               )}
-              {safeHttpUrl(portfolio.photoUrl) && (
+              {previewImageUrl(portfolio.photoUrl) && (
                 <Styled.SmallButton
                   type="button"
                   onClick={() => setPhotoEditorOpen(true)}
@@ -2470,12 +2447,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 aria-label="Enviar foto do portfólio"
-                onChange={(event) =>
-                  void handlePhotoFile(event.target.files?.[0])
-                }
+                onChange={(event) => handlePhotoFile(event.target.files?.[0])}
               />
             </Styled.PhotoActions>
-            {safeHttpUrl(portfolio.photoUrl) && (
+            {previewImageUrl(portfolio.photoUrl) && (
               <>
                 <Styled.FieldHint>
                   Arraste a foto na pré-visualização ou use os controles.
@@ -2623,10 +2598,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 }
               />
             </Styled.EditorField>
-            {safeHttpUrl(portfolio.logoImageUrl) && (
+            {previewImageUrl(portfolio.logoImageUrl) && (
               <Styled.LogoPreview>
                 <img
-                  src={safeHttpUrl(portfolio.logoImageUrl) ?? undefined}
+                  src={previewImageUrl(portfolio.logoImageUrl) ?? undefined}
                   alt={
                     portfolio.logoImageAlt?.trim() ||
                     `Logo de ${portfolio.displayName ?? 'portfólio'}`
@@ -2640,27 +2615,23 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.PhotoActions>
               <Styled.SmallButton
                 type="button"
-                disabled={uploadingLogo}
                 onClick={() => logoInputRef.current?.click()}
               >
                 <FaUpload aria-hidden="true" />
-                {uploadingLogo
-                  ? 'Enviando logo...'
-                  : portfolio.logoImageUrl
-                    ? 'Trocar logo'
-                    : 'Enviar logo'}
+                {portfolio.logoImageUrl ? 'Trocar logo' : 'Enviar logo'}
               </Styled.SmallButton>
               {portfolio.logoImageUrl && (
                 <Styled.SmallButton
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    releasePendingImage(portfolio.logoImageUrl);
                     update({
                       logoImageUrl: null,
                       logoImageAlt: null,
                       logoImageHeight: null,
                       logoAlignment: null,
-                    })
-                  }
+                    });
+                  }}
                 >
                   <FaTrashAlt aria-hidden="true" /> Remover logo
                 </Styled.SmallButton>
@@ -2670,9 +2641,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
                 aria-label="Enviar logo do portfólio"
-                onChange={(event) =>
-                  void handleLogoFile(event.target.files?.[0])
-                }
+                onChange={(event) => handleLogoFile(event.target.files?.[0])}
               />
             </Styled.PhotoActions>
             <Styled.FieldHint>
@@ -2862,12 +2831,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         aria-label="Enviar foto do card"
-        onChange={(event) => void handleCardImageFile(event.target.files?.[0])}
+        onChange={(event) => handleCardImageFile(event.target.files?.[0])}
       />
-      {photoEditorOpen && safeHttpUrl(portfolio.photoUrl) && (
+      {photoEditorOpen && previewImageUrl(portfolio.photoUrl) && (
         <Suspense fallback={null}>
           <PhotoEditor
-            photoUrl={safeHttpUrl(portfolio.photoUrl) as string}
+            photoUrl={previewImageUrl(portfolio.photoUrl) as string}
             shape={resolvePhotoShape(portfolio)}
             onShapeChange={(photoShape) => update({ photoShape })}
             onApply={handleEditedPhoto}

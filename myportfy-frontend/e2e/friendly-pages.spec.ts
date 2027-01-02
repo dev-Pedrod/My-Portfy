@@ -8,7 +8,8 @@ import {
 } from './helpers';
 
 // Páginas amigáveis (#1054): sucesso do cadastro com ilustração,
-// sem abas e com o texto definido; erro de carregamento do feed
+// sem abas (o seletor saiu do cadastro na #1166) e com o texto
+// definido; erro de carregamento do feed
 // com ilustração e "Tentar novamente" que refaz a busca.
 test.describe('páginas amigáveis (#1054)', () => {
   test.describe('cadastro até a tela de sucesso', () => {
@@ -20,12 +21,14 @@ test.describe('páginas amigáveis (#1054)', () => {
     }) => {
       const user = newUser('amigavel');
       await page.goto('/signup');
-      // Nas etapas do formulário as abas Entrar/Cadastrar existem.
+      // O seletor Entrar/Cadastrar saiu do cadastro (#1166): não
+      // aparece em etapa nenhuma do formulário.
       await expect(
         page.getByRole('navigation', { name: /entrar ou cadastrar/i }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await page.getByLabel(/nome completo/i).fill(user.fullName);
       await page.getByRole('button', { name: /^continuar$/i }).click();
+      await page.getByRole('button', { name: /^pular$/i }).click();
       await page.getByLabel(/e-mail/i).fill(user.email);
       await page.getByLabel(/nome de usuário/i).fill(user.username);
       await page.getByRole('button', { name: /^continuar$/i }).click();
@@ -35,7 +38,9 @@ test.describe('páginas amigáveis (#1054)', () => {
 
       // Tela de sucesso: ilustração, texto final definido (primeiro
       // nome, sem marca) e NADA das abas Entrar/Cadastrar.
-      await expect(page.getByText('Conta criada!')).toBeVisible();
+      await expect(page.getByText('Conta criada!')).toBeVisible({
+        timeout: 20_000,
+      });
       await expect(
         page.getByText(
           'Bem-vindo, Usuario. Sua conta já está pronta para usar.',

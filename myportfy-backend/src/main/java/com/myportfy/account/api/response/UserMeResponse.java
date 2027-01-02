@@ -68,6 +68,13 @@ public class UserMeResponse {
     private String biography;
 
     /**
+     * Escolha de avatar da conta (#1166): a tela de perfil a lê para
+     * marcar o avatar atual no painel de escolha e o front resolve
+     * foto > avatar > bolinha a partir dela nas demais telas.
+     */
+    private String avatarChoice;
+
+    /**
      * Versão do locking otimista (#665): só existe neste DTO da
      * própria conta — é ela que a tela de perfil devolve no PUT
      * /users/me. O UserResponse público nunca a carrega.
@@ -98,7 +105,8 @@ public class UserMeResponse {
             Long version,
             com.myportfy.account.domain.ViewCountVisibility viewCountVisibility,
             LocalDateTime createdAt,
-            String pendingEmail) {
+            String pendingEmail,
+            String avatarChoice) {
         this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
@@ -116,6 +124,7 @@ public class UserMeResponse {
                 : viewCountVisibility;
         this.createdAt = createdAt;
         this.pendingEmail = pendingEmail;
+        this.avatarChoice = avatarChoice;
     }
 
     public static UserMeResponse from(User user) {
@@ -140,6 +149,7 @@ public class UserMeResponse {
         // A etapa da troca (#1057) é derivada no GET (UserService.me),
         // que enxerga os tokens; aqui só o pendente, sem etapa.
         dto.setPendingEmail(user.getPendingEmail());
+        dto.setAvatarChoice(user.getAvatarChoice());
         return dto;
     }
 }

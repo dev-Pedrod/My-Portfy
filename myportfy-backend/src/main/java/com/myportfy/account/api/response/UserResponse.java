@@ -20,8 +20,10 @@ public class UserResponse extends ResponseBase {
     private String username;
     private String fullName;
     private String profilePictureURL;
-    /** Para o front escolher o avatar padrão quando não há foto. */
+    /** Gênero da conta; o avatar padrão não depende mais dele (#1166). */
     private Gender gender;
+    /** Escolha de avatar da conta (#1166); null some do JSON. */
+    private String avatarChoice;
     /** Quem olha segue este usuário (botão Seguir/Seguindo). */
     private boolean followedByMe;
     /** Quem olha silenciou este usuário (só a direção de quem olha). */
@@ -36,12 +38,14 @@ public class UserResponse extends ResponseBase {
             String username,
             String fullName,
             String profilePictureURL,
-            Gender gender) {
+            Gender gender,
+            String avatarChoice) {
         this.publicId = publicId;
         setCreatedAt(createdAt);
         this.username = username;
         this.fullName = fullName;
         this.profilePictureURL = profilePictureURL;
         this.gender = gender;
+        this.avatarChoice = avatarChoice;
     }
 }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="avatar_padrao_b">
+  <title>avatar_padrao_b</title>
+  <defs>
+    <clipPath id="padrao-b-dark-clip">
+      <circle cx="120" cy="120" r="120" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#padrao-b-dark-clip)">
+    <circle cx="120" cy="120" r="120" fill="#0D1220" />
+    <!-- mesma geometria da versão clara; silhueta na sálvia clara do dark -->
+    <circle cx="120" cy="92" r="43" fill="#8FC3AB" />
+    <path d="M26 240c12-50 50-74 94-74s82 24 94 74Z" fill="#8FC3AB" />
+  </g>
+</svg>

@@ -54,6 +54,14 @@ public class CaptchaGate {
     }
 
     /**
+     * O widget de teste está ativo (#1231)? Só com o desafio ligado:
+     * sem desafio, não há widget nenhum para substituir.
+     */
+    public boolean isTestWidgetActive() {
+        return verifier.isEnabled() && verifier.isTestWidgetActive();
+    }
+
+    /**
      * Fluxo obrigatório (cadastro/recuperação): sem token →
      * {@link CaptchaRequiredException}; token recusado →
      * {@link CaptchaInvalidException}. O IP é o que a aplicação já
