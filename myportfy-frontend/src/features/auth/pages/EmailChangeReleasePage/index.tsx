@@ -10,6 +10,9 @@ export const EmailChangeReleasePage = () => (
   <TokenLanding
     pageTitle="Liberar troca de e-mail | MyPortfy"
     call={releaseEmailChange}
+    confirmTitle="Liberar a troca de e-mail"
+    confirmText="Toque no botão para liberar a troca. A confirmação vai para o e-mail novo."
+    confirmLabel="Liberar troca"
     loadingTitle="Liberando a troca…"
     successTitle="Troca liberada!"
     successText="Enviamos a confirmação para o e-mail novo."

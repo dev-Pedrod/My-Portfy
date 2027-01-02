@@ -22,6 +22,9 @@ export const ConfirmEmailPage = () => {
           queryKey: queryKeys.currentUser,
         });
       }}
+      confirmTitle="Confirmar seu e-mail"
+      confirmText="Toque no botão para confirmar este e-mail e ativar sua conta."
+      confirmLabel="Confirmar e-mail"
       loadingTitle="Confirmando seu e-mail…"
       successTitle="E-mail confirmado!"
       successText="Sua conta está pronta para usar."

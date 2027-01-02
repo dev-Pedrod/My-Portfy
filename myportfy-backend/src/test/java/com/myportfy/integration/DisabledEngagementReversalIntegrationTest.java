@@ -202,7 +202,7 @@ class DisabledEngagementReversalIntegrationTest extends IntegrationTestSupport {
         String token = UUID.randomUUID().toString();
         tokenService.create(new ConfirmationToken(
                 token, LocalDateTime.now().plusHours(1), email, TokenPurpose.ACCOUNT_REACTIVATION));
-        mockMvc.perform(get("/users/reactivate-user").param("token", token)).andExpect(status().isOk());
+        mockMvc.perform(post("/users/reactivate-user").param("token", token)).andExpect(status().isOk());
     }
 
     private Counters counters(String postPublicId) {

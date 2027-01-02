@@ -2,7 +2,7 @@ package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.application.ConfirmationTokenService;
@@ -84,11 +84,11 @@ class ConfirmationTokenHashingIntegrationTest extends IntegrationTestSupport {
         confirmationTokenRepository.saveAndFlush(new ConfirmationToken(
                 raw, LocalDateTime.now().plusMinutes(20), user, TokenPurpose.ACCOUNT_CONFIRMATION));
 
-        mockMvc.perform(get("/users/confirm-account").param("token", ConfirmationToken.hashOf(raw)))
+        mockMvc.perform(post("/users/confirm-account").param("token", ConfirmationToken.hashOf(raw)))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/users/confirm-account")
+        mockMvc.perform(post("/users/confirm-account")
                         .param("token", UUID.randomUUID().toString()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/users/confirm-account").param("token", raw)).andExpect(status().isOk());
+        mockMvc.perform(post("/users/confirm-account").param("token", raw)).andExpect(status().isOk());
     }
 }

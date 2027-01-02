@@ -133,8 +133,10 @@ test.describe('ciclo de vida da conta', () => {
       page.getByRole('heading', { name: 'Verifique seu email' }),
     ).toBeVisible({ timeout: 20_000 });
 
-    // Token inválido cai no estado de erro, com caminho para outro link.
+    // Token inválido: a página pede a confirmação e o erro só
+    // aparece depois do clique (#1225), com caminho para outro link.
     await page.goto('/reativar-conta/confirmar?token=token-invalido');
+    await page.getByRole('button', { name: 'Reativar minha conta' }).click();
     await expect(
       page.getByRole('heading', { name: 'Este link não vale mais' }),
     ).toBeVisible({ timeout: 20_000 });
@@ -161,6 +163,8 @@ test.describe('ciclo de vida da conta', () => {
 
     const link = await reactivationLinkFromMailpit(user.email);
     await page.goto(link);
+    // #1225: abrir não consome; o clique no botão reativa.
+    await page.getByRole('button', { name: 'Reativar minha conta' }).click();
     await expect(
       page.getByRole('heading', { name: 'Sua conta foi reativada!' }),
     ).toBeVisible({ timeout: 20_000 });

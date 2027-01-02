@@ -123,6 +123,8 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
 
     const link = await confirmationLinkFromMailpit(user.email);
     await page.goto(link);
+    // #1225: abrir não consome; o clique no botão confirma.
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
     await expect(page.getByText(/e-mail confirmado/i)).toBeVisible({
       timeout: 20_000,
     });
@@ -156,6 +158,7 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
 
     const link = await emailChangeConfirmationLinkFromMailpit(newEmail);
     await page.goto(link);
+    await page.getByRole('button', { name: 'Confirmar novo e-mail' }).click();
     await expect(page.getByText(/novo e-mail confirmado/i)).toBeVisible({
       timeout: 20_000,
     });
@@ -193,12 +196,14 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
     // só parte depois dele, para o e-mail novo.
     const releaseLink = await emailChangeReleaseLinkFromMailpit(user.email);
     await page.goto(releaseLink);
+    await page.getByRole('button', { name: 'Liberar troca' }).click();
     await expect(page.getByText(/troca liberada/i)).toBeVisible({
       timeout: 20_000,
     });
 
     const confirmLink = await emailChangeConfirmationLinkFromMailpit(newEmail);
     await page.goto(confirmLink);
+    await page.getByRole('button', { name: 'Confirmar novo e-mail' }).click();
     await expect(page.getByText(/novo e-mail confirmado/i)).toBeVisible({
       timeout: 20_000,
     });

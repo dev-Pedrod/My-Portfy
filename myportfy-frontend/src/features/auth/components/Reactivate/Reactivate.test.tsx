@@ -51,6 +51,12 @@ describe('ReactivateConfirmPage (#763)', () => {
       '/reativar-conta/confirmar?token=abc',
     );
 
+    // #1225: abrir a página não consome o token; o clique, sim.
+    expect(reactivateMock).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Reativar minha conta' }),
+    );
+
     expect(
       await screen.findByText(
         'Sua conta foi reativada!',
@@ -67,6 +73,10 @@ describe('ReactivateConfirmPage (#763)', () => {
     renderWithProviders(
       <ReactivateConfirmPage />,
       '/reativar-conta/confirmar?token=abc',
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Reativar minha conta' }),
     );
 
     expect(

@@ -1,7 +1,7 @@
 package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -59,7 +59,7 @@ class TokenPurposeTest extends IntegrationTestSupport {
                         .content(body))
                 .andExpect(status().is4xxClientError());
         // E o token de confirmação continua valendo no fluxo dele.
-        mockMvc.perform(get("/users/confirm-account").param("token", confirmation))
+        mockMvc.perform(post("/users/confirm-account").param("token", confirmation))
                 .andExpect(status().isOk());
     }
 
@@ -79,7 +79,8 @@ class TokenPurposeTest extends IntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().is4xxClientError());
-            mockMvc.perform(get("/users/confirm-account").param("token", value)).andExpect(status().is4xxClientError());
+            mockMvc.perform(post("/users/confirm-account").param("token", value))
+                    .andExpect(status().is4xxClientError());
             assertThat(confirmationTokenRepository
                             .findByTokenHash(ConfirmationToken.hashOf(value))
                             .orElseThrow()
@@ -106,7 +107,7 @@ class TokenPurposeTest extends IntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isOk());
-            mockMvc.perform(get("/users/confirm-account").param("token", confirmation))
+            mockMvc.perform(post("/users/confirm-account").param("token", confirmation))
                     .andExpect(status().isOk());
         } finally {
             root.detachAppender(appender);

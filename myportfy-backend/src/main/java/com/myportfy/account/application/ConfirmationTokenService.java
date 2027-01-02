@@ -37,9 +37,9 @@ public class ConfirmationTokenService {
     public boolean create(ConfirmationToken object) {
         object.setCreatedAt(now());
         confirmationTokenRepository.saveAndFlush(object);
-        log.info(
-                "New confirmation token created for user: {}",
-                object.getUser() != null ? object.getUser().getUsername() : object.getUserEmail());
+        // #1225: log de fluxo de token não carrega identificador
+        // pessoal (username/e-mail); propósito e resultado bastam.
+        log.info("New confirmation token created for purpose: {}", object.getPurpose());
         return true;
     }
 
@@ -71,7 +71,7 @@ public class ConfirmationTokenService {
             cToken.setConfirmedAt(now());
             update(cToken);
             userService.enableUser(cToken.getUser().getId());
-            log.info("Confirmed token and enabled user: {}", cToken.getUser().getUsername());
+            log.info("Confirmed token id: {} and enabled user", cToken.getId());
         }
         return cToken.getUser();
     }
@@ -100,12 +100,11 @@ public class ConfirmationTokenService {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.PASSWORD_RESET)) {
             String email = cToken.getUser().getEmail();
-            String username = cToken.getUser().getUsername();
             cToken.setConfirmedAt(now());
             update(cToken);
             invalidatePending(cToken);
             changePassword.reset(password, userService.findByEmailIgnoreCase(email));
-            log.info("Confirmed token and confirmed password reset for user: {}", username);
+            log.info("Confirmed token id: {} and confirmed password reset", cToken.getId());
         }
     }
 

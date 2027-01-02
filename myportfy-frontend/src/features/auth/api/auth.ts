@@ -40,9 +40,13 @@ export async function requestReactivation(email: string) {
   return api.post('/auth/reactivate', null, { params: { email } });
 }
 
-/** Retorno do link de reativacao (#763): valida o token de uso unico. */
+/**
+ * Confirmação do link de reativacao (#763): valida o token de uso
+ * unico. POST explícito da página de confirmação (#1225): abrir a
+ * página não consome o token.
+ */
 export async function reactivateUser(token: string) {
-  return api.get('/users/reactivate-user', { params: { token } });
+  return api.post('/users/reactivate-user', null, { params: { token } });
 }
 
 /**
@@ -55,25 +59,27 @@ export async function resendConfirmationEmail() {
 }
 
 /**
- * Retorno do link de confirmação de conta (#1057): a página
- * /confirmar-email/:token chama o endpoint existente por baixo.
- * Com a sessão do próprio usuário aberta, o back renova o cookie.
+ * Confirmação do link de conta (#1057): a página
+ * /confirmar-email/:token chama o endpoint no clique explícito
+ * (#1225). Com a sessão do próprio usuário aberta, o back renova
+ * o cookie.
  */
 export async function confirmAccount(token: string) {
-  return api.get('/users/confirm-account', { params: { token } });
+  return api.post('/users/confirm-account', null, { params: { token } });
 }
 
 /**
- * Retorno do link de liberação da troca de e-mail (#1057, Modelo
- * B): libera a troca e dispara o link de confirmação ao e-mail novo.
+ * Confirmação do link de liberação da troca de e-mail (#1057,
+ * Modelo B): libera a troca e dispara o link de confirmação ao
+ * e-mail novo. POST explícito da página (#1225).
  */
 export async function releaseEmailChange(token: string) {
-  return api.get('/users/email-change/release', { params: { token } });
+  return api.post('/users/email-change/release', null, { params: { token } });
 }
 
-/** Retorno do link de confirmação da troca de e-mail (#1057). */
+/** Confirmação do link da troca de e-mail (#1057, POST da #1225). */
 export async function confirmEmailChange(token: string) {
-  return api.get('/users/email-change/confirm', { params: { token } });
+  return api.post('/users/email-change/confirm', null, { params: { token } });
 }
 
 /**

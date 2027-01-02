@@ -85,7 +85,7 @@ public abstract class IntegrationTestSupport {
         String token = UUID.randomUUID().toString();
         confirmationTokenRepository.saveAndFlush(new ConfirmationToken(
                 token, LocalDateTime.now().plusMinutes(20), user, TokenPurpose.ACCOUNT_CONFIRMATION));
-        mockMvc.perform(get("/users/confirm-account").param("token", token)).andExpect(status().isOk());
+        mockMvc.perform(post("/users/confirm-account").param("token", token)).andExpect(status().isOk());
         // enableEmail é um UPDATE em massa; limpa o contexto para reler o estado.
         entityManager.flush();
         entityManager.clear();

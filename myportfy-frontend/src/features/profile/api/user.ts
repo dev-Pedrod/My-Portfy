@@ -1,4 +1,4 @@
-import { api } from '../../../shared/api/client';
+import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
 import type { Gender, User } from '../../../shared/types/user';
 
 /** Dados completos do usuário logado (GET /api/users/me). */
@@ -93,7 +93,13 @@ export async function uploadProfilePicture(file: File): Promise<string> {
   const response = await api.post<{ profilePictureURL: string }>(
     '/users/picture',
     formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      // #1225: upload usa o teto próprio de upload, como os demais;
+      // com o timeout geral de 45s o front declarava falha em
+      // subida fria com o back ainda processando.
+      timeout: UPLOAD_TIMEOUT_MS,
+    },
   );
   return response.data.profilePictureURL;
 }
