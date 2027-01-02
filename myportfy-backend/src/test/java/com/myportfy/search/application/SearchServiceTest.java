@@ -117,13 +117,25 @@ class SearchServiceTest {
         verify(repository, never()).searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any());
     }
 
-    // #1196: a exceção sem termo é só da categoria — outro filtro
-    // sozinho (foto) não destrava listagem nenhuma.
+    // #1229: a régua sem termo generalizou — qualquer filtro ativo
+    // sustenta a listagem da sua seção (a foto destrava postagens);
+    // sem filtro nenhum (só a ordenação), nada é listado.
     @Test
-    void semTermoSemCategoriaNaoTocaORepositorio() {
+    void semTermoComFotoBuscaPostagensSemTermo() {
+        when(currentUser.id()).thenReturn(7L);
+        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any()))
+                .thenReturn(SearchPage.empty(0));
         SearchFilters filters = new SearchFilters(SearchFilters.Sort.RELEVANCE, null, true, false, false);
 
         SearchResponse response = service.search("", SearchService.Type.POSTS, 0, 10, filters);
+
+        assertThat(response.posts().content()).isEmpty();
+        verify(repository).searchPosts("", 0, 10, 7L, filters);
+    }
+
+    @Test
+    void semTermoSemFiltroNaoTocaORepositorio() {
+        SearchResponse response = service.search("", SearchService.Type.POSTS, 0, 10, SearchFilters.defaults());
 
         assertThat(response.posts().content()).isEmpty();
         verify(repository, never()).searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any());

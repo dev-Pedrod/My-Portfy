@@ -83,6 +83,26 @@ public class NotificationEmailJob {
         });
     }
 
+    /**
+     * #1223: o e-mail de moderação nomeia o desfecho real, lido do
+     * sufixo do groupKey (MODERATION:caso:DESFECHO). Antes a frase
+     * era sempre "ocultado ou restaurado", inclusive na remoção.
+     * Grupo sem sufixo conhecido (notificação antiga) cai na frase
+     * neutra, que não afirma desfecho nenhum.
+     */
+    private String moderationLine(String groupKey) {
+        if (groupKey != null && groupKey.endsWith(":REMOVED")) {
+            return "Aviso de moderação: seu conteúdo foi removido após revisão. Se achar que foi engano, responda a este e-mail para contestar.";
+        }
+        if (groupKey != null && groupKey.endsWith(":HIDDEN")) {
+            return "Aviso de moderação: seu conteúdo foi ocultado após revisão. Se achar que foi engano, responda a este e-mail para contestar.";
+        }
+        if (groupKey != null && groupKey.endsWith(":RESTORED")) {
+            return "Aviso de moderação: seu conteúdo foi restaurado após revisão.";
+        }
+        return "Aviso de moderação sobre seu conteúdo. Se achar que foi engano, responda a este e-mail para contestar.";
+    }
+
     private String line(EmailDueNotification n) {
         String actor = n.actorFullName();
         return switch (n.type()) {
@@ -92,7 +112,7 @@ public class NotificationEmailJob {
             case COMMENT_REPLY -> actor + " respondeu seu comentário.";
             case POST_COMMENT -> actor + " comentou na sua publicação.";
             case MENTION -> actor + " mencionou você numa publicação.";
-            case MODERATION -> "Aviso de moderação sobre seu conteúdo: ele foi ocultado ou restaurado após revisão. Se achar que foi engano, responda a este e-mail para contestar.";
+            case MODERATION -> moderationLine(n.groupKey());
             case FOLLOW -> n.actorCount() > 1
                     ? actor + " e mais " + (n.actorCount() - 1) + " começaram a seguir você."
                     : actor + " começou a seguir você.";

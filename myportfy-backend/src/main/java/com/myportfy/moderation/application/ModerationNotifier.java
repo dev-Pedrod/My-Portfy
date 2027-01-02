@@ -49,7 +49,7 @@ public class ModerationNotifier {
         this.emailProperties = emailProperties;
     }
 
-    public void notifyAuthor(ModerationCaseData moderationCase, boolean hidden) {
+    public void notifyAuthor(ModerationCaseData moderationCase, ModerationOutcome outcome) {
         Notification notification = new Notification();
         notification.setRecipient(users.getReferenceById(moderationCase.targetAuthorId()));
         notification.setActor(users.getReferenceById(moderationCase.targetAuthorId()));
@@ -61,7 +61,7 @@ public class ModerationNotifier {
             notification.setComment(comments.getReferenceById(moderationCase.targetId()));
             comments.findById(moderationCase.targetId()).ifPresent(comment -> notification.setPost(comment.getPost()));
         }
-        notification.setGroupKey("MODERATION:" + moderationCase.id() + ":" + (hidden ? "HIDDEN" : "RESTORED"));
+        notification.setGroupKey("MODERATION:" + moderationCase.id() + ":" + outcome.name());
         notification.setCreatedAt(Instant.now());
         // Mesmo atraso configurado do restante do digest (#862):
         // notifications.email.delay, padrão 1h (#903).

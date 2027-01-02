@@ -54,19 +54,23 @@ public class SearchService {
         int safeSize = Math.min(Math.max(size, 1), 50);
         SearchFilters active = filters == null ? SearchFilters.defaults() : filters;
         boolean termSearchable = query.length() >= MIN_QUERY_LENGTH;
-        // #1196: a categoria sozinha sustenta a listagem de
-        // postagens sem termo; o restante segue a regra do #839.
-        boolean postsByCategoryOnly = !termSearchable && active.categoryId() != null;
-        if (!termSearchable && !postsByCategoryOnly) {
+        // Sem termo, cada filtro sustenta a busca na seção a que se
+        // aplica (#1229, generalizando o caso da categoria da #1196):
+        // categoria e foto listam postagens; portfólio e quem não
+        // sigo listam usuários. Ordenação sozinha não sustenta: ela
+        // não filtra nada. O restante segue a regra do #839.
+        boolean postsWithoutTerm = !termSearchable && (active.categoryId() != null || active.hasPhoto());
+        boolean usersWithoutTerm = !termSearchable && (active.onlyWithPortfolio() || active.onlyNotFollowing());
+        if (!termSearchable && !postsWithoutTerm && !usersWithoutTerm) {
             return new SearchResponse(
                     SearchPage.empty(safePage), SearchPage.empty(safePage), SearchPage.empty(safePage));
         }
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return new SearchResponse(
-                termSearchable && (type == Type.ALL || type == Type.USERS)
+                (termSearchable || usersWithoutTerm) && (type == Type.ALL || type == Type.USERS)
                         ? repository.searchUsers(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage),
-                (type == Type.ALL || type == Type.POSTS) && (termSearchable || postsByCategoryOnly)
+                (type == Type.ALL || type == Type.POSTS) && (termSearchable || postsWithoutTerm)
                         ? repository.searchPosts(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage),
                 termSearchable && (type == Type.ALL || type == Type.PORTFOLIOS)

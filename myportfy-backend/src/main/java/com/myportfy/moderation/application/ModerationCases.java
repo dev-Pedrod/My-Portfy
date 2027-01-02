@@ -65,7 +65,7 @@ public class ModerationCases {
         scoreQueries.log(caseId, adminId, "DISMISS", ModerationText.sanitize(reason), current.scoreComponents(), now);
         risk.learnTrust(caseId, false, now);
         if (current.targetHidden()) {
-            notifier.notifyAuthor(current, false);
+            notifier.notifyAuthor(current, ModerationOutcome.RESTORED);
             cacheEviction.evictPublicViews();
         }
     }
@@ -81,7 +81,7 @@ public class ModerationCases {
         scoreQueries.resolveCase(caseId, "ACTIONED", "ACTIONED", "HIDDEN", adminId, now);
         scoreQueries.log(caseId, adminId, "HIDE", ModerationText.sanitize(reason), current.scoreComponents(), now);
         risk.learnTrust(caseId, true, now);
-        notifier.notifyAuthor(current, true);
+        notifier.notifyAuthor(current, ModerationOutcome.HIDDEN);
         cacheEviction.evictPublicViews();
     }
 
@@ -96,7 +96,7 @@ public class ModerationCases {
         scoreQueries.resolveCase(caseId, "ACTIONED", "ACTIONED", "REMOVED", adminId, now);
         scoreQueries.log(caseId, adminId, "REMOVE", ModerationText.sanitize(reason), current.scoreComponents(), now);
         risk.learnTrust(caseId, true, now);
-        notifier.notifyAuthor(current, true);
+        notifier.notifyAuthor(current, ModerationOutcome.REMOVED);
         cacheEviction.evictPublicViews();
     }
 
@@ -123,7 +123,7 @@ public class ModerationCases {
         maintenanceQueries.clearAutoHidden(caseId);
         scoreQueries.resolveCase(caseId, "DISMISSED", "DISMISSED", "RESTORED", adminId, now);
         scoreQueries.log(caseId, adminId, "RESTORE", ModerationText.sanitize(reason), current.scoreComponents(), now);
-        notifier.notifyAuthor(current, false);
+        notifier.notifyAuthor(current, ModerationOutcome.RESTORED);
         cacheEviction.evictPublicViews();
     }
 
