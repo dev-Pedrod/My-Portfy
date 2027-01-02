@@ -52,15 +52,11 @@ describe('GenericTemplate (logo em imagem #106)', () => {
     expect(screen.queryByText('MS')).not.toBeInTheDocument();
   });
 
-  it('editor envia logo, mostra preview/controles e salva; remover volta ao texto', async () => {
-    mockedGetMine
-      .mockResolvedValueOnce({ ...portfolio, logoText: 'MS' })
-      .mockResolvedValue({
-        ...portfolio,
-        logoText: 'MS',
-        logoImageUrl: 'https://cdn.exemplo.com/logo.png',
-      });
+  it('anexar logo não envia; o upload é no Salvar e remover volta ao texto (#1230)', async () => {
+    mockedGetMine.mockResolvedValue({ ...portfolio, logoText: 'MS' });
     mockedUploadLogo.mockResolvedValue('https://cdn.exemplo.com/logo.png');
+    URL.createObjectURL = vi.fn(() => 'blob:previa-logo');
+    URL.revokeObjectURL = vi.fn();
     renderEditor();
     await screen.findByText('Maria Silva');
 
@@ -68,7 +64,8 @@ describe('GenericTemplate (logo em imagem #106)', () => {
     fireEvent.change(screen.getByLabelText('Enviar logo do portfólio'), {
       target: { files: [file] },
     });
-    await waitFor(() => expect(mockedUploadLogo).toHaveBeenCalledWith(file));
+    // Nada sobe ao anexar (#1230); a prévia local já mostra os controles.
+    expect(mockedUploadLogo).not.toHaveBeenCalled();
     expect(
       await screen.findByLabelText('Texto alternativo da logo'),
     ).toBeInTheDocument();
@@ -87,7 +84,9 @@ describe('GenericTemplate (logo em imagem #106)', () => {
       target: { files: [file] },
     });
     await screen.findByLabelText('Texto alternativo da logo');
+    expect(mockedUploadLogo).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedUploadLogo).toHaveBeenCalledWith(file));
     await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
     expect(mockedSave.mock.calls[0][0].logoImageUrl).toBe(
       'https://cdn.exemplo.com/logo.png',

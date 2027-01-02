@@ -14,6 +14,17 @@ public interface CaptchaVerifier {
     boolean isEnabled();
 
     /**
+     * Widget de teste ativo neste ambiente (#1231): o front emite o
+     * token localmente, sem o script do provedor, e a verificação
+     * segue no siteverify configurado (o dublê local do ambiente de
+     * testes). Padrão falso: só o adaptador real responde, a partir
+     * da configuração dele.
+     */
+    default boolean isTestWidgetActive() {
+        return false;
+    }
+
+    /**
      * Verifica o token junto ao provedor. Token é de uso único e
      * vida curta; qualquer falha do provedor ou da rede conta como
      * inválido (falha fechado) — quem chama não distingue o motivo.

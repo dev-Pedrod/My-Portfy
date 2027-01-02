@@ -39,6 +39,19 @@ export const FormSubtitle = styled.p`
   `}
 `;
 
+export const StepHeading = styled.h2`
+  ${({ theme }) => css`
+    font-size: 2rem;
+    font-weight: 800;
+    text-align: center;
+    color: ${theme.colors.navy};
+
+    &:focus {
+      outline: none;
+    }
+  `}
+`;
+
 export const FormLabel = styled.label`
   ${formLabelStyles}
   font-size: 1.45rem;

@@ -9,7 +9,6 @@ type EditableCardImageProps = {
   item: PortfolioItem;
   imageUrl: string;
   srcSet?: string;
-  uploading: boolean;
   label: string;
   onPick: () => void;
   onCrop: (crop: CardCrop) => void;
@@ -24,7 +23,6 @@ export const EditableCardImage = ({
   item,
   imageUrl,
   srcSet,
-  uploading,
   label,
   onPick,
   onCrop,
@@ -33,7 +31,6 @@ export const EditableCardImage = ({
   return (
     <Styled.CardImageButton
       type="button"
-      disabled={uploading}
       aria-label={label}
       title="Arraste para ajustar o recorte; clique para trocar a foto"
       onClick={onPick}
@@ -55,7 +52,7 @@ export const EditableCardImage = ({
       />
       <span>
         <FaCamera aria-hidden="true" />
-        {uploading ? 'Enviando...' : 'Trocar foto'}
+        {'Trocar foto'}
       </span>
     </Styled.CardImageButton>
   );

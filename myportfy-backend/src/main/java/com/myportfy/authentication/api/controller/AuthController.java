@@ -75,7 +75,7 @@ public class AuthController {
      */
     @GetMapping("/config")
     public AuthConfigResponse config() {
-        return AuthConfigResponse.from(captchaGate.isChallengeEnabled());
+        return AuthConfigResponse.from(captchaGate.isChallengeEnabled(), captchaGate.isTestWidgetActive());
     }
 
     /**

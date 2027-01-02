@@ -2,6 +2,7 @@ package com.myportfy.account.application;
 
 import com.myportfy.account.api.request.UserCreate;
 import com.myportfy.account.api.request.UserCreateRequest;
+import com.myportfy.account.domain.AvatarChoice;
 import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.platform.api.validation.NameValidator;
@@ -48,6 +49,12 @@ public class UserCreateValidator implements ConstraintValidator<UserCreate, User
 
         if (!NameValidator.validateName(object.getFullName())) {
             fieldMessages.add(new FieldMessage("fullName", "Use somente letras."));
+        }
+
+        // Escolha de avatar do cadastro (#1166): ausente/vazia é a
+        // bolinha; presente, precisa estar nas listas da biblioteca.
+        if (!AvatarChoice.isValid(object.getAvatarChoice())) {
+            fieldMessages.add(new FieldMessage("avatarChoice", "Escolha de avatar inválida."));
         }
 
         for (FieldMessage e : fieldMessages) {

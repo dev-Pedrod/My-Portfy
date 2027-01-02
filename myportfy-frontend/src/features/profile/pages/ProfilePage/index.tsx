@@ -241,10 +241,12 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     hasRealPhoto,
     uploadPending,
     deletePending,
+    avatarPending,
     onPhotoSelected,
     clearPendingPhoto,
     handleConfirmPhoto,
     handleRemovePhoto,
+    handleSelectAvatar,
   } = useProfilePhoto({
     account,
     contextUser,
@@ -281,7 +283,7 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
               fallbackUser={contextUser}
               pendingPhoto={pendingPhoto}
               hasRealPhoto={hasRealPhoto}
-              photoBusy={photoBusy}
+              photoBusy={photoBusy || avatarPending}
               uploadPending={uploadPending}
               deletePending={deletePending}
               inputRef={photoInputRef}
@@ -289,6 +291,7 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
               onConfirmPhoto={() => void handleConfirmPhoto()}
               onCancelPhoto={clearPendingPhoto}
               onRemovePhoto={() => void handleRemovePhoto()}
+              onSelectAvatar={(selection) => void handleSelectAvatar(selection)}
             />
             {photoEditor && (
               <AttachEditor
