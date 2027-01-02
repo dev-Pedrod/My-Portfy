@@ -397,18 +397,57 @@ describe('ProfilePage', () => {
       screen.getByText('Avatares: Personas by Draftbit'),
     ).toBeInTheDocument();
 
+    // Clicar só marca: sem confirmar, nada é salvo (#1166).
     await userEvent.click(screen.getByRole('radio', { name: 'Avatar 1' }));
+    expect(updateCurrentUserMock).not.toHaveBeenCalled();
 
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Usar este avatar' }),
+    );
     expect(updateCurrentUserMock).toHaveBeenCalledWith(
       expect.objectContaining({
         avatarChoice: '{"kind":"PERSONA","id":"f1"}',
       }),
     );
     expect(await screen.findByText(/avatar atualizado/i)).toBeInTheDocument();
-    // Escolher fecha o painel.
+    // Confirmar fecha o painel.
     expect(
       screen.queryByRole('dialog', { name: /trocar foto de perfil/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('painel de avatar: com foto no perfil, confirmar o avatar remove a foto (#1166)', async () => {
+    const comFoto: User = {
+      ...me,
+      profilePictureURL: 'https://cdn.example.com/foto-atual.jpg',
+    };
+    getCurrentUserMock.mockResolvedValue(comFoto);
+    updateCurrentUserMock.mockResolvedValue({
+      ...comFoto,
+      avatarChoice: '{"kind":"PERSONA","id":"f1"}',
+    });
+    deletePhotoMock.mockResolvedValue(undefined);
+    renderProfile();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /trocar foto de perfil/i }),
+    );
+    await userEvent.click(
+      await screen.findByRole('radio', { name: 'Avatar 1' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Usar este avatar' }),
+    );
+
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        avatarChoice: '{"kind":"PERSONA","id":"f1"}',
+      }),
+    );
+    // A foto sai na mesma ação: sem isso o avatar salvo não
+    // aparecia em lugar nenhum, porque a foto vencia na exibição.
+    expect(deletePhotoMock).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/avatar atualizado/i)).toBeInTheDocument();
   });
 
   it('painel de avatar: Enviar foto cai no seletor de arquivo de sempre (#1166)', async () => {

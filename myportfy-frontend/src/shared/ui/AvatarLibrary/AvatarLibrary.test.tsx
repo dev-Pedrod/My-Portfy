@@ -12,6 +12,14 @@ function renderLibrary(value: AvatarSelection = null) {
   return { onSelect };
 }
 
+function renderLibraryWithConfirm(value: AvatarSelection = null) {
+  const onSelect = vi.fn();
+  renderWithProviders(
+    <AvatarLibrary value={value} onSelect={onSelect} confirmBeforeApply />,
+  );
+  return { onSelect };
+}
+
 describe('AvatarLibrary (#1166)', () => {
   it('mostra a bolinha padrão primeiro, os 24 avatares e o crédito da licença', () => {
     renderLibrary();
@@ -83,5 +91,49 @@ describe('AvatarLibrary (#1166)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getAllByRole('radio')).toHaveLength(25);
+  });
+});
+
+describe('AvatarLibrary com confirmação (#1166)', () => {
+  it('clicar só marca; quem aplica é o botão Usar este avatar', async () => {
+    const { onSelect } = renderLibraryWithConfirm();
+    await userEvent.click(screen.getByRole('radio', { name: 'Avatar 1' }));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: 'Avatar 1' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Usar este avatar' }),
+    );
+    expect(onSelect).toHaveBeenCalledWith('f1');
+  });
+
+  it('sem mudar a escolha, o botão de aplicar fica desabilitado', () => {
+    renderLibraryWithConfirm('f1');
+    expect(
+      screen.getByRole('button', { name: 'Usar este avatar' }),
+    ).toBeDisabled();
+  });
+
+  it('com um avatar montado escolhido, a grade mostra a prévia dele', () => {
+    renderLibrary({
+      config: {
+        skinColor: 'FFDFC4',
+        hair: 'Buzzcut',
+        hairColor: '362C47',
+        eyes: 'Open',
+        mouth: 'Smile',
+        facialHair: 'None',
+        body: 'Round',
+        bodyColor: '54D7C7',
+      },
+    });
+    const montado = screen.getByRole('radio', { name: 'Avatar montado' });
+    expect(montado).toHaveAttribute('aria-checked', 'true');
+    expect(montado.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('data:image/svg+xml'),
+    );
   });
 });
