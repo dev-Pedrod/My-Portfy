@@ -32,6 +32,23 @@ export function useUpdateCurrentUser() {
   });
 }
 
+/**
+ * Trocar o avatar escolhido (#1166) afeta todo lugar que exibe
+ * avatar, como a foto: atualiza o usuário atual e invalida as
+ * mesmas superfícies.
+ */
+export function useUpdateAvatarChoice() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateAvatarQueries();
+  return useMutation({
+    mutationFn: (data: UpdateCurrentUserData) => updateCurrentUser(data),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.currentUser, updated);
+      invalidate();
+    },
+  });
+}
+
 export function useChangePassword() {
   return useMutation({
     mutationFn: (data: ChangePasswordData) => changePassword(data),

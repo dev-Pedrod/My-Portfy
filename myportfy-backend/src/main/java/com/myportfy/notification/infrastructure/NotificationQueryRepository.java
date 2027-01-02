@@ -47,7 +47,8 @@ public class NotificationQueryRepository {
                 // E sem o publicId (#926): a navegação daqui é pelo
                 // username, o identificador não é lido nesta tela.
                 + " a.username as actor_username, a.full_name as actor_full_name,"
-                + " a.profile_pictureurl as actor_profile_pictureurl, a.gender as actor_gender"
+                + " a.profile_pictureurl as actor_profile_pictureurl, a.gender as actor_gender,"
+                + " a.avatar_choice as actor_avatar_choice"
                 + " from notifications n"
                 + " join _user a on a.id = n.actor_id and a.disabled_at is null"
                 + " left join _post p on p.id = n.post_id"
@@ -91,6 +92,7 @@ public class NotificationQueryRepository {
         actor.setFullName((String) row.get("actor_full_name"));
         actor.setProfilePictureURL((String) row.get("actor_profile_pictureurl"));
         actor.setGender(row.get("actor_gender") == null ? null : Gender.valueOf((String) row.get("actor_gender")));
+        actor.setAvatarChoice((String) row.get("actor_avatar_choice"));
         return actor;
     }
 

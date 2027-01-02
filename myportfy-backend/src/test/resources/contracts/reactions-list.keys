@@ -9,6 +9,7 @@ $.items
 $.items[]
 $.items[].emoji
 $.items[].user
+$.items[].user.avatarChoice
 $.items[].user.fullName
 $.items[].user.gender
 $.items[].user.profilePictureURL

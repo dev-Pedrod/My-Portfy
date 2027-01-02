@@ -64,6 +64,7 @@ public class UserProfileService {
                 header.fullName(),
                 header.profilePictureURL(),
                 header.gender(),
+                header.avatarChoice(),
                 header.headline(),
                 header.followerCount(),
                 header.followingCount(),

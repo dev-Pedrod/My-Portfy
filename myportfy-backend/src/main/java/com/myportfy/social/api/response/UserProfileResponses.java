@@ -24,6 +24,7 @@ public final class UserProfileResponses {
             String fullName,
             String profilePictureURL,
             String gender,
+            String avatarChoice,
             String headline,
             long followerCount,
             long followingCount,

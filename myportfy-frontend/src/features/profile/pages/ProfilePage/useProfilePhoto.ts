@@ -6,12 +6,20 @@ import {
   type SetStateAction,
 } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import {
   useDeleteProfilePicture,
+  useUpdateAvatarChoice,
   useUploadProfilePicture,
 } from '../../hooks/useProfile';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { queryKeys } from '../../../../shared/api/query-keys';
 import { LEGACY_DEFAULT_AVATAR_URL } from '../../../../shared/lib/avatar';
+import {
+  serializeAvatarChoice,
+  type AvatarSelection,
+} from '../../../../shared/lib/personas';
 import type { User } from '../../../../shared/types/user';
 import type { BurnResult } from '../../../../shared/ui/AttachEditor/burn';
 
@@ -34,8 +42,22 @@ export const useProfilePhoto = ({
   setUser,
   showToast,
 }: UseProfilePhotoOptions) => {
+  const queryClient = useQueryClient();
   const uploadPhotoMutation = useUploadProfilePicture();
   const deletePhotoMutation = useDeleteProfilePicture();
+  const avatarChoiceMutation = useUpdateAvatarChoice();
+
+  // A página pública do perfil (/u/<username>) lê outra query: sem
+  // invalidar, ela segue servindo a foto/avatar antigos do cache e
+  // a troca só aparece depois de recarregar a página (#1166).
+  function refreshPublicProfile() {
+    const username = account?.username ?? contextUser?.username;
+    if (username) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.publicProfile(username),
+      });
+    }
+  }
   const [pendingPhoto, setPendingPhoto] = useState<{
     file: File;
     previewUrl: string;
@@ -118,6 +140,7 @@ export const useProfilePhoto = ({
     try {
       const url = await uploadPhotoMutation.mutateAsync(pendingPhoto.file);
       applyPhotoUrl(url);
+      refreshPublicProfile();
       clearPendingPhoto();
       showToast('Foto de perfil atualizada!', true);
     } catch (error) {
@@ -131,10 +154,64 @@ export const useProfilePhoto = ({
     }
   };
 
+  /**
+   * Escolha de avatar no painel (#1166): salva pelo PUT /users/me
+   * (a bolinha é a string vazia, que limpa a escolha) e aplica a
+   * resposta na conta e no contexto, como a edição do perfil faz.
+   * Escolher um avatar substitui a foto atual: com foto salva, ela
+   * é removida na mesma ação, senão a escolha ficava salva sem
+   * aparecer em lugar nenhum (a foto vencia na exibição).
+   */
+  const handleSelectAvatar = async (selection: AvatarSelection) => {
+    try {
+      const updated = await avatarChoiceMutation.mutateAsync({
+        fullName: account?.fullName ?? contextUser?.fullName ?? '',
+        avatarChoice: serializeAvatarChoice(selection) ?? '',
+        ...(account?.version !== undefined ? { version: account.version } : {}),
+      });
+      const merged: User = {
+        ...contextUser,
+        ...account,
+        ...updated,
+        username:
+          updated?.username ?? account?.username ?? contextUser?.username ?? '',
+        email: updated?.email ?? account?.email ?? contextUser?.email ?? '',
+        fullName: updated?.fullName ?? account?.fullName ?? '',
+      };
+      setAccount(merged);
+      setUser(merged);
+      refreshPublicProfile();
+      if (hasRealPhoto) {
+        try {
+          await deletePhotoMutation.mutateAsync();
+          setAccount({ ...merged, profilePictureURL: undefined });
+          setUser({ ...merged, profilePictureURL: undefined });
+          refreshPublicProfile();
+        } catch {
+          showToast(
+            'Avatar salvo, mas a foto atual continua aparecendo. Remova a foto para usar o avatar.',
+            false,
+          );
+          return;
+        }
+      }
+      showToast('Avatar atualizado!', true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          'Não foi possível trocar o avatar. Tente novamente.',
+        ),
+        false,
+      );
+    }
+  };
+
   const handleRemovePhoto = async () => {
     try {
       await deletePhotoMutation.mutateAsync();
       applyPhotoUrl(undefined);
+      refreshPublicProfile();
       clearPendingPhoto();
       showToast('Foto removida. Voltamos ao avatar padrão.', true);
     } catch (error) {
@@ -158,9 +235,11 @@ export const useProfilePhoto = ({
     hasRealPhoto,
     uploadPending: uploadPhotoMutation.isPending,
     deletePending: deletePhotoMutation.isPending,
+    avatarPending: avatarChoiceMutation.isPending,
     onPhotoSelected,
     clearPendingPhoto,
     handleConfirmPhoto,
     handleRemovePhoto,
+    handleSelectAvatar,
   };
 };

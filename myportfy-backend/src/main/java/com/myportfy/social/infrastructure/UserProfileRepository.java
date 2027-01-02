@@ -55,6 +55,7 @@ public class UserProfileRepository {
             String fullName,
             String profilePictureURL,
             String gender,
+            String avatarChoice,
             String headline,
             long followerCount,
             long followingCount,
@@ -72,7 +73,8 @@ public class UserProfileRepository {
                         "select u.id as user_id, u.public_id as user_public_id,"
                                 + " u.username as user_username, u.full_name as user_full_name,"
                                 + " u.profile_pictureurl as user_profile_pictureurl,"
-                                + " u.gender as user_gender, u.biography as user_biography,"
+                                + " u.gender as user_gender, u.avatar_choice as user_avatar_choice,"
+                                + " u.biography as user_biography,"
                                 + " (select count(*) from user_follow f"
                                 + " join _user fu on fu.id = f.follower_id"
                                 + " and fu.disabled_at is null"
@@ -112,6 +114,7 @@ public class UserProfileRepository {
                 (String) row.get("user_full_name"),
                 (String) row.get("user_profile_pictureurl"),
                 (String) row.get("user_gender"),
+                (String) row.get("user_avatar_choice"),
                 (String) row.get("user_biography"),
                 ((Number) row.get("follower_count")).longValue(),
                 ((Number) row.get("following_count")).longValue(),
@@ -161,6 +164,7 @@ public class UserProfileRepository {
                 + " a.public_id as author_public_id,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " a.avatar_choice as author_avatar_choice,"
                 + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
                 + FeedQueryRepository.reactionSummaryExpr("post_reactions", "post_id", "p.id")
@@ -228,6 +232,7 @@ public class UserProfileRepository {
                 + " a.public_id as author_public_id,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " a.avatar_choice as author_avatar_choice,"
                 + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
                 + FeedQueryRepository.reactionSummaryExpr("post_reactions", "post_id", "p.id")

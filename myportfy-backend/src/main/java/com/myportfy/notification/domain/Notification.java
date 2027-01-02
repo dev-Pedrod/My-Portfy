@@ -65,4 +65,12 @@ public class Notification {
 
     @Column(name = "email_sent_at")
     private Instant emailSentAt;
+
+    /** Claim do digest (#1222): carimbo de quem reservou a linha para envio; lease de 15 min. */
+    @Column(name = "email_claimed_at")
+    private Instant emailClaimedAt;
+
+    /** Token do claim do digest (#1222): identifica as linhas reservadas por uma execução do job. */
+    @Column(name = "email_claim_token")
+    private java.util.UUID emailClaimToken;
 }

@@ -94,6 +94,16 @@ public class User extends DomainEntity {
 
     private String profilePictureURL;
 
+    /**
+     * Escolha de avatar da conta (#1166, V69): documento JSON da
+     * biblioteca Personas (id da galeria) ou dos parâmetros do
+     * avatar montado, na forma canônica de {@link AvatarChoice}.
+     * Null = avatar padrão (bolinha); a foto real, quando existe,
+     * tem precedência na exibição.
+     */
+    @Column(name = "avatar_choice", columnDefinition = "text")
+    private String avatarChoice;
+
     /** Biografia curta do perfil social; a headline do portfólio é outra. */
     @Column(length = 255)
     private String biography;

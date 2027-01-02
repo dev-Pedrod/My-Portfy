@@ -62,6 +62,7 @@ public class EngagementQueryRepository {
             + " a.public_id as author_public_id,"
             + " a.username as author_username, a.full_name as author_full_name,"
             + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+            + " a.avatar_choice as author_avatar_choice,"
             + " pa.username as parent_author_username, pc.deleted_at as parent_deleted_at,"
             + " (select count(*) from post_comments r where r.root_id = c.id and r.id <> c.id"
             + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)"
@@ -257,6 +258,7 @@ public class EngagementQueryRepository {
                 + " u.public_id as user_public_id,"
                 + " u.username as user_username, u.full_name as user_full_name,"
                 + " u.profile_pictureurl as user_profile_pictureurl, u.gender as user_gender,"
+                + " u.avatar_choice as user_avatar_choice,"
                 + " " + reactionGroupsExpr()
                 + " from _post p"
                 + " left join post_reactions r on r.post_id = p.id"

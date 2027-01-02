@@ -1,54 +1,72 @@
 import { describe, expect, it } from 'vitest';
 
-import femaleAvatar from '../../assets/images/female_avatar.svg';
-import femaleAvatarDark from '../../assets/images/female_avatar-dark.svg';
-import maleAvatar from '../../assets/images/PeopleAvatar.svg';
-import maleAvatarDark from '../../assets/images/PeopleAvatar-dark.svg';
-import neutralAvatar from '../../assets/images/neutral_avatar.svg';
-import neutralAvatarDark from '../../assets/images/neutral_avatar-dark.svg';
+import padraoB from '../../assets/images/padrao-b.svg';
+import padraoBDark from '../../assets/images/padrao-b-dark.svg';
+import f3 from '../../assets/images/personas/f3.svg';
 import { LEGACY_DEFAULT_AVATAR_URL, resolveAvatarUrl } from './avatar';
+import { builderAvatarSrc, DEFAULT_BUILDER_CONFIG } from './avatarBuilder';
+
+const PERSONA_CHOICE = '{"kind":"PERSONA","id":"f3"}';
+const CUSTOM_CHOICE = JSON.stringify({
+  kind: 'CUSTOM',
+  ...DEFAULT_BUILDER_CONFIG,
+});
 
 describe('resolveAvatarUrl', () => {
-  it('usa o avatar feminino para FEMALE e Female', () => {
-    expect(resolveAvatarUrl({ gender: 'FEMALE' })).toBe(femaleAvatar);
-    expect(resolveAvatarUrl({ gender: 'Female' })).toBe(femaleAvatar);
+  it('sem foto e sem escolha, usa a bolinha para qualquer gênero (#1166)', () => {
+    expect(resolveAvatarUrl({ gender: 'FEMALE' })).toBe(padraoB);
+    expect(resolveAvatarUrl({ gender: 'MALE' })).toBe(padraoB);
+    expect(resolveAvatarUrl({ gender: 'OTHER' })).toBe(padraoB);
+    expect(resolveAvatarUrl({})).toBe(padraoB);
+    expect(resolveAvatarUrl()).toBe(padraoB);
+    expect(resolveAvatarUrl(null)).toBe(padraoB);
   });
 
-  it('usa o avatar masculino para MALE e Male', () => {
-    expect(resolveAvatarUrl({ gender: 'MALE' })).toBe(maleAvatar);
-    expect(resolveAvatarUrl({ gender: 'Male' })).toBe(maleAvatar);
-  });
-
-  it('usa o avatar neutro para outro gênero, ausente ou usuário vazio', () => {
-    expect(resolveAvatarUrl({ gender: 'OTHER' })).toBe(neutralAvatar);
-    expect(resolveAvatarUrl({ gender: 'Other' })).toBe(neutralAvatar);
-    expect(resolveAvatarUrl({})).toBe(neutralAvatar);
-    expect(resolveAvatarUrl()).toBe(neutralAvatar);
-    expect(resolveAvatarUrl(null)).toBe(neutralAvatar);
-  });
-
-  it('ignora a foto padrão legada (People.svg) e cai no avatar do gênero', () => {
+  it('ignora a foto padrão legada (People.svg) e cai na bolinha', () => {
     expect(
       resolveAvatarUrl({
         profilePictureURL: LEGACY_DEFAULT_AVATAR_URL,
         gender: 'FEMALE',
       }),
-    ).toBe(femaleAvatar);
-    expect(
-      resolveAvatarUrl({ profilePictureURL: LEGACY_DEFAULT_AVATAR_URL }),
-    ).toBe(neutralAvatar);
+    ).toBe(padraoB);
     expect(
       resolveAvatarUrl({
         profilePictureURL: 'https://my-portfy.s3.amazonaws.com/People.svg?v=1',
-        gender: 'MALE',
       }),
-    ).toBe(maleAvatar);
+    ).toBe(padraoB);
   });
 
-  it('foto real vence sobre o avatar padrão de qualquer gênero', () => {
+  it('sem foto, o avatar da galeria escolhido vence a bolinha', () => {
+    expect(resolveAvatarUrl({ avatarChoice: PERSONA_CHOICE })).toBe(f3);
+    expect(
+      resolveAvatarUrl({
+        profilePictureURL: LEGACY_DEFAULT_AVATAR_URL,
+        avatarChoice: PERSONA_CHOICE,
+      }),
+    ).toBe(f3);
+  });
+
+  it('sem foto, o avatar montado resolve para o SVG composto no cliente', () => {
+    expect(resolveAvatarUrl({ avatarChoice: CUSTOM_CHOICE })).toBe(
+      builderAvatarSrc(DEFAULT_BUILDER_CONFIG),
+    );
+  });
+
+  it('documento de escolha quebrado ou fora das listas cai na bolinha', () => {
+    expect(resolveAvatarUrl({ avatarChoice: '{quebrado' })).toBe(padraoB);
+    expect(
+      resolveAvatarUrl({ avatarChoice: '{"kind":"PERSONA","id":"f9"}' }),
+    ).toBe(padraoB);
+    expect(resolveAvatarUrl({ avatarChoice: '' })).toBe(padraoB);
+  });
+
+  it('foto real vence sobre a escolha e sobre a bolinha', () => {
     const photo = 'https://cdn.example.com/users/ana.jpg';
     expect(
-      resolveAvatarUrl({ profilePictureURL: photo, gender: 'FEMALE' }),
+      resolveAvatarUrl({
+        profilePictureURL: photo,
+        avatarChoice: PERSONA_CHOICE,
+      }),
     ).toBe(photo);
     expect(resolveAvatarUrl({ profilePictureURL: photo })).toBe(photo);
   });
@@ -61,30 +79,25 @@ describe('resolveAvatarUrl', () => {
     );
   });
 
-  it('no escuro, usa a variante dark do avatar padrão de cada gênero (#873)', () => {
-    expect(resolveAvatarUrl({ gender: 'FEMALE' }, true)).toBe(femaleAvatarDark);
-    expect(resolveAvatarUrl({ gender: 'Female' }, true)).toBe(femaleAvatarDark);
-    expect(resolveAvatarUrl({ gender: 'MALE' }, true)).toBe(maleAvatarDark);
-    expect(resolveAvatarUrl({ gender: 'OTHER' }, true)).toBe(neutralAvatarDark);
-    expect(resolveAvatarUrl({}, true)).toBe(neutralAvatarDark);
-    expect(resolveAvatarUrl(null, true)).toBe(neutralAvatarDark);
+  it('no escuro, a bolinha usa a variante dark e a escolha não muda (#873)', () => {
+    expect(resolveAvatarUrl({ gender: 'FEMALE' }, true)).toBe(padraoBDark);
+    expect(resolveAvatarUrl(null, true)).toBe(padraoBDark);
+    expect(resolveAvatarUrl({ avatarChoice: PERSONA_CHOICE }, true)).toBe(f3);
+    expect(resolveAvatarUrl({ avatarChoice: CUSTOM_CHOICE }, true)).toBe(
+      builderAvatarSrc(DEFAULT_BUILDER_CONFIG),
+    );
   });
 
-  it('no escuro, foto real segue a mesma e a legada cai no padrão dark (#873)', () => {
+  it('no escuro, foto real segue a mesma e a legada cai na bolinha dark', () => {
     const photo = 'https://cdn.example.com/users/ana.jpg';
     expect(resolveAvatarUrl({ profilePictureURL: photo }, true)).toBe(photo);
     expect(
-      resolveAvatarUrl(
-        { profilePictureURL: LEGACY_DEFAULT_AVATAR_URL, gender: 'MALE' },
-        true,
-      ),
-    ).toBe(maleAvatarDark);
+      resolveAvatarUrl({ profilePictureURL: LEGACY_DEFAULT_AVATAR_URL }, true),
+    ).toBe(padraoBDark);
   });
 
   it('trata foto vazia/em branco como ausência de foto', () => {
-    expect(
-      resolveAvatarUrl({ profilePictureURL: '  ', gender: 'Female' }),
-    ).toBe(femaleAvatar);
-    expect(resolveAvatarUrl({ profilePictureURL: null })).toBe(neutralAvatar);
+    expect(resolveAvatarUrl({ profilePictureURL: '  ' })).toBe(padraoB);
+    expect(resolveAvatarUrl({ profilePictureURL: null })).toBe(padraoB);
   });
 });

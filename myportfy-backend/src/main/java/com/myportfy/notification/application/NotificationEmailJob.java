@@ -4,6 +4,7 @@ import com.myportfy.email.application.DigestRecipient;
 import com.myportfy.email.application.EmailService;
 import com.myportfy.notification.infrastructure.EmailDueNotification;
 import com.myportfy.notification.infrastructure.NotificationRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import lombok.extern.slf4j.Slf4j;
@@ -13,8 +14,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * E-mail de notificações não vistas após o atraso configurado: varre
- * vencidas não lidas, agrupa por usuário num e-mail só e marca
- * email_sent_at apenas após o envio. Quem viu no site (read_at) nunca
+ * vencidas não lidas, reserva o lote do destinatário com um claim
+ * (#1222), agrupa por usuário num e-mail só e marca email_sent_at
+ * apenas após o envio. Quem viu no site (read_at) nunca
  * entra. Leve para o free tier: uma query indexada a cada 5 minutos,
  * lote limitado. O lote vem em projeção enxuta (#619): nenhuma
  * entidade é materializada aqui. O digest pode ser desligado por
@@ -34,30 +36,48 @@ public class NotificationEmailJob {
         this.properties = properties;
     }
 
+    /** Lease do claim do digest (#1222): claim mais velho que isto volta a ser disputável. */
+    private static final Duration CLAIM_LEASE = Duration.ofMinutes(15);
+
     @Scheduled(
             fixedDelayString = "${notifications.email-job-delay-ms:300000}",
             initialDelayString = "${notifications.email-job-initial-delay-ms:60000}")
     public void sendDueDigests() {
         if (!properties.enabled()) return;
-        List<EmailDueNotification> due = notifications.findEmailDue(Instant.now(), PageRequest.of(0, 200));
+        Instant now = Instant.now();
+        Instant claimCutoff = now.minus(CLAIM_LEASE);
+        List<EmailDueNotification> due = notifications.findEmailDue(now, claimCutoff, PageRequest.of(0, 200));
         if (due.isEmpty()) return;
         Map<Long, List<EmailDueNotification>> byRecipient = new LinkedHashMap<>();
         due.forEach(n -> byRecipient
                 .computeIfAbsent(n.recipientId(), k -> new ArrayList<>())
                 .add(n));
-        byRecipient.values().forEach(group -> {
-            EmailDueNotification first = group.get(0);
+        byRecipient.forEach((recipientId, group) -> {
+            // Claim antes do envio (#1222): duas execuções sobrepostas
+            // disputam as linhas e só quem reservou envia; sem isto o
+            // mesmo digest saía duplicado.
+            List<Long> candidateIds =
+                    group.stream().map(EmailDueNotification::id).toList();
+            UUID claimToken = UUID.randomUUID();
+            if (notifications.claimEmail(candidateIds, now, claimCutoff, claimToken) == 0) return;
+            List<EmailDueNotification> claimed = notifications.findEmailClaimed(claimToken);
+            if (claimed.isEmpty()) return;
+            List<Long> claimedIds =
+                    claimed.stream().map(EmailDueNotification::id).toList();
+            EmailDueNotification first = claimed.get(0);
             DigestRecipient recipient =
                     new DigestRecipient(first.recipientEmail(), first.recipientFullName(), first.recipientUsername());
-            List<EmailService.NotificationDigestItem> items = group.stream()
+            List<EmailService.NotificationDigestItem> items = claimed.stream()
                     .map(n -> new EmailService.NotificationDigestItem(line(n), n.postPublicId(), n.commentPublicId()))
                     .toList();
             try {
                 if (emailService.sendNotificationDigestItems(recipient, items)) {
-                    notifications.markEmailSent(
-                            group.stream().map(EmailDueNotification::id).toList(), Instant.now());
+                    notifications.markEmailSent(claimedIds, Instant.now());
+                } else {
+                    notifications.releaseEmailClaim(claimedIds);
                 }
             } catch (Exception e) {
+                notifications.releaseEmailClaim(claimedIds);
                 log.error("Notification digest failed for user {}", recipient.username(), e);
             }
         });
