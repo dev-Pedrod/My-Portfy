@@ -87,6 +87,10 @@ describe('pending-images (#1230)', () => {
           items: [
             {
               title: 'X',
+              subtitle: null,
+              description: null,
+              linkUrl: null,
+              sortOrder: 0,
               imageUrl: stagePendingImage(png('card.png'), 'card'),
             },
           ],
@@ -138,7 +142,16 @@ describe('pending-images (#1230)', () => {
       sections: [
         {
           ...base.sections[0],
-          items: [{ title: 'X', imageUrl: 'blob:de-outra-sessao' }],
+          items: [
+            {
+              title: 'X',
+              subtitle: null,
+              description: null,
+              linkUrl: null,
+              sortOrder: 0,
+              imageUrl: 'blob:de-outra-sessao',
+            },
+          ],
         },
       ],
     };
