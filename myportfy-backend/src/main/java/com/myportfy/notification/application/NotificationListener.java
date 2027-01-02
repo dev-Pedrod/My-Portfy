@@ -129,12 +129,27 @@ public class NotificationListener {
         // Agrupamento: mesma notificação não lida do grupo soma atores
         // ("fulano e mais 3 reagiram/seguiram"); mesmo ator repetindo não soma.
         if (type == NotificationType.POST_REACTION || type == NotificationType.FOLLOW) {
-            var grouped = notifications.findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(
-                    recipientId, groupKey);
+            // Trava do destinatário antes de consultar-e-criar (#1222):
+            // dois eventos simultâneos do mesmo grupo geravam duas
+            // notificações não lidas.
+            notifications.lockRecipient(recipientId);
+            // Follow só agrupa dentro da janela de 24h (#1222): fora
+            // dela nasce notificação nova, com a data do evento novo.
+            var grouped = type == NotificationType.FOLLOW
+                    ? notifications
+                            .findFirstByRecipientIdAndGroupKeyAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
+                                    recipientId, groupKey, Instant.now().minusSeconds(24 * 3600))
+                    : notifications.findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(
+                            recipientId, groupKey);
             if (grouped.isPresent()) {
                 Notification existing = grouped.get();
+                // O conjunto de atores do grupo decide o incremento
+                // (#1222): A, B, A soma 2 atores, não 3.
+                int inserted = notifications.registerActor(existing.getId(), actorId, Instant.now());
                 if (!existing.getActor().getId().equals(actorId)) {
                     existing.setActor(users.getReferenceById(actorId));
+                }
+                if (inserted > 0) {
                     existing.setActorCount(existing.getActorCount() + 1);
                 }
                 notifications.saveAndFlush(existing);
@@ -158,6 +173,9 @@ public class NotificationListener {
         // não tiver sido vista no site.
         n.setEmailDueAt(Instant.now().plus(emailProperties.delay()));
         notifications.saveAndFlush(n);
+        if (type == NotificationType.POST_REACTION || type == NotificationType.FOLLOW) {
+            notifications.registerActor(n.getId(), actorId, Instant.now());
+        }
         cache.evict(NotificationService.unreadKey(recipientId));
     }
 }
