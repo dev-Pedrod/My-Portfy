@@ -108,6 +108,7 @@ public class FavoriteRepository {
                 + " a.public_id as author_public_id,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " a.avatar_choice as author_avatar_choice,"
                 + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
                 + FeedQueryRepository.reactionSummaryExpr("post_reactions", "post_id", "p.id")

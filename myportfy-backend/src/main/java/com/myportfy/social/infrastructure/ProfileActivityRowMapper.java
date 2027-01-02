@@ -81,6 +81,7 @@ final class ProfileActivityRowMapper {
         if (row.get("owner_gender") != null) {
             author.setGender(Gender.valueOf((String) row.get("owner_gender")));
         }
+        author.setAvatarChoice((String) row.get("owner_avatar_choice"));
         String myReaction = (String) row.get("my_reaction_type");
         return new ActivityCommentResponse(
                 toUuid(row.get("comment_public_id")),

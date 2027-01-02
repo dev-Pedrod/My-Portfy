@@ -26,6 +26,7 @@ export const LoginPage = () => {
         illustrationAlt="Ilustração de acesso seguro à conta"
         welcomeTitle="Bem-vindo de volta!"
         welcomeText="Seu portfólio está esperando por você."
+        dotCount={0}
       >
         <Login />
       </AuthLayout>

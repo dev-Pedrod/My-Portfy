@@ -444,27 +444,49 @@ export const PostCarousel = ({
                 );
               };
               if (inStage) {
-                // Palco (#1109): a foto entra inteira na StageHug
-                // (sem o corte do detalhe clássico, que é do layout
-                // de uma coluna) e os controles moram na foto atual.
-                const hugRatio =
-                  ratios[image.publicId] ?? ratios[images[0].publicId] ?? 4 / 3;
+                // Palco (#1109): a foto entra na StageHug e os
+                // controles moram na foto atual. Com corte salvo
+                // (#1014), a moldura assume a proporção do
+                // retângulo e só o corte aparece — antes o palco
+                // ignorava o corte (#1020). Sem a medida desta
+                // foto, vale a foto inteira até ela carregar.
+                const naturalRatio = ratios[image.publicId];
+                const stageCrop = slideCrop && naturalRatio ? slideCrop : null;
+                const hugRatio = stageCrop
+                  ? detailCropAspect(stageCrop, naturalRatio as number)
+                  : (naturalRatio ?? ratios[images[0].publicId] ?? 4 / 3);
                 return (
                   <Carousel.Slide key={image.publicId}>
                     <Carousel.StageHug
                       style={{ '--stage-ratio': hugRatio } as CSSProperties}
                     >
-                      <Carousel.SlideImageCover
-                        $detail
-                        src={src}
-                        srcSet={srcSet}
-                        sizes={sizes}
-                        loading="eager"
-                        decoding="async"
-                        alt=""
-                        draggable={false}
-                        onLoad={handleLoad}
-                      />
+                      {stageCrop ? (
+                        <Carousel.SlideCropFrame>
+                          <Carousel.SlideCropImage
+                            style={detailCropImageStyle(stageCrop)}
+                            src={src}
+                            srcSet={srcSet}
+                            sizes={sizes}
+                            loading="eager"
+                            decoding="async"
+                            alt=""
+                            draggable={false}
+                            onLoad={handleLoad}
+                          />
+                        </Carousel.SlideCropFrame>
+                      ) : (
+                        <Carousel.SlideImageCover
+                          $detail
+                          src={src}
+                          srcSet={srcSet}
+                          sizes={sizes}
+                          loading="eager"
+                          decoding="async"
+                          alt=""
+                          draggable={false}
+                          onLoad={handleLoad}
+                        />
+                      )}
                       {slideIndex === current && stageOverlays}
                     </Carousel.StageHug>
                   </Carousel.Slide>

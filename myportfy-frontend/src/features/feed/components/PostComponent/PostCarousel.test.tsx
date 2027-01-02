@@ -491,4 +491,43 @@ describe('PostCarousel no palco do PC (#1109)', () => {
       screen.queryByRole('button', { name: /foto anterior|próxima foto/i }),
     ).not.toBeInTheDocument();
   });
+
+  it('com corte salvo, o palco mostra só o corte da foto atual (#1020)', () => {
+    const post: Post = {
+      ...postComTresFotos,
+      images: postComTresFotos.images?.map((image, index) =>
+        index === 0
+          ? {
+              ...image,
+              detailCropX: 0.25,
+              detailCropY: 0.1,
+              detailCropWidth: 0.5,
+              detailCropHeight: 0.4,
+            }
+          : image,
+      ),
+    };
+    const { container } = renderWithProviders(
+      <PostCover post={post} isDetail onOpen={vi.fn()} stage />,
+    );
+
+    const [first] = container.querySelectorAll<HTMLImageElement>('img');
+    Object.defineProperty(first!, 'naturalWidth', {
+      value: 1600,
+      configurable: true,
+    });
+    Object.defineProperty(first!, 'naturalHeight', {
+      value: 900,
+      configurable: true,
+    });
+    fireEvent.load(first!);
+
+    // Antes da correção, o palco ignorava o corte salvo e a foto
+    // entrava inteira; agora só o retângulo aparece, ampliado.
+    const cropped = container.querySelectorAll<HTMLImageElement>('img')[0];
+    expect(cropped?.style.width).toBe('200%');
+    expect(cropped?.style.height).toBe('250%');
+    expect(cropped?.style.left).toBe('-50%');
+    expect(cropped?.style.top).toBe('-25%');
+  });
 });

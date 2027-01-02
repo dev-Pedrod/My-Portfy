@@ -152,7 +152,8 @@ public class SearchRepository {
                                 "select u.public_id as user_public_id, u.username as user_username,"
                                         + " u.full_name as user_full_name,"
                                         + " u.profile_pictureurl as user_profile_pictureurl,"
-                                        + " u.gender as user_gender, t.headline as template_headline,"
+                                        + " u.gender as user_gender, u.avatar_choice as user_avatar_choice,"
+                                        + " t.headline as template_headline,"
                                         + " case when mf.follower_id is null then false else true end"
                                         + " as followed_by_me,"
                                         + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
@@ -181,6 +182,7 @@ public class SearchRepository {
                         (String) r.get("user_full_name"),
                         (String) r.get("user_profile_pictureurl"),
                         (String) r.get("user_gender"),
+                        (String) r.get("user_avatar_choice"),
                         (String) r.get("template_headline"),
                         Boolean.TRUE.equals(r.get("followed_by_me")),
                         Boolean.TRUE.equals(r.get("muted_by_me")),

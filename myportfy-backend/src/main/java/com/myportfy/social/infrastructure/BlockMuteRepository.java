@@ -180,7 +180,8 @@ public class BlockMuteRepository {
         String sql = "select u.public_id as user_public_id, u.id as user_id, u.username as user_username,"
                 + " u.full_name as user_full_name,"
                 + " u.profile_pictureurl as user_profile_pictureurl,"
-                + " u.gender as user_gender, page.created_at as created_at,"
+                + " u.gender as user_gender, u.avatar_choice as user_avatar_choice,"
+                + " page.created_at as created_at,"
                 + (mute ? " page.expires_at as expires_at" : " cast(null as timestamp with time zone) as expires_at")
                 + " from (select " + table + "." + otherColumn + " as other_id,"
                 + " " + table + ".created_at"
@@ -214,6 +215,7 @@ public class BlockMuteRepository {
                         (String) row.get("user_full_name"),
                         (String) row.get("user_profile_pictureurl"),
                         (String) row.get("user_gender"),
+                        (String) row.get("user_avatar_choice"),
                         EngagementQueryRepository.toInstant(row.get("created_at")),
                         row.get("expires_at") == null
                                 ? null

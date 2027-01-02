@@ -212,7 +212,7 @@ describe('PostCover', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it('no palco do PC a foto entra inteira: o corte salvo do detalhe clássico não se aplica (#1109)', () => {
+  it('no palco do PC o corte salvo aparece: a moldura assume o corte e a foto entra ampliada (#1020)', () => {
     const post: Post = {
       ...postComRecorte,
       images: [
@@ -237,14 +237,58 @@ describe('PostCover', () => {
       />,
     );
 
+    // Sem a medida da foto, ainda é a foto inteira.
+    const plain = container.querySelector('img');
+    expect(plain?.style.width).toBe('');
+    loadWithSize(plain!, 1600, 900);
+
+    // Medida a foto (16:9): só o retângulo do corte aparece, como
+    // no detalhe de uma coluna — antes o palco ignorava o corte
+    // salvo e mostrava a foto inteira (#1020).
+    const cropped = container.querySelector('img');
+    expect(cropped?.style.width).toBe('200%');
+    expect(cropped?.style.height).toBe('250%');
+    expect(cropped?.style.left).toBe('-50%');
+    expect(cropped?.style.top).toBe('-25%');
+    // A moldura do palco assume a proporção do corte e o selo
+    // continua sobre a foto, dentro do bloco que a abraça.
+    const hug = cropped?.parentElement?.parentElement;
+    expect(
+      parseFloat(hug?.style.getPropertyValue('--stage-ratio') ?? ''),
+    ).toBeCloseTo((0.5 * (16 / 9)) / 0.4, 4);
+    expect(hug?.textContent).toContain('selo de visualizações');
+  });
+
+  it('no palco do PC sem corte salvo, a foto entra inteira (#1109)', () => {
+    const post: Post = {
+      ...postComRecorte,
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/foto.png',
+          position: 0,
+        },
+      ],
+    };
+    const { container } = renderWithProviders(
+      <PostCover
+        post={post}
+        isDetail
+        onOpen={vi.fn()}
+        stage
+        badge={<span>selo de visualizações</span>}
+      />,
+    );
+
     const image = container.querySelector('img');
     loadWithSize(image!, 1600, 900);
-    // Sem a ampliação/deslocamento do corte: a foto sai inteira.
     expect(image?.style.width).toBe('');
     expect(image?.style.height).toBe('');
-    expect(image?.style.transform).toBe('');
-    // O selo mora sobre a foto (dentro do mesmo bloco que a abraça).
+    // A moldura abraça a proporção natural da foto.
     const hug = image?.parentElement;
+    expect(
+      parseFloat(hug?.style.getPropertyValue('--stage-ratio') ?? ''),
+    ).toBeCloseTo(1600 / 900, 4);
     expect(hug?.textContent).toContain('selo de visualizações');
   });
 });

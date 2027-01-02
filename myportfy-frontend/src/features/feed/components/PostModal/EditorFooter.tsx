@@ -17,21 +17,23 @@ export const EditorFooter = ({
   onImageChange,
 }: EditorFooterProps) => (
   <Styled.Footer>
-    <Styled.AddImageBtn type="button">
-      <Styled.AddImage aria-hidden="true" />
-      Foto
-      <Styled.AddImageInput
-        type="file"
-        multiple
-        accept="image/jpeg, image/png, image/webp, image/gif"
-        title="Clique para adicionar"
-        aria-label="Adicionar imagem"
-        onChange={onImageChange}
-        onClick={(event) => {
-          event.currentTarget.value = '';
-        }}
-      />
-    </Styled.AddImageBtn>
+    {!isUpdate && (
+      <Styled.AddImageBtn type="button">
+        <Styled.AddImage aria-hidden="true" />
+        Foto
+        <Styled.AddImageInput
+          type="file"
+          multiple
+          accept="image/jpeg, image/png, image/webp, image/gif"
+          title="Clique para adicionar"
+          aria-label="Adicionar imagem"
+          onChange={onImageChange}
+          onClick={(event) => {
+            event.currentTarget.value = '';
+          }}
+        />
+      </Styled.AddImageBtn>
+    )}
 
     {isLoading ? (
       <Styled.LoadingDiv aria-live="polite">

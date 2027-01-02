@@ -21,7 +21,7 @@ import {
   getApiErrorCode,
   getApiErrorMessage,
 } from '../../../../shared/api/api-error';
-import { AuthTabs } from '../AuthLayout';
+import { SocialLoginButtons } from '../SocialLoginButtons';
 import {
   Turnstile,
   TurnstileConfigError,
@@ -32,10 +32,14 @@ import {
 import emailArt from '../../../../assets/images/email.svg';
 import emailArtDark from '../../../../assets/images/email-dark.svg';
 import { useThemedArt } from '../../../../shared/ui/ThemedArt';
+import {
+  serializeAvatarChoice,
+  type AvatarSelection,
+} from '../../../../shared/lib/personas';
 import { Confetti } from './Confetti';
-import { ProfilePreviewCard } from './ProfilePreviewCard';
 import { StepAbout } from './StepAbout';
 import { StepAccount } from './StepAccount';
+import { StepAvatar } from './StepAvatar';
 import { StepIndicator } from './StepIndicator';
 import { StepPassword } from './StepPassword';
 import {
@@ -57,14 +61,20 @@ type SignupProps = {
 
 const FIRST_FIELD_BY_STEP: Record<SignupStep, string> = {
   1: 'fullName',
-  2: 'email',
-  3: 'password',
+  2: 'signup-avatar-heading',
+  3: 'email',
+  4: 'password',
 };
 
 /**
- * Cadastro em 3 etapas (#586): Sobre você → Sua conta → Sua senha,
- * com cartão de perfil ao vivo, validação por etapa sem perder o que
+ * Cadastro em 4 etapas (#586): Sobre você → Seu avatar → Sua
+ * conta → Sua senha, com validação por etapa sem perder o que
  * foi digitado e a mesma chamada de cadastro de sempre no fim.
+ * Sem seletor Entrar/Cadastrar no topo (o "Já tem conta?" no
+ * rodapé faz esse caminho) e sem descrições: na etapa 1 os
+ * sociais abrem o cartão, logo abaixo dos ícones das etapas.
+ * A etapa de avatar é opcional: sem avatar escolhido, vale
+ * a bolinha padrão.
  */
 export const Signup = ({ onStepChange }: SignupProps) => {
   const successIllustration = useThemedArt(emailArt, emailArtDark);
@@ -81,6 +91,10 @@ export const Signup = ({ onStepChange }: SignupProps) => {
     genderDescription: '',
   });
   const [birthPartial, setBirthPartial] = useState(false);
+  // Escolha da biblioteca na etapa 2: avatar da galeria,
+  // avatar montado no montador ou a bolinha padrão (null;
+  // pular a etapa mantém o null).
+  const [avatar, setAvatar] = useState<AvatarSelection>(null);
   const [errors, setErrors] = useState<UserError>({});
   const [password, setPassword] = useState<Password>({
     password: '',
@@ -204,9 +218,9 @@ export const Signup = ({ onStepChange }: SignupProps) => {
       const firstInvalid = Object.keys(validation)[0];
       const targetStep: SignupStep =
         firstInvalid === 'password' || firstInvalid === 'confirmPassword'
-          ? 3
+          ? 4
           : firstInvalid === 'email' || firstInvalid === 'username'
-            ? 2
+            ? 3
             : 1;
       setStep(targetStep);
       window.setTimeout(
@@ -218,11 +232,17 @@ export const Signup = ({ onStepChange }: SignupProps) => {
 
     setSubmitting(true);
 
+    const avatarChoice = serializeAvatarChoice(avatar);
+
     const newUser: User = {
       email: data.email.trim(),
       fullName: data.fullName.trim(),
       username: data.username.trim(),
       password,
+      // Escolha da etapa de avatar (#1166): sem escolha (pular ou
+      // deixar o padrão), o campo nem viaja e a conta nasce com o
+      // avatar padrão.
+      ...(avatarChoice ? { avatarChoice } : {}),
       ...(data.birthDate ? { birthDate: data.birthDate } : {}),
       ...(data.gender ? { gender: data.gender as unknown as Gender } : {}),
       ...(data.gender === 'OTHER' && data.genderDescription.trim()
@@ -249,7 +269,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
         // reseta o widget para gerar um token novo e mantém o
         // usuário onde ele está.
         turnstileRef.current?.reset();
-        setStep(3);
+        setStep(4);
         setCaptchaError(
           getApiErrorMessage(
             signupError,
@@ -273,7 +293,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
       setErrors(errorValues);
       const firstInvalid = Object.keys(errorValues)[0];
       if (firstInvalid === 'email' || firstInvalid === 'username') {
-        setStep(2);
+        setStep(3);
       } else if (
         firstInvalid === 'fullName' ||
         firstInvalid === 'birthDate' ||
@@ -320,11 +340,15 @@ export const Signup = ({ onStepChange }: SignupProps) => {
 
   return (
     <Styled.SignupContainer>
-      <AuthTabs active="signup" />
       <Styled.Form onSubmit={handleSubmit} noValidate>
         <Styled.FormTitle>Crie sua conta grátis</Styled.FormTitle>
         <StepIndicator current={step} />
-        <ProfilePreviewCard data={data} />
+        {step === 1 && (
+          <SocialLoginButtons
+            dividerText="ou preencha abaixo"
+            dividerPosition="after"
+          />
+        )}
 
         {step === 1 && (
           <StepAbout
@@ -342,7 +366,8 @@ export const Signup = ({ onStepChange }: SignupProps) => {
             }}
           />
         )}
-        {step === 2 && (
+        {step === 2 && <StepAvatar value={avatar} onSelect={setAvatar} />}
+        {step === 3 && (
           <StepAccount
             data={data}
             errors={errors}
@@ -350,7 +375,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
             usernameAvailability={usernameAvailability}
           />
         )}
-        {step === 3 && (
+        {step === 4 && (
           <StepPassword
             data={data}
             password={password}
@@ -366,7 +391,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
           />
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <>
             {captchaChallenge === 'enabled' && (
               <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
@@ -390,7 +415,19 @@ export const Signup = ({ onStepChange }: SignupProps) => {
               Voltar
             </Wizard.BackButton>
           )}
-          {step < 3 ? (
+          {step === 2 && (
+            <Wizard.SkipButton
+              type="button"
+              onClick={() => {
+                // Pular mantém a bolinha padrão.
+                setAvatar(null);
+                goToStep(3);
+              }}
+            >
+              Pular
+            </Wizard.SkipButton>
+          )}
+          {step < 4 ? (
             <Styled.FormButton type="button" onClick={handleNext}>
               Continuar
             </Styled.FormButton>
