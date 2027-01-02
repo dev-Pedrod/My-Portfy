@@ -63,6 +63,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: myportfy_e2e
       JWT_SECRET: e2e-only-secret-not-used-anywhere-else-0123456789abcdef
       FRONT_BASE_URL: http://localhost:3000
+      # Stub de imagens (#1156): os bytes sobem para o volume
+      # compartilhado e o preview do front os serve em /e2e-images.
+      E2E_IMAGE_DIR: /e2e-images
       COOKIE_SECURE: "false"
       COOKIE_REFRESH_PATH: /api/auth
       # Login social (#458): a stack E2E entra pelo front (proxy
@@ -109,6 +112,8 @@ services:
       RATE_LIMIT_UPLOAD_PER_ACCOUNT: "100000"
       CONTENT_QUOTA_POSTS_PER_DAY: "100000"
       CONTENT_QUOTA_COMMENTS_PER_MINUTE: "100000"
+    volumes:
+      - e2e-images:/e2e-images
     ports:
       - "8080:8080"
     depends_on:
@@ -137,6 +142,9 @@ services:
         VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     environment:
       VITE_PROXY_TARGET: http://backend:8080
+      E2E_IMAGES_DIR: /e2e-images
+    volumes:
+      - e2e-images:/e2e-images
     ports:
       - "3000:3000"
     depends_on:
@@ -147,3 +155,6 @@ services:
       interval: 3s
       timeout: 3s
       retries: 40
+
+volumes:
+  e2e-images:

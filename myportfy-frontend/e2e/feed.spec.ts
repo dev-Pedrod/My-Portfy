@@ -259,14 +259,15 @@ test.describe('feed e publicações', () => {
     // segue com a foto inteira da #709). O encaixe dentro da
     // moldura é o híbrido da #857: foto inteira (contain) de 4:5
     // para cima, cover no retrato extremo, decidido pela proporção
-    // medida no carregamento. A stack E2E não serve os bytes da
-    // imagem (o stub devolve URL local sem conteúdo), então a foto
-    // nunca carrega, a proporção fica sem medida e o fit estável
-    // aqui é o padrão cover; os casos da regra híbrida (16:9 e 4:5
-    // inteiras, 9:16 cortada) são cobertos pelos testes de
-    // componente com dimensões naturais simuladas (#857). Os sinais
-    // estáveis são o fit e a geometria da caixa: o aspect-ratio
-    // reserva o quadrado mesmo sem a foto carregar.
+    // medida no carregamento. A stack E2E serve os bytes reais da
+    // foto (o stub os guarda no volume compartilhado, #1156), a
+    // foto deste post é quadrada e a proporção medida (1) cai no
+    // contain da #857 — que na moldura quadrada preenche igual ao
+    // cover, sem faixa nenhuma, como a própria regra documenta.
+    // Os demais casos da regra híbrida (16:9 e 4:5 inteiras, 9:16
+    // cortada) são cobertos pelos testes de componente com
+    // dimensões naturais simuladas (#857). Os sinais estáveis são
+    // o fit e a geometria da caixa.
     const readCover = async () => {
       const cover = page.locator(`img[src="${created.imageURL}"]`);
       await expect(cover).toBeAttached();
@@ -280,14 +281,14 @@ test.describe('feed e publicações', () => {
     };
     await page.goto('/feed');
     const first = await readCover();
-    expect(first.fit).toBe('cover');
+    expect(first.fit).toBe('contain');
     expect(Math.abs(first.box.width - first.box.height)).toBeLessThanOrEqual(1);
 
     // E continua quadrada depois de recarregar (veio da API, não do
     // composer).
     await page.reload();
     const reloaded = await readCover();
-    expect(reloaded.fit).toBe('cover');
+    expect(reloaded.fit).toBe('contain');
     expect(
       Math.abs(reloaded.box.width - reloaded.box.height),
     ).toBeLessThanOrEqual(1);
@@ -903,23 +904,29 @@ test.describe('feed e publicações', () => {
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
     // No celular, enquanto a resposta está aberta o menu inferior
     // fica escondido e não volta por cima do campo (#1156, decisão
-    // de 2026-12-31): a caixa da barra fica além da borda da tela.
+    // de 2026-12-31). A medição é geométrica, direto no DOM: a
+    // barra da casca do post não entra na árvore de acessibilidade
+    // (o fundo escondido confunde o papel) e o boundingBox por
+    // papel esperava para sempre; o que a decisão pede é que
+    // nenhuma barra inferior esteja dentro da tela.
     if (testInfo.project.name === 'mobile-chromium') {
-      // A barra certa é a inferior (aria-label próprio): um nav
-      // qualquer com link de comunidade também casa a barra
-      // superior pelo logo, e ela recolhe para cima, nunca para
-      // baixo da tela — o poll esperava para sempre.
-      const bottomNav = page.getByRole('navigation', {
-        name: 'Navegação inferior',
-      });
       await expect
         .poll(
-          async () => {
-            const box = await bottomNav.boundingBox();
-            const viewport = page.viewportSize();
-            if (!box || !viewport) return false;
-            return box.y >= viewport.height;
-          },
+          async () =>
+            page.evaluate(() => {
+              const bars = Array.from(
+                document.querySelectorAll(
+                  'nav[aria-label="Navegação inferior"]',
+                ),
+              );
+              const boxes = bars
+                .map((el) => el.getBoundingClientRect())
+                .filter((rect) => rect.width > 0 && rect.height > 0);
+              return (
+                boxes.length > 0 &&
+                boxes.every((rect) => rect.top >= window.innerHeight)
+              );
+            }),
           { timeout: 10_000 },
         )
         .toBe(true);
