@@ -1,6 +1,5 @@
 package com.myportfy.platform.infrastructure.config;
 
-import com.myportfy.authentication.infrastructure.CookieProperties;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
@@ -19,12 +18,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class PublishedSecurityGuard {
 
-    public PublishedSecurityGuard(Environment environment, CookieProperties cookies, EdgeProxyProperties edge) {
+    public PublishedSecurityGuard(Environment environment, EdgeProxyProperties edge) {
         boolean published = environment.getProperty("published.env", Boolean.class, false);
         if (!published) {
             return;
         }
-        if (!cookies.secure()) {
+        // Lê a propriedade direto do ambiente: platform não importa
+        // tipo de módulo de capacidade (ArchitectureBoundaryTest).
+        boolean cookieSecure = environment.getProperty("cookie.secure", Boolean.class, false);
+        if (!cookieSecure) {
             throw new IllegalStateException(
                     "Ambiente publicado exige COOKIE_SECURE=true; sem ele o cookie de autenticação trafega sem a flag Secure.");
         }
