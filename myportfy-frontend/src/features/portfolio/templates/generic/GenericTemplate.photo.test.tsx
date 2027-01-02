@@ -40,6 +40,9 @@ describe('GenericTemplate (foto: upload e ajuste #80)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // Prévia local das imagens pendentes (#1230).
+    URL.createObjectURL = vi.fn(() => 'blob:previa-local');
+    URL.revokeObjectURL = vi.fn();
     usePortfolioDraftStore.getState().clearDraft();
     mockedSave.mockImplementation(async (data) => data);
     useAuthStore.setState({ user: null, authenticated: false });
@@ -53,7 +56,7 @@ describe('GenericTemplate (foto: upload e ajuste #80)', () => {
       '/editor',
     );
 
-  it('upload chama a API e atualiza a photoUrl do rascunho', async () => {
+  it('anexar não envia nada; o upload acontece no Salvar (#1230)', async () => {
     mockedGetMine.mockResolvedValue(portfolio);
     mockedUploadPhoto.mockResolvedValue('https://cdn.exemplo.com/nova.png');
     renderEditor();
@@ -64,19 +67,45 @@ describe('GenericTemplate (foto: upload e ajuste #80)', () => {
       target: { files: [file] },
     });
 
-    await waitFor(() => expect(mockedUploadPhoto).toHaveBeenCalledWith(file));
-    await waitFor(() =>
-      expect(screen.getByPlaceholderText('https://...')).toHaveValue(
-        'https://cdn.exemplo.com/nova.png',
-      ),
-    );
-    // Preview e controles aparecem; salvar persiste a URL nova.
+    // Nada sobe ao anexar: a prévia é local e o campo de URL
+    // mostra a dica em vez da URL definitiva.
+    expect(mockedUploadPhoto).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText('https://...')).toHaveValue('');
+    expect(
+      screen.getByText('Foto escolhida neste aparelho. Ela sobe ao salvar.'),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Zoom da foto')).toBeInTheDocument();
+
     fireEvent.click(screen.getAllByRole('button', { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedUploadPhoto).toHaveBeenCalledWith(file));
     await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
     expect(mockedSave.mock.calls[0][0].photoUrl).toBe(
       'https://cdn.exemplo.com/nova.png',
     );
+  });
+
+  it('anexar e remover sem salvar não chama upload nenhum (#1230)', async () => {
+    mockedGetMine.mockResolvedValue(portfolio);
+    renderEditor();
+    await screen.findByText('Maria Silva');
+
+    const file = new File(['png'], 'foto.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Enviar foto do portfólio'), {
+      target: { files: [file] },
+    });
+    expect(
+      screen.getByText('Foto escolhida neste aparelho. Ela sobe ao salvar.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Remover foto').closest('button')!);
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          'Foto escolhida neste aparelho. Ela sobe ao salvar.',
+        ),
+      ).not.toBeInTheDocument(),
+    );
+    expect(mockedUploadPhoto).not.toHaveBeenCalled();
   });
 
   it('controles de zoom/tamanho/posição atualizam e salvam os ajustes', async () => {
@@ -251,7 +280,7 @@ describe('GenericTemplate (formas da foto e foto do card #113/#120)', () => {
     fireEvent.change(screen.getByLabelText('Enviar foto do card'), {
       target: { files: [file] },
     });
-    // Sem clique prévio no card não há alvo: nada sobe.
+    // Sem clique prévio no card não há alvo: nada acontece.
     expect(mockedUploadCardImage).not.toHaveBeenCalled();
 
     fireEvent.click(
@@ -260,11 +289,13 @@ describe('GenericTemplate (formas da foto e foto do card #113/#120)', () => {
     fireEvent.change(screen.getByLabelText('Enviar foto do card'), {
       target: { files: [file] },
     });
+    // Anexar não envia (#1230): o upload do card é no Salvar.
+    expect(mockedUploadCardImage).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^salvar$/i })[0]);
     await waitFor(() =>
       expect(mockedUploadCardImage).toHaveBeenCalledWith(file),
     );
-
-    fireEvent.click(screen.getAllByRole('button', { name: /^salvar$/i })[0]);
     await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
     const projects = mockedSave.mock.calls[0][0].sections.find(
       (section) => section.type === 'PROJECTS',
