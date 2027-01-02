@@ -37,16 +37,14 @@ class PublishedSecurityGuardTest {
 
     @Test
     void publicadoSemEdgeSecretFalha() {
-        assertThatThrownBy(
-                        () -> new PublishedSecurityGuard(environment(true, true), new EdgeProxyProperties(" ")))
+        assertThatThrownBy(() -> new PublishedSecurityGuard(environment(true, true), new EdgeProxyProperties(" ")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("EDGE_PROXY_SECRET");
     }
 
     @Test
     void publicadoComOsDoisSobe() {
-        assertThatCode(
-                        () -> new PublishedSecurityGuard(environment(true, true), new EdgeProxyProperties("segredo")))
+        assertThatCode(() -> new PublishedSecurityGuard(environment(true, true), new EdgeProxyProperties("segredo")))
                 .doesNotThrowAnyException();
     }
 
