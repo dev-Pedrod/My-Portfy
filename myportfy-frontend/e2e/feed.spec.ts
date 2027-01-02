@@ -904,11 +904,16 @@ test.describe('feed e publicações', () => {
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
     // No celular, enquanto a resposta está aberta o menu inferior
     // fica escondido e não volta por cima do campo (#1156, decisão
-    // de 2026-12-31). A medição é geométrica, direto no DOM: a
-    // barra da casca do post não entra na árvore de acessibilidade
-    // (o fundo escondido confunde o papel) e o boundingBox por
-    // papel esperava para sempre; o que a decisão pede é que
-    // nenhuma barra inferior esteja dentro da tela.
+    // de 2026-12-31). A medição é geométrica, direto no DOM: com o
+    // campo de resposta focado, a barra nem é renderizada (ela some
+    // com campo de texto focado, para não disputar com o teclado) e
+    // a barra da casca do post não entra na árvore de
+    // acessibilidade — as medições por papel esperavam para sempre
+    // um elemento que não existe nesse estado. O que a decisão
+    // pede é que nenhuma barra inferior esteja dentro da tela:
+    // fora do DOM ou traduzida para além da borda, as duas formas
+    // valem; quem prova que a barra existe e recolhe no uso normal
+    // é a suíte de navegação do celular.
     if (testInfo.project.name === 'mobile-chromium') {
       await expect
         .poll(
@@ -922,10 +927,7 @@ test.describe('feed e publicações', () => {
               const boxes = bars
                 .map((el) => el.getBoundingClientRect())
                 .filter((rect) => rect.width > 0 && rect.height > 0);
-              return (
-                boxes.length > 0 &&
-                boxes.every((rect) => rect.top >= window.innerHeight)
-              );
+              return boxes.every((rect) => rect.top >= window.innerHeight);
             }),
           { timeout: 10_000 },
         )

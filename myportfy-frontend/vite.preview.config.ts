@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+
 import { defineConfig, type Plugin } from 'vite';
 
 import { apiProxy } from './vite.api-proxy.ts';
@@ -12,9 +15,6 @@ import { apiProxy } from './vite.api-proxy.ts';
 // (#1156). Este middleware serve o arquivo real do volume; sem
 // arquivo (ou sem o volume), responde um PNG válido padrão. Só no
 // preview (a stack E2E/local); produção é Netlify e nunca o carrega.
-import { existsSync, readFileSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
-
 const E2E_IMAGE_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR42mP8z8AARAwMDAADAF2EBAGCfNAAAAAElFTkSuQmCC',
   'base64',
@@ -34,7 +34,9 @@ function e2eImages(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use('/e2e-images', (req, res) => {
         const dir = process.env.E2E_IMAGES_DIR;
-        const name = normalize(decodeURIComponent((req.url ?? '').split('?')[0]))
+        const name = normalize(
+          decodeURIComponent((req.url ?? '').split('?')[0]),
+        )
           .replace(/^[/\\]+/, '')
           .replace(/^\.\./, '');
         if (dir && name && !name.includes('..')) {
