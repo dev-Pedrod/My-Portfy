@@ -27,6 +27,20 @@ export function isHttpUrl(value: string | null | undefined): boolean {
   }
 }
 
+/**
+ * URL de imagem exibível no editor e na página: http/https, ou a
+ * URL local (blob:) de uma imagem escolhida e ainda não enviada
+ * (#1230), que só existe na sessão de quem a criou.
+ */
+export function previewImageUrl(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (trimmed.startsWith('blob:')) return trimmed;
+  return safeHttpUrl(trimmed);
+}
+
 /** URL segura para renderizar (img/link); inválida vira `null` e cai no fallback visual. */
 export function safeHttpUrl(value: string | null | undefined): string | null {
   return isHttpUrl(value) ? (value as string).trim() : null;
@@ -57,7 +71,10 @@ export function validatePortfolioFields(
   }
 
   const photoUrl = portfolio.photoUrl?.trim() ?? '';
-  if (photoUrl && !isHttpUrl(photoUrl)) {
+  // A URL local (blob:) é a foto escolhida e ainda não enviada
+  // (#1230): válida no editor; o Salvar a troca pela definitiva
+  // antes do envio, então ela nunca chega ao servidor.
+  if (photoUrl && !photoUrl.startsWith('blob:') && !isHttpUrl(photoUrl)) {
     errors.photoUrl =
       'Informe uma URL de foto válida, começando com http:// ou https://, ou deixe o campo vazio.';
   } else if (photoUrl.length > PORTFOLIO_LIMITS.photoUrl) {
