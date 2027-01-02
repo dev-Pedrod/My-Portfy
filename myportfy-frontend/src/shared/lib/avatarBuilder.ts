@@ -174,7 +174,10 @@ export function parseBuilderConfig(raw: unknown): BuilderConfig | null {
 }
 
 function fill(piece: string, marker: string, color: string): string {
-  return piece.split(marker).join(`#${color}`);
+  // As peças trazem o '#' antes do marcador (fill="#__SKIN__"):
+  // entra só a cor, senão o valor sai com '##' e o navegador
+  // descarta a cor inteira (bug da #1166: nenhuma cor trocava).
+  return piece.split(marker).join(color);
 }
 
 /**

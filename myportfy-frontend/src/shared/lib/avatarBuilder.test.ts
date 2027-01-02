@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BEARD_OPTIONS,
+  BODY_OPTIONS,
+  EYE_OPTIONS,
+  HAIR_OPTIONS,
+  MOUTH_OPTIONS,
   composeAvatarSvg,
   DEFAULT_BUILDER_CONFIG,
   parseBuilderConfig,
@@ -34,6 +39,34 @@ describe('composeAvatarSvg (#1166)', () => {
     expect(svg).toContain('#92594B');
     expect(svg).toContain('#F2C94C');
     expect(svg).toContain('#F55D81');
+    // Cor com dois '#' é inválida e o navegador a descarta: foi o
+    // defeito que fazia nenhuma cor trocar na prévia (#1166).
+    expect(svg).not.toContain('##');
+    expect(svg).toContain('fill="#92594B"');
+    expect(svg).toContain('fill="#F2C94C"');
+    expect(svg).toContain('fill="#F55D81"');
+  });
+
+  it('toda peça de toda lista compõe um SVG válido com a cor pedida', () => {
+    const variants: Partial<BuilderConfig>[] = [
+      ...HAIR_OPTIONS.map((option) => ({ hair: option.value })),
+      ...EYE_OPTIONS.map((option) => ({ eyes: option.value })),
+      ...MOUTH_OPTIONS.map((option) => ({ mouth: option.value })),
+      ...BEARD_OPTIONS.map((option) => ({ facialHair: option.value })),
+      ...BODY_OPTIONS.map((option) => ({ body: option.value })),
+    ];
+    for (const patch of variants) {
+      const svg = composeAvatarSvg({ ...DEFAULT_BUILDER_CONFIG, ...patch });
+      expect(svg).not.toContain('##');
+      expect(svg).not.toContain('__SKIN__');
+      expect(svg).not.toContain('__HAIR__');
+      expect(svg).not.toContain('__BODY__');
+      // Referência externa e máscara não se resolvem na imagem:
+      // foi o que quebrou a prévia com "Barba e bigode" (#1166).
+      expect(svg).not.toContain('xlink');
+      expect(svg).not.toContain('<mask');
+      expect(svg).toContain('fill="#E4A070"');
+    }
   });
 
   it('barba None não adiciona camada e careca não usa a cor do cabelo na cabeça', () => {
