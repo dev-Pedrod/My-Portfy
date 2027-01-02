@@ -12,8 +12,14 @@ const deleteMock = vi.fn(async () => undefined);
 const avatarMock = vi.fn(async (input: unknown) => input as User);
 
 vi.mock('../../hooks/useProfile', () => ({
-  useUploadProfilePicture: () => ({ mutateAsync: uploadMock, isPending: false }),
-  useDeleteProfilePicture: () => ({ mutateAsync: deleteMock, isPending: false }),
+  useUploadProfilePicture: () => ({
+    mutateAsync: uploadMock,
+    isPending: false,
+  }),
+  useDeleteProfilePicture: () => ({
+    mutateAsync: deleteMock,
+    isPending: false,
+  }),
   useUpdateAvatarChoice: () => ({ mutateAsync: avatarMock, isPending: false }),
 }));
 
