@@ -168,6 +168,7 @@ class ResponseMinimizationIntegrationTest extends IntegrationTestSupport {
                         "fullName",
                         "profilePictureURL",
                         "gender",
+                        "avatarChoice",
                         "followedByMe",
                         "mutedByMe",
                         "blockedByMe"));

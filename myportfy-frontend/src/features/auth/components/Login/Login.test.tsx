@@ -17,7 +17,10 @@ vi.mock('../../api/external', () => ({
 }));
 
 vi.mock('../../api/config', () => ({
-  getAuthConfig: vi.fn(async () => ({ captchaRequired: true })),
+  getAuthConfig: vi.fn(async () => ({
+    captchaRequired: true,
+    captchaTestWidget: false,
+  })),
 }));
 
 const providersMock = vi.mocked(getExternalProviders);
@@ -340,7 +343,10 @@ describe('Login', () => {
     });
 
     it('servidor exige sem site key: CAPTCHA_REQUIRED mostra o erro de configuração, sem widget (#905)', async () => {
-      authConfigMock.mockResolvedValue({ captchaRequired: true });
+      authConfigMock.mockResolvedValue({
+        captchaRequired: true,
+        captchaTestWidget: false,
+      });
       const login = vi.fn(async () => {
         throw captchaError(
           'CAPTCHA_REQUIRED',
@@ -385,7 +391,10 @@ describe('Login', () => {
       expect(renderWidget).not.toHaveBeenCalled();
       expect(login).toHaveBeenCalledTimes(1);
 
-      authConfigMock.mockResolvedValue({ captchaRequired: true });
+      authConfigMock.mockResolvedValue({
+        captchaRequired: true,
+        captchaTestWidget: false,
+      });
     });
 
     it('CAPTCHA_INVALID mantém o widget, reseta para um token novo e mostra o erro', async () => {

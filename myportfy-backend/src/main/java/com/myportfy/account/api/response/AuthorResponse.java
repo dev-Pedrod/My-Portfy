@@ -35,19 +35,30 @@ public class AuthorResponse {
     private String username;
     private String fullName;
     private String profilePictureURL;
-    /** Para o front escolher o avatar padrão quando não há foto. */
+    /** Gênero da conta; o avatar padrão não depende mais dele (#1166). */
     private Gender gender;
+    /**
+     * Escolha de avatar da conta (#1166): o front resolve foto >
+     * avatar escolhido > bolinha a partir dela; null some do JSON.
+     */
+    private String avatarChoice;
     /** Quem olha segue este autor — só o feed preenche; null some do JSON. */
     private Boolean followedByMe;
 
     /** Autor a partir das colunas públicas projetadas. */
     public AuthorResponse(
-            java.util.UUID publicId, String username, String fullName, String profilePictureURL, Gender gender) {
+            java.util.UUID publicId,
+            String username,
+            String fullName,
+            String profilePictureURL,
+            Gender gender,
+            String avatarChoice) {
         this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
         this.profilePictureURL = profilePictureURL;
         this.gender = gender;
+        this.avatarChoice = avatarChoice;
     }
 
     /** Projeção JPQL de autores em lote: o id interno indexa o lote, sem sair da API. */
@@ -57,8 +68,9 @@ public class AuthorResponse {
             String username,
             String fullName,
             String profilePictureURL,
-            Gender gender) {
-        this(publicId, username, fullName, profilePictureURL, gender);
+            Gender gender,
+            String avatarChoice) {
+        this(publicId, username, fullName, profilePictureURL, gender, avatarChoice);
         this.id = id;
     }
 }

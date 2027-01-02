@@ -9,6 +9,7 @@ import {
 import { renderWithProviders } from '../../../../test/render';
 import { useAuthConfig } from '../../hooks/useAuthConfig';
 import {
+  TURNSTILE_TEST_WIDGET_TOKEN,
   Turnstile,
   TurnstileConfigLoadError,
   useCaptchaChallenge,
@@ -56,6 +57,9 @@ function lastRenderOptions(): RenderOptions {
 describe('Turnstile (#880)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // O componente lê o config para o modo de teste (#1231): o
+    // padrão de cada teste é o config ausente (widget real).
+    mockAuthConfig({});
     window.localStorage.clear();
     window.turnstile = {
       render: renderMock,
@@ -76,6 +80,46 @@ describe('Turnstile (#880)', () => {
 
     expect(container).toBeEmptyDOMElement();
     expect(renderMock).not.toHaveBeenCalled();
+  });
+
+  it('modo de teste do servidor emite o token local, sem widget nem script (#1231)', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    mockAuthConfig({
+      data: { captchaRequired: true, captchaTestWidget: true },
+    });
+    const onTokenChange = vi.fn();
+    const { container } = renderWithProviders(
+      <Turnstile onTokenChange={onTokenChange} />,
+    );
+
+    await waitFor(() =>
+      expect(onTokenChange).toHaveBeenCalledWith(TURNSTILE_TEST_WIDGET_TOKEN),
+    );
+    expect(renderMock).not.toHaveBeenCalled();
+    expect(
+      document.head.querySelector('script[src*="challenges.cloudflare.com"]'),
+    ).toBeNull();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('reset no modo de teste devolve um token fresco local (#1231)', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    mockAuthConfig({
+      data: { captchaRequired: true, captchaTestWidget: true },
+    });
+    const onTokenChange = vi.fn();
+    const ref = createRef<TurnstileHandle>();
+    renderWithProviders(<Turnstile ref={ref} onTokenChange={onTokenChange} />);
+
+    await waitFor(() =>
+      expect(onTokenChange).toHaveBeenCalledWith(TURNSTILE_TEST_WIDGET_TOKEN),
+    );
+    onTokenChange.mockClear();
+    act(() => ref.current?.reset());
+
+    expect(onTokenChange).toHaveBeenCalledWith(null);
+    expect(onTokenChange).toHaveBeenLastCalledWith(TURNSTILE_TEST_WIDGET_TOKEN);
+    expect(resetMock).not.toHaveBeenCalled();
   });
 
   it('renderiza o widget em modo gerenciado, tema claro, e entrega o token', async () => {
@@ -215,7 +259,10 @@ describe('estado do desafio com a consulta da configuração (#961)', () => {
   });
 
   it('resposta em cache continua valendo mesmo com a reconsulta em erro', () => {
-    mockAuthConfig({ data: { captchaRequired: true }, isError: true });
+    mockAuthConfig({
+      data: { captchaRequired: true, captchaTestWidget: false },
+      isError: true,
+    });
     renderWithProviders(<ChallengeProbe />);
 
     expect(screen.getByText('misconfigured')).toBeInTheDocument();

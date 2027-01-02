@@ -66,6 +66,12 @@ type UsePortfolioSaveOptions = {
   saveMutation: {
     mutateAsync: (portfolio: Portfolio) => Promise<Portfolio>;
   };
+  /**
+   * Etapa antes do envio (#1230): sobe as imagens escolhidas e
+   * devolve o documento com as URLs definitivas. Se um envio
+   * falhar, o Salvar inteiro falha e nada é publicado.
+   */
+  resolvePendingImages?: (portfolio: Portfolio) => Promise<Portfolio>;
   setPortfolio: (portfolio: Portfolio) => void;
   savedSnapshot: MutableRefObject<Portfolio | null>;
   historyPast: MutableRefObject<Portfolio[]>;
@@ -86,6 +92,7 @@ export const usePortfolioSave = ({
   hasInvalidProjectLink,
   hasInvalidSocialLink,
   saveMutation,
+  resolvePendingImages,
   setPortfolio,
   savedSnapshot,
   historyPast,
@@ -109,7 +116,10 @@ export const usePortfolioSave = ({
       return;
     }
     try {
-      const saved = await saveMutation.mutateAsync(buildSavePayload(portfolio));
+      const ready = resolvePendingImages
+        ? await resolvePendingImages(portfolio)
+        : portfolio;
+      const saved = await saveMutation.mutateAsync(buildSavePayload(ready));
       setPortfolio(saved);
       savedSnapshot.current = saved;
       historyPast.current = [];

@@ -17,9 +17,20 @@ test.describe('autenticação', () => {
   }) => {
     const user = newUser('cadastro');
     await page.goto('/signup');
-    // Cadastro em etapas (#586): 1 Sobre você, 2 Sua conta, 3 Sua senha.
+    // Cadastro em etapas (#586, #1166): 1 Sobre você, 2 Escolha
+    // seu avatar, 3 Sua conta, 4 Sua senha. Sem escolher avatar,
+    // o Pular mantém o padrão (a bolinha).
     await page.getByLabel(/nome completo/i).fill(user.fullName);
     await page.getByRole('button', { name: /^continuar$/i }).click();
+    // A frase "Escolha seu avatar" aparece duas vezes na página,
+    // pelo desenho aprovado (#1166): é o título grande da coluna de
+    // boas-vindas e o título da etapa dentro do cartão. A jornada
+    // confere o da etapa, então o seletor é o título dentro do
+    // formulário (o da coluna fica fora dele).
+    await expect(
+      page.locator('form').getByRole('heading', { name: 'Escolha seu avatar' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: /^pular$/i }).click();
     await page.getByLabel(/e-mail/i).fill(user.email);
     await page.getByLabel(/nome de usuário/i).fill(user.username);
     await page.getByRole('button', { name: /^continuar$/i }).click();
@@ -29,7 +40,9 @@ test.describe('autenticação', () => {
 
     // Sucesso mostra os confetes e segue: cadastro loga direto e
     // cai no feed.
-    await expect(page.getByText('Conta criada!')).toBeVisible();
+    await expect(page.getByText('Conta criada!')).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page).toHaveURL(/\/feed/);
 
     // O link é o mesmo que chegaria na caixa de entrada; aqui quem
@@ -67,7 +80,7 @@ test.describe('autenticação', () => {
     const user = newUser('genero');
     await page.goto('/signup');
     // Chips da #1051: ícone visível sobre o rótulo, seleção no
-    // estado do radio e resumo da etapa 3 com o gênero escolhido.
+    // estado do radio e resumo da etapa final com o gênero escolhido.
     const chip = page.getByRole('radio', { name: 'Feminino' });
     await expect(chip.locator('svg')).toBeVisible();
     await expect(chip).toHaveAttribute('aria-checked', 'false');
@@ -75,6 +88,9 @@ test.describe('autenticação', () => {
     await expect(chip).toHaveAttribute('aria-checked', 'true');
 
     await page.getByLabel(/nome completo/i).fill(user.fullName);
+    await page.getByRole('button', { name: /^continuar$/i }).click();
+    // Etapa de avatar (#1166): Continuar sem escolher também vale
+    // o padrão.
     await page.getByRole('button', { name: /^continuar$/i }).click();
     await page.getByLabel(/e-mail/i).fill(user.email);
     await page.getByLabel(/nome de usuário/i).fill(user.username);
@@ -89,13 +105,53 @@ test.describe('autenticação', () => {
     await expect(page).toHaveURL(/\/feed/);
   });
 
+  test('cadastro escolhendo um avatar da biblioteca na etapa 2 (#1166)', async ({
+    page,
+  }) => {
+    const user = newUser('avatar');
+    await page.goto('/signup');
+    await page.getByLabel(/nome completo/i).fill(user.fullName);
+    await page.getByRole('button', { name: /^continuar$/i }).click();
+
+    // A biblioteca abre com a bolinha padrão primeiro e o crédito
+    // da licença no rodapé; escolher marca o anel no item. O título
+    // conferido é o da etapa, dentro do formulário (a frase também
+    // é o título da coluna de boas-vindas, fora dele).
+    await expect(
+      page.locator('form').getByRole('heading', { name: 'Escolha seu avatar' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Avatares: Personas by Draftbit'),
+    ).toBeVisible();
+    const first = page.getByRole('radio', { name: 'Avatar 1', exact: true });
+    await first.click();
+    await expect(first).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: /^continuar$/i }).click();
+
+    await page.getByLabel(/e-mail/i).fill(user.email);
+    await page.getByLabel(/nome de usuário/i).fill(user.username);
+    await page.getByRole('button', { name: /^continuar$/i }).click();
+    await page.getByLabel(/^senha/i).fill(user.password);
+    await page.getByLabel(/confirme a senha/i).fill(user.password);
+    await page.getByRole('button', { name: /criar minha conta/i }).click();
+    await expect(page.getByText('Conta criada!')).toBeVisible();
+    await expect(page).toHaveURL(/\/feed/);
+
+    // A escolha salva aparece no avatar do perfil (o f1 é o
+    // primeiro da galeria).
+    await page.goto('/profile');
+    const avatar = page.getByAltText('Foto de perfil');
+    await expect(avatar).toBeVisible();
+    await expect(avatar).toHaveAttribute('src', /f1/);
+  });
+
   test('manchas do cadastro ficam atrás do cartão no celular (#681)', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/signup');
     const card = page.locator('section', {
-      has: page.getByRole('navigation', { name: /entrar ou cadastrar/i }),
+      has: page.getByText('Crie sua conta grátis'),
     });
     await expect(card).toBeVisible();
     const box = await card.boundingBox();

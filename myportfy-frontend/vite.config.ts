@@ -6,6 +6,16 @@ import { apiProxy } from './vite.api-proxy.ts';
 export default defineConfig({
   plugins: [react()],
   build: {
+    // Avatares da biblioteca Personas (#1166): os 24 SVGs são
+    // arquivos pequenos e o inline padrão os viraria base64
+    // dentro do chunk de entrada, estourando o orçamento da
+    // #626. Como arquivo, cada um só baixa quando é exibido.
+    assetsInlineLimit(filePath) {
+      if (/[/\\]assets[/\\]images[/\\]personas[/\\]/.test(filePath)) {
+        return false;
+      }
+      return undefined;
+    },
     rollupOptions: {
       output: {
         // Vendor estável em chunks próprios (#626): react/roteador,
