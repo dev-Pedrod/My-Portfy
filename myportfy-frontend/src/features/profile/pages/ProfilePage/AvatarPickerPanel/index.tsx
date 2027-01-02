@@ -60,6 +60,7 @@ export const AvatarPickerPanel = ({
           <Styled.SectionLabel>Ou escolha um avatar</Styled.SectionLabel>
           <AvatarLibrary
             value={value}
+            confirmBeforeApply
             onSelect={(selection) => {
               onSelect(selection);
               onClose();

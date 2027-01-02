@@ -138,11 +138,12 @@ export const useProfilePhoto = ({
   };
 
   /**
-   * Escolha de avatar no painel (#1166): salva na hora pelo PUT
-   * /users/me (a bolinha é a string vazia, que limpa a escolha) e
-   * aplica a resposta na conta e no contexto, como a edição do
-   * perfil faz. A foto real, quando existe, segue vencendo na
-   * exibição; a escolha vale quando a foto sai.
+   * Escolha de avatar no painel (#1166): salva pelo PUT /users/me
+   * (a bolinha é a string vazia, que limpa a escolha) e aplica a
+   * resposta na conta e no contexto, como a edição do perfil faz.
+   * Escolher um avatar substitui a foto atual: com foto salva, ela
+   * é removida na mesma ação, senão a escolha ficava salva sem
+   * aparecer em lugar nenhum (a foto vencia na exibição).
    */
   const handleSelectAvatar = async (selection: AvatarSelection) => {
     try {
@@ -162,6 +163,19 @@ export const useProfilePhoto = ({
       };
       setAccount(merged);
       setUser(merged);
+      if (hasRealPhoto) {
+        try {
+          await deletePhotoMutation.mutateAsync();
+          setAccount({ ...merged, profilePictureURL: undefined });
+          setUser({ ...merged, profilePictureURL: undefined });
+        } catch {
+          showToast(
+            'Avatar salvo, mas a foto atual continua aparecendo. Remova a foto para usar o avatar.',
+            false,
+          );
+          return;
+        }
+      }
       showToast('Avatar atualizado!', true);
     } catch (error) {
       showToast(
