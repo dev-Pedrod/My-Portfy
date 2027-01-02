@@ -11,10 +11,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import com.myportfy.account.domain.Role;
 import com.myportfy.account.domain.User;
+import com.myportfy.notification.domain.Notification;
+import com.myportfy.notification.domain.NotificationType;
+import com.myportfy.notification.infrastructure.NotificationRepository;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -34,6 +38,9 @@ import org.springframework.test.web.servlet.MvcResult;
 class ModerationRemovalScoreIntegrationTest extends IntegrationTestSupport {
 
     private final ObjectMapper json = new ObjectMapper();
+
+    @Autowired
+    private NotificationRepository notificationRepository;
 
     private record Counters(int reactions, int comments, int views, int favorites, int score) {}
 
@@ -105,6 +112,29 @@ class ModerationRemovalScoreIntegrationTest extends IntegrationTestSupport {
 
         assertThat(counters(postId)).isEqualTo(new Counters(0, 0, 0, 0, 0));
         assertThat(commentDeletedAt(comentario)).isNotNull();
+    }
+
+    // #1223: a notificação da remoção carrega o desfecho REMOVED no
+    // groupKey; antes ela reusava o grupo da ocultação e o e-mail
+    // dizia "ocultado ou restaurado" para um conteúdo removido.
+    @Test
+    void remocaoNotificaComDesfechoRemovido() throws Exception {
+        LoginResult autor = registerConfirmAndLogin("c1223autor", "c1223autor@example.com");
+        LoginResult comentarista = registerConfirmAndLogin("c1223comenta", "c1223comenta@example.com");
+        LoginResult denunciante = registerConfirmAndLogin("c1223denuncia", "c1223denuncia@example.com");
+        LoginResult admin = admin("c1223admin", "c1223admin@example.com");
+        String postId = createPost(autor);
+        String comentario = comment(comentarista, postId, "comentario removido", null);
+
+        removeByModeration(denunciante, admin, comentario);
+
+        var notifications = notificationRepository.findAll().stream()
+                .filter(n -> n.getType() == NotificationType.MODERATION)
+                .toList();
+        assertThat(notifications).hasSize(1);
+        Notification notification = notifications.get(0);
+        assertThat(notification.getRecipient().getUsername()).isEqualTo("c1223comenta");
+        assertThat(notification.getGroupKey()).endsWith(":REMOVED");
     }
 
     private LoginResult admin(String username, String email) throws Exception {

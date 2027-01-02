@@ -165,7 +165,7 @@ public class ReportContent {
                         .ifPresent(current -> {
                             scoreQueries.unhideTarget(current.targetType(), current.targetId());
                             maintenanceQueries.clearAutoHidden(caseId);
-                            notifier.notifyAuthor(current, false);
+                            notifier.notifyAuthor(current, ModerationOutcome.RESTORED);
                             cacheEviction.evictPublicViews();
                         });
                 maintenanceQueries.closeCaseWithdrawn(caseId, now);

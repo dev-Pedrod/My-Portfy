@@ -100,6 +100,44 @@ class NotificationEmailJobIntegrationTest extends IntegrationTestSupport {
         verify(emailService, times(1)).sendNotificationDigestItems(any(), any());
     }
 
+    // #1223: a linha de moderação do digest nomeia o desfecho real
+    // do groupKey; antes era sempre "ocultado ou restaurado",
+    // inclusive quando o conteúdo tinha sido removido.
+    @Test
+    void digestDeModeracaoNomeiaODesfecho() throws Exception {
+        registerConfirmAndLogin("alvo", "alvo@example.com");
+
+        moderationNotification("alvo", "MODERATION:1:HIDDEN", 3600);
+        moderationNotification("alvo", "MODERATION:2:RESTORED", 3500);
+        moderationNotification("alvo", "MODERATION:3:REMOVED", 3400);
+
+        when(emailService.sendNotificationDigestItems(any(), any())).thenReturn(true);
+        job.sendDueDigests();
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<EmailService.NotificationDigestItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(emailService, times(1)).sendNotificationDigestItems(any(), itemsCaptor.capture());
+        assertThat(itemsCaptor.getValue())
+                .extracting(EmailService.NotificationDigestItem::text)
+                .containsExactly(
+                        "Aviso de moderação: seu conteúdo foi ocultado após revisão. Se achar que foi engano, responda a este e-mail para contestar.",
+                        "Aviso de moderação: seu conteúdo foi restaurado após revisão.",
+                        "Aviso de moderação: seu conteúdo foi removido após revisão. Se achar que foi engano, responda a este e-mail para contestar.");
+    }
+
+    private void moderationNotification(String username, String groupKey, long secondsAgo) {
+        var user = users.findByUsernameIgnoreCase(username);
+        Notification notification = new Notification();
+        notification.setRecipient(user);
+        notification.setActor(user);
+        notification.setType(NotificationType.MODERATION);
+        notification.setGroupKey(groupKey);
+        notification.setActorCount(1);
+        notification.setCreatedAt(Instant.now().minusSeconds(secondsAgo));
+        notification.setEmailDueAt(Instant.now().minusSeconds(60));
+        notificationRepository.saveAndFlush(notification);
+    }
+
     private String createPost(LoginResult who) throws Exception {
         var result = mockMvc.perform(post("/posts")
                         .cookie(who.cookie())
