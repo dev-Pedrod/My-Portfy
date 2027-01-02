@@ -166,10 +166,14 @@ public class ApplyFollowBatch {
     }
 
     /**
-     * O passe: foto do estado atual e dos carimbos, diff em memória
-     * (≤50 itens) e aplicação em conjunto — relações, atividades,
-     * carimbos e eventos do líquido. Os contadores que a resposta
-     * exibe são contagem sobre a relação já aplicada (não há coluna
+     * O passe: trava os alvos em ordem de id, foto do estado atual e
+     * dos carimbos já sob a trava, diff em memória (≤50 itens) e
+     * aplicação em conjunto — relações, atividades, carimbos e
+     * eventos do líquido. A trava vem antes da foto (#1222): sem ela,
+     * dois lotes concorrentes da mesma conta decidiam sobre o mesmo
+     * estado antigo e a resposta podia dizer "não seguindo" com a
+     * relação criada. Os contadores que a resposta exibe são
+     * contagem sobre a relação já aplicada (não há coluna
      * desnormalizada de seguidores): aplicar só a transição líquida
      * é o que os mantém consistentes.
      */
@@ -179,6 +183,7 @@ public class ApplyFollowBatch {
         Instant now = Instant.now();
 
         List<Long> targetIds = items.stream().map(DesiredFollow::targetId).toList();
+        batch.lockUsers(targetIds.stream().sorted().toList());
         Set<Long> current = batch.followingAmong(userId, targetIds);
         Map<Long, Instant> stamps = batch.stamps(userId, targetIds);
 
@@ -205,7 +210,6 @@ public class ApplyFollowBatch {
             }
         }
 
-        batch.lockUsers(targetIds.stream().sorted().toList());
         batch.insertFollows(userId, inserts, now);
         batch.deleteFollows(userId, deletes);
         activities.followed(userId, inserts);
