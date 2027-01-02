@@ -150,6 +150,26 @@ class SearchFiltersIntegrationTest extends IntegrationTestSupport {
                 .isEmpty();
     }
 
+    // #1229: sem termo, o filtro de foto sustenta a listagem de
+    // postagens, como a categoria; e não sustenta as outras seções.
+    @Test
+    void semTermoComFotoListaSoOsPostsComFoto() throws Exception {
+        assertThat(searchWithQuery("", "posts", "title", "type", "posts", "hasPhoto", "true"))
+                .containsExactly("Post ziltro A");
+        assertThat(searchWithQuery("", "users", "username", "type", "all", "hasPhoto", "true"))
+                .isEmpty();
+    }
+
+    // #1229: sem termo, o filtro de portfólio sustenta a listagem
+    // de usuários; postagens não listam com filtro de usuário.
+    @Test
+    void semTermoComPortfolioListaSoOsUsuariosComPortfolio() throws Exception {
+        assertThat(searchWithQuery("", "users", "username", "type", "users", "onlyWithPortfolio", "true"))
+                .containsExactly("ziltrotres", "ziltroum");
+        assertThat(searchWithQuery("", "posts", "title", "type", "all", "onlyWithPortfolio", "true"))
+                .isEmpty();
+    }
+
     @Test
     void filtroSomenteComFotoDevolveSoQuemTemCapa() throws Exception {
         assertThat(postTitles("type", "posts", "hasPhoto", "true")).containsExactly("Post ziltro A");
