@@ -22,7 +22,11 @@ import type {
   PortfolioSection,
   SectionType,
 } from '../../types';
-import { PORTFOLIO_LIMITS, safeHttpUrl } from '../../validation';
+import {
+  PORTFOLIO_LIMITS,
+  previewImageUrl,
+  safeHttpUrl,
+} from '../../validation';
 import { EditableCardImage } from './EditableCardImage';
 import { SectionBlocks, type ItemDropProps } from './SectionBlocks';
 import * as Styled from './styles';
@@ -65,7 +69,6 @@ export type SectionRenderContext = {
   portfolio: Portfolio;
   editing: boolean;
   location: Location;
-  uploadingCardImage: string | null;
   postSearch: string;
   myPosts: MyPost[];
   postsLoading: boolean;
@@ -141,7 +144,6 @@ export const SectionRenderer = ({
     portfolio,
     editing,
     location,
-    uploadingCardImage,
     postSearch,
     myPosts,
     postsLoading,
@@ -305,7 +307,9 @@ export const SectionRenderer = ({
               {section.items.map((item, itemIndex) => {
                 const linkUrl = safeHttpUrl(item.linkUrl);
                 const imageUrl =
-                  safeHttpUrl(item.imageUrl) ??
+                  (editing
+                    ? previewImageUrl(item.imageUrl)
+                    : safeHttpUrl(item.imageUrl)) ??
                   PROJECT_ART[itemIndex % PROJECT_ART.length];
                 const cardImage = editing ? (
                   <EditableCardImage
@@ -315,7 +319,6 @@ export const SectionRenderer = ({
                       safeHttpUrl(item.imageUrl),
                       [480, 800, 1200, 1600],
                     )}
-                    uploading={uploadingCardImage === `${index}-${itemIndex}`}
                     label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
                     onPick={() => openCardImagePicker(index, itemIndex)}
                     onCrop={(crop) => onItemCropChange(index, itemIndex, crop)}
