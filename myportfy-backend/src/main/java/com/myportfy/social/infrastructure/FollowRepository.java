@@ -93,7 +93,8 @@ public class FollowRepository {
         String sql = "select u.public_id as user_public_id, u.id as user_id, u.username as user_username,"
                 + " u.full_name as user_full_name,"
                 + " u.profile_pictureurl as user_profile_pictureurl,"
-                + " u.gender as user_gender, page.created_at as created_at,"
+                + " u.gender as user_gender, u.avatar_choice as user_avatar_choice,"
+                + " page.created_at as created_at,"
                 + " case when mf.follower_id is null then false else true end as followed_by_me,"
                 + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
                 + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me"
@@ -138,6 +139,7 @@ public class FollowRepository {
                         (String) row.get("user_full_name"),
                         (String) row.get("user_profile_pictureurl"),
                         (String) row.get("user_gender"),
+                        (String) row.get("user_avatar_choice"),
                         Boolean.TRUE.equals(row.get("followed_by_me")),
                         EngagementQueryRepository.toInstant(row.get("created_at")),
                         Boolean.TRUE.equals(row.get("muted_by_me")),

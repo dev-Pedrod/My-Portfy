@@ -4,6 +4,7 @@ import static java.time.LocalDateTime.now;
 import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 import com.myportfy.account.api.request.UserMeUpdateRequest;
+import com.myportfy.account.domain.AvatarChoice;
 import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
@@ -95,6 +96,17 @@ public class ProfileUpdater {
         }
         if (object.getBiography() != null) {
             user.setBiography(object.getBiography().trim());
+        }
+        // Escolha de avatar (#1166): null = não altera; "" limpa
+        // (volta à bolinha); documento presente é validado e gravado
+        // na forma canônica de AvatarChoice.
+        if (object.getAvatarChoice() != null) {
+            try {
+                user.setAvatarChoice(AvatarChoice.canonicalize(object.getAvatarChoice()));
+            } catch (IllegalArgumentException invalid) {
+                throw new ProfileUpdateException(
+                        HttpStatus.UNPROCESSABLE_ENTITY, "AVATAR_CHOICE_INVALID", "Escolha de avatar inválida.");
+            }
         }
         // A comparação "mudou?" usa o valor APARADO, o mesmo da
         // validação e da unicidade abaixo (#984): reenviar o próprio

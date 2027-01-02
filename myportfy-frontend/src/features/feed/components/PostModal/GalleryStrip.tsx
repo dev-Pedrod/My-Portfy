@@ -33,6 +33,11 @@ type GalleryStripProps = {
   onRemove: (index: number) => void;
   onReorder: (from: number, to: number) => void;
   onAddFiles: (files: FileList) => void;
+  /**
+   * Só leitura (edição de post, #1020): a faixa serve para ver e
+   * selecionar as fotos; remover, reordenar e adicionar somem.
+   */
+  readOnly?: boolean;
 };
 
 /**
@@ -48,6 +53,7 @@ export const GalleryStrip = ({
   onRemove,
   onReorder,
   onAddFiles,
+  readOnly = false,
 }: GalleryStripProps) => {
   const [drag, setDrag] = useState<DragState | null>(null);
   const gestureRef = useRef<{
@@ -76,6 +82,7 @@ export const GalleryStrip = ({
     event: ReactPointerEvent<HTMLButtonElement>,
     index: number,
   ) => {
+    if (readOnly) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -177,18 +184,20 @@ export const GalleryStrip = ({
               <img src={image.url} alt="" draggable={false} />
             </Styled.ThumbButton>
             {index === 0 && <Styled.CoverBadge>Capa</Styled.CoverBadge>}
-            <Styled.ThumbRemove
-              type="button"
-              aria-label={`Remover foto ${index + 1}`}
-              onClick={() => onRemove(index)}
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <FiX aria-hidden="true" />
-            </Styled.ThumbRemove>
+            {!readOnly && (
+              <Styled.ThumbRemove
+                type="button"
+                aria-label={`Remover foto ${index + 1}`}
+                onClick={() => onRemove(index)}
+                onPointerDown={(event) => event.stopPropagation()}
+              >
+                <FiX aria-hidden="true" />
+              </Styled.ThumbRemove>
+            )}
           </Styled.ThumbWrap>
         );
       })}
-      {images.length < MAX_POST_IMAGES && (
+      {!readOnly && images.length < MAX_POST_IMAGES && (
         <Styled.AddTile>
           <FiPlus aria-hidden="true" />
           <Styled.AddTileInput

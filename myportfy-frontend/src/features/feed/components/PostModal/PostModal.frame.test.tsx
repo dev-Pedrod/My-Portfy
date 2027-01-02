@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +6,6 @@ import { getCategories } from '../../api/categories';
 import {
   addPostImage,
   createPost,
-  getPostById,
   removePostImage,
   reorderPostImages,
   updatePost,
@@ -218,67 +217,16 @@ describe('PostModal - ajuste da foto (#1014)', () => {
     expect(updatePostImageFrame).not.toHaveBeenCalled();
   });
 
-  it('editar: mudar o corte da foto salva chama o PATCH com o novo corte', async () => {
+  // Decisão de 2027-01-01 (#1020): o ajuste de foto só existe na
+  // criação. Na edição o botão Ajustar some e salvar nunca chama
+  // o PATCH de frame; a foto fica com o ajuste com que nasceu.
+  it('editar: sem botão Ajustar e salvar não chama o PATCH de frame (#1020)', async () => {
     renderEditModal();
     await screen.findByText('Conteúdo antigo');
-    await openFrameEditor();
-    await userEvent.click(screen.getByRole('tab', { name: /post aberto/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Livre' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    await waitFor(() => expect(updatePostImageFrame).toHaveBeenCalledTimes(1));
-    expect(updatePostImageFrame).toHaveBeenCalledWith('post-7', 'img-9', {
-      focusX: 0.5,
-      focusY: 0.5,
-      scale: 1,
-      detailCrop: { x: 0.1, y: 0.1, width: 0.8, height: 0.8 },
-    });
-  });
-
-  it('editar: o detalhe fresco que chega DEPOIS do ajuste não apaga o corte não salvo (#1020)', async () => {
-    // No celular (rede lenta, back acordando), a busca do detalhe
-    // que o composer dispara ao abrir a edição só resolve depois
-    // que o autor já ajustou a foto. A chegada tardia refinava o
-    // estado por cima da edição em curso: o corte voltava a ser o
-    // salvo (nenhum), o salvar comparava "sem mudança" e o PATCH
-    // nunca saía — o corte não refletia em lugar nenhum.
-    let resolveDetail: ((value: unknown) => void) | undefined;
-    vi.mocked(getPostById).mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveDetail = resolve;
-        }) as never,
-    );
-    renderEditModal();
-    await screen.findByText('Conteúdo antigo');
-    await openFrameEditor();
-    await userEvent.click(screen.getByRole('tab', { name: /post aberto/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Livre' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
-
-    // O detalhe fresco (ainda sem o corte) chega no meio da edição.
-    await act(async () => {
-      resolveDetail?.(postComFoto);
-    });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    await waitFor(() => expect(updatePostImageFrame).toHaveBeenCalledTimes(1));
-    expect(updatePostImageFrame).toHaveBeenCalledWith('post-7', 'img-9', {
-      focusX: 0.5,
-      focusY: 0.5,
-      scale: 1,
-      detailCrop: { x: 0.1, y: 0.1, width: 0.8, height: 0.8 },
-    });
-  });
-
-  it('editar: abrir o editor e confirmar sem mexer NÃO chama o PATCH', async () => {
-    renderEditModal();
-    await screen.findByText('Conteúdo antigo');
-    await openFrameEditor();
-    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+    expect(
+      screen.queryByRole('button', { name: 'Ajustar' }),
+    ).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 

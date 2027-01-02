@@ -38,6 +38,10 @@ public class CloudflareTurnstileVerifier implements CaptchaVerifier {
     void logStartupState() {
         if (properties.isConfigured()) {
             log.info("Desafio anti-robô (Turnstile) ativo.");
+            if (properties.isTestWidgetActive()) {
+                log.warn("Widget de TESTE do Turnstile ATIVO (#1231): o front emite o token"
+                        + " localmente. Isso só pode aparecer no ambiente de testes.");
+            }
         } else {
             log.warn("TURNSTILE_SECRET_KEY ausente: desafio anti-robô DESLIGADO neste ambiente.");
         }
@@ -46,6 +50,11 @@ public class CloudflareTurnstileVerifier implements CaptchaVerifier {
     @Override
     public boolean isEnabled() {
         return properties.isConfigured();
+    }
+
+    @Override
+    public boolean isTestWidgetActive() {
+        return properties.isConfigured() && properties.isTestWidgetActive();
     }
 
     @Override

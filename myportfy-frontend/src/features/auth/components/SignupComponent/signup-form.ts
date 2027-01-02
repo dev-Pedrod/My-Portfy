@@ -21,7 +21,7 @@ export type SignupForm = {
   genderDescription: string;
 };
 
-export type SignupStep = 1 | 2 | 3;
+export type SignupStep = 1 | 2 | 3 | 4;
 
 /** Segmentos acesos da barra de força: um por requisito cumprido. */
 export function strengthSegments(checks: PasswordChecks): number {
@@ -55,7 +55,9 @@ export function validateSignupStep(
         'A descrição deve ter no máximo 60 caracteres.';
     }
   }
-  if (step === 2) {
+  // Etapa 2 (avatar) não tem campo obrigatório: a bolinha padrão
+  // vale para quem não escolhe avatar nenhum.
+  if (step === 3) {
     const emailError = validateEmail(data.email);
     if (emailError) validation.email = emailError;
     const usernameError = validateUsername(data.username);
@@ -65,7 +67,7 @@ export function validateSignupStep(
       validation.username = 'Este nome de usuário já está em uso.';
     }
   }
-  if (step === 3) {
+  if (step === 4) {
     const passwordError = validatePassword(password.password);
     if (passwordError) validation.password = passwordError;
     const confirmError = validatePasswordConfirmation(

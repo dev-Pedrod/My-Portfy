@@ -3,6 +3,7 @@
 $
 $.items
 $.items[]
+$.items[].avatarChoice
 $.items[].fullName
 $.items[].gender
 $.items[].muteExpiresAt

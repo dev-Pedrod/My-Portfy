@@ -32,7 +32,7 @@ class CloudflareTurnstileVerifierTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         verifier = new CloudflareTurnstileVerifier(
-                builder.build(), new TurnstileProperties("secret-de-teste", SITEVERIFY));
+                builder.build(), new TurnstileProperties("secret-de-teste", SITEVERIFY, false));
     }
 
     @Test
@@ -69,8 +69,8 @@ class CloudflareTurnstileVerifierTest {
 
     @Test
     void semSecretDesafioDesligadoENenhumaChamadaSai() {
-        CloudflareTurnstileVerifier disabled =
-                new CloudflareTurnstileVerifier(RestClient.builder().build(), new TurnstileProperties("", SITEVERIFY));
+        CloudflareTurnstileVerifier disabled = new CloudflareTurnstileVerifier(
+                RestClient.builder().build(), new TurnstileProperties("", SITEVERIFY, false));
 
         assertThat(disabled.isEnabled()).isFalse();
         assertThat(disabled.verify("token-qualquer", "203.0.113.7")).isFalse();

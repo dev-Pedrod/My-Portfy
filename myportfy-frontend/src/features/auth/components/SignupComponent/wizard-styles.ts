@@ -1,9 +1,11 @@
 import styled, { css, keyframes } from 'styled-components';
 
+import { FormButton } from './styles';
+
 /**
- * Estilos do cadastro em etapas (#586): indicador de etapas, cartão
- * de perfil ao vivo, chips de gênero, nascimento segmentado, senha
- * animada e a tela de sucesso com confetes.
+ * Estilos do cadastro em etapas (#586): indicador de etapas, chips
+ * de gênero, nascimento segmentado, senha animada e a tela de
+ * sucesso com confetes.
  */
 
 const pop = keyframes`
@@ -36,7 +38,7 @@ export const StepsBar = styled.ol`
     display: flex;
     align-items: flex-start;
     list-style: none;
-    margin: 0 0 0.8rem;
+    margin: 0 0 1.6rem;
     padding: 0;
   `}
 `;
@@ -47,13 +49,7 @@ export const StepItem = styled.li<{ $state: 'done' | 'current' | 'todo' }>`
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.6rem;
     position: relative;
-    text-align: center;
-    font-family: ${theme.font.family.heading};
-    font-size: 1.25rem;
-    font-weight: ${theme.font.weight.bold};
-    color: ${$state === 'todo' ? theme.colors.textMuted : theme.colors.navy};
 
     /* Linha que liga as etapas: pinta de menta ao avançar. */
     &::before {
@@ -91,81 +87,6 @@ export const StepIcon = styled.span<{ $state: 'done' | 'current' | 'todo' }>`
     border: 0.2rem solid
       ${$state === 'todo' ? theme.colors.border : theme.colors.mintStrong};
     z-index: 1;
-  `}
-`;
-
-export const StepCount = styled.p`
-  ${({ theme }) => css`
-    margin-bottom: 1.6rem;
-    font-size: 1.3rem;
-    font-weight: ${theme.font.weight.semibold};
-    color: ${theme.colors.textMuted};
-    text-align: center;
-  `}
-`;
-
-export const PreviewCard = styled.div`
-  ${({ theme }) => css`
-    display: flex;
-    align-items: center;
-    gap: 1.2rem;
-    padding: 1.2rem 1.6rem;
-    margin-bottom: 2.4rem;
-    border: 0.1rem dashed ${theme.colors.mintStrong};
-    border-radius: 1.6rem;
-    background: ${theme.colors.mintSoft};
-    min-width: 0;
-  `}
-`;
-
-export const PreviewAvatar = styled.span`
-  ${({ theme }) => css`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 4.8rem;
-    height: 4.8rem;
-    border-radius: 50%;
-    background: ${theme.colors.mint};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.8rem;
-    font-weight: 800;
-  `}
-`;
-
-export const PreviewInfo = styled.div`
-  min-width: 0;
-
-  strong {
-    display: block;
-    font-size: 1.55rem;
-    /* O nome aparece inteiro, quebrando em duas linhas se preciso —
-       nada de cortar com "..." o que a pessoa está digitando. */
-    overflow-wrap: anywhere;
-  }
-
-  span {
-    display: block;
-    font-size: 1.3rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-`;
-
-export const NewBadge = styled.span`
-  ${({ theme }) => css`
-    flex: none;
-    margin-left: auto;
-    padding: 0.3rem 0.9rem;
-    border-radius: ${theme.radii.pill};
-    background: ${theme.colors.navySurface};
-    color: ${theme.colors.onDark};
-    font-size: 1.1rem;
-    font-weight: ${theme.font.weight.bold};
-    white-space: nowrap;
   `}
 `;
 
@@ -367,16 +288,6 @@ export const StrongText = styled.p`
   `}
 `;
 
-export const StepNav = styled.div`
-  display: flex;
-  gap: 1.2rem;
-  margin-top: 1.2rem;
-
-  > button {
-    flex: 1;
-  }
-`;
-
 export const BackButton = styled.button`
   ${({ theme }) => css`
     min-height: 4.8rem;
@@ -391,6 +302,94 @@ export const BackButton = styled.button`
 
     &:hover {
       border-color: ${theme.colors.mintStrong};
+    }
+  `}
+`;
+
+/* Pular a etapa opcional (avatar): ação discreta, sem competir
+   com o Continuar. */
+export const SkipButton = styled.button`
+  ${({ theme }) => css`
+    min-height: 4.8rem;
+    border-radius: 1.2rem;
+    border: 0.2rem solid transparent;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.bold};
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      color: ${theme.colors.navy};
+      border-color: ${theme.colors.border};
+    }
+  `}
+`;
+
+export const StepNav = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    margin-top: 1.2rem;
+
+    > button {
+      flex: 1;
+      /* Linha alinhada (pedido do João): Voltar, Pular e
+         Continuar na mesma altura, a do maior deles (o
+         Continuar, large = 5,2rem). Sem isto, Voltar e Pular
+         ficavam nos 4,8rem deles contra os 5,2rem do Continuar. */
+      height: ${theme.controls.large};
+    }
+
+    /* O FormButton carrega margin-top próprio fora da
+       navegação (telas de auth); aqui dentro ele empurrava o
+       Continuar para baixo e desalinhava a linha. */
+    ${FormButton} {
+      margin-top: 0;
+    }
+
+    /* Continuar um pouco menor na linha de navegação: o respiro
+       lateral de 3rem do botão grande vira 2rem aqui, e é esse
+       respiro que faz o conteúdo mínimo dele passar de 150px e
+       espremer os vizinhos no celular. Fora da navegação (tela
+       de sucesso) o FormButton segue intacto. */
+    > ${FormButton} {
+      padding: 0 2rem;
+    }
+
+    /* No celular, Voltar maior e Continuar um pouco menor
+       (pedido do João na proposta da biblioteca de avatares):
+       em partes iguais, o Voltar ficava um quadradinho de uns
+       67px ao lado do Continuar. No desktop a linha já é larga
+       e os botões ficam equivalentes, então a proporção nova
+       vale só até 768px. */
+    @media ${theme.media.lteMedium} {
+      /* Linha mais enxuta no celular (pedido do João): a
+         altura cai de 5,2rem para 4,4rem (controls.medium) e a
+         fonte aperta um degrau, com os três botões na mesma
+         altura de antes. O min-height entra junto porque
+         Voltar e Pular nascem com min-height de 4,8rem, que
+         venceria a altura nova. No desktop fica como está. */
+      > button {
+        height: ${theme.controls.medium};
+        min-height: ${theme.controls.medium};
+        font-size: 1.45rem;
+      }
+
+      > ${BackButton} {
+        flex: 1.6;
+      }
+
+      > ${SkipButton} {
+        flex: 0.75;
+      }
+
+      > ${FormButton} {
+        flex: 1.15;
+      }
     }
   `}
 `;

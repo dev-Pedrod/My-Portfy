@@ -11,7 +11,8 @@ import * as Styled from './styles';
 
 type ImagePreviewProps = {
   imagePreview: string | null;
-  onRemove: () => void;
+  /** Sem a prop, o botão de remover não aparece (edição de post, #1020). */
+  onRemove?: () => void;
   /**
    * Abre o editor de ajuste da foto (#1014). Sem a prop (capa
    * legada, que não tem linha na galeria para endereçar), o botão
@@ -66,7 +67,7 @@ export const ImagePreview = ({
             : undefined
         }
       />
-      <RemoveAttachmentButton onClick={onRemove} />
+      {onRemove && <RemoveAttachmentButton onClick={onRemove} />}
       {(onAdjust || onEdit) && (
         <Styled.PreviewActions>
           {onAdjust && (

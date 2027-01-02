@@ -37,6 +37,10 @@ class AccountResponseContractTest extends IntegrationTestSupport {
     private void darFoto(String username) {
         User user = userRepository.findByUsernameIgnoreCase(username);
         user.setProfilePictureURL("https://img.example/" + username + ".png");
+        // Escolha de avatar preenchida (#1166): campo condicional
+        // (NON_NULL) das respostas de autor, a fixture o preenche
+        // como preenche a foto, para o contrato enxergar a chave.
+        user.setAvatarChoice("{\"kind\":\"PERSONA\",\"id\":\"f3\"}");
         userRepository.saveAndFlush(user);
         entityManager.clear();
     }
