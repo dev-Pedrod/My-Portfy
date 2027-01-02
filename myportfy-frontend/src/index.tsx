@@ -1,17 +1,21 @@
-import React from "react";
-import ReactDOM from "react-dom";
-import { ThemeProvider } from "styled-components";
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
-import App from "./App";
-import { GlobalStyles } from "./assets/styles/global-styles";
-import { theme } from "./assets/styles/theme";
+import App from './App';
+import { GlobalStyles } from './shared/ui/styles/global-styles';
+import { ThemeModeProvider } from './shared/ui/styles/theme-mode';
 
-ReactDOM.render(
-  <React.StrictMode>
-    <ThemeProvider theme={theme}>
+const rootElement = document.getElementById('root');
+
+if (!rootElement) {
+  throw new Error('Elemento #root não encontrado no index.html.');
+}
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <ThemeModeProvider>
       <GlobalStyles />
       <App />
-    </ThemeProvider>
-  </React.StrictMode>,
-  document.getElementById("root")
+    </ThemeModeProvider>
+  </StrictMode>,
 );

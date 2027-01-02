@@ -1,0 +1,68 @@
+name: E2E nightly
+
+# Suíte Playwright completa (desktop + mobile, regressão visual e
+# axe) toda noite contra a stack descartável. O smoke rápido roda em
+# todo PR no ci.yml. Ver docs/e2e.md.
+on:
+  schedule:
+    # 06:00 UTC = 03:00 America/Sao_Paulo.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-full:
+    name: E2E full (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: dev
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: myportfy-frontend
+        run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('myportfy-frontend/package-lock.json') }}
+      - name: Install Chromium
+        working-directory: myportfy-frontend
+        run: npx playwright install --with-deps chromium
+      - name: Typecheck E2E specs
+        working-directory: myportfy-frontend
+        run: npm run e2e:typecheck
+      - name: Start disposable stack
+        run: docker compose -f docker-compose.e2e.yml up --build --wait
+      - name: Run full E2E suite
+        working-directory: myportfy-frontend
+        run: |
+          start=$(date +%s)
+          npm run e2e
+          echo "E2E full duration: $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.e2e.yml logs --tail=200
+      # Relatório sempre; trace/screenshot/vídeo só existem em falha
+      # (retain-on-failure no playwright.config.ts).
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-nightly-report
+          path: |
+            myportfy-frontend/playwright-report
+            myportfy-frontend/test-results
+          retention-days: 14
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose -f docker-compose.e2e.yml down -v

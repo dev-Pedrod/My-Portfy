@@ -1,11 +1,7 @@
-import { MyRoutes } from "./Routes";
+import { MyRoutes } from './routes';
 
 function App() {
-  return (
-    <>
-      <MyRoutes />
-    </>
-  );
+  return <MyRoutes />;
 }
 
 export default App;

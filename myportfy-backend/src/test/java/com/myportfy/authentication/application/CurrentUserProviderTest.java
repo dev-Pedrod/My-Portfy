@@ -1,0 +1,39 @@
+package com.myportfy.authentication.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.myportfy.account.domain.Role;
+import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+class CurrentUserProviderTest {
+
+    private final CurrentUserProvider provider = new CurrentUserProvider();
+
+    @AfterEach
+    void clear() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void semAutenticacaoRetornaNull() {
+        assertThat(provider.principal()).isNull();
+        assertThat(provider.id()).isNull();
+        assertThat(provider.username()).isNull();
+    }
+
+    @Test
+    void resolvePrincipalLogado() {
+        UserPrincipal principal = new UserPrincipal(7L, "maria", "x", Set.of(Role.USER));
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+
+        assertThat(provider.principal()).isSameAs(principal);
+        assertThat(provider.id()).isEqualTo(7L);
+        assertThat(provider.username()).isEqualTo("maria");
+    }
+}
