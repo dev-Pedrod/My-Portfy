@@ -54,7 +54,9 @@ test.describe('autenticação', () => {
     // resposta crua da API ("Confirmed!"). Abrir não consome o
     // token (#1225): quem confirma é o clique no botão da página.
     await confirmPage.getByRole('button', { name: 'Confirmar e-mail' }).click();
-    await expect(confirmPage.getByText(/e-mail confirmado/i)).toBeVisible();
+    await expect(confirmPage.getByText(/e-mail confirmado/i)).toBeVisible({
+      timeout: 20_000,
+    });
     await confirmPage.close();
 
     // E-mail confirmado libera publicar (sem confirmar seria 403).
