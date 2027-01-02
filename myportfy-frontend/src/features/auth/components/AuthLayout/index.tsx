@@ -7,9 +7,16 @@ type AuthLayoutProps = {
   illustration: string;
   illustrationAlt: string;
   welcomeTitle: string;
-  welcomeText: string;
+  /** Frase sob o título; quem não passa fica só com o título. */
+  welcomeText?: string;
   /** Pontinho ativo sob o texto (a etapa, no cadastro em etapas). */
   activeDot?: number;
+  /**
+   * Quantidade de pontinhos sob a ilustração: o cadastro passa 4
+   * (um por etapa); 0 esconde os pontinhos (caso do login, que
+   * não tem etapas).
+   */
+  dotCount?: number;
   children: ReactNode;
 };
 
@@ -25,6 +32,7 @@ export const AuthLayout = ({
   welcomeTitle,
   welcomeText,
   activeDot = 0,
+  dotCount = 3,
   children,
 }: AuthLayoutProps) => (
   <Styled.Page>
@@ -35,12 +43,14 @@ export const AuthLayout = ({
           <img src={illustration} alt={illustrationAlt} />
         </Styled.WelcomeArt>
         <h2>{welcomeTitle}</h2>
-        <p>{welcomeText}</p>
-        <Styled.Dots aria-hidden="true">
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className={dot === activeDot ? 'active' : ''} />
-          ))}
-        </Styled.Dots>
+        {welcomeText && <p>{welcomeText}</p>}
+        {dotCount > 0 && (
+          <Styled.Dots aria-hidden="true">
+            {Array.from({ length: dotCount }, (_, dot) => (
+              <span key={dot} className={dot === activeDot ? 'active' : ''} />
+            ))}
+          </Styled.Dots>
+        )}
       </Styled.Welcome>
       <Styled.Card>{children}</Styled.Card>
     </Styled.Split>

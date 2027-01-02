@@ -1,9 +1,14 @@
-import type { ChangeEvent, RefObject } from 'react';
+import { useState, type ChangeEvent, type RefObject } from 'react';
 import { FaCamera } from 'react-icons/fa';
 
+import {
+  parseAvatarChoice,
+  type AvatarSelection,
+} from '../../../../shared/lib/personas';
 import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import type { User } from '../../../../shared/types/user';
 import * as Styled from '../../components/account/styles';
+import { AvatarPickerPanel } from './AvatarPickerPanel';
 
 type ProfilePhotoSectionProps = {
   account: User | null;
@@ -18,6 +23,7 @@ type ProfilePhotoSectionProps = {
   onConfirmPhoto: () => void;
   onCancelPhoto: () => void;
   onRemovePhoto: () => void;
+  onSelectAvatar: (selection: AvatarSelection) => void;
 };
 
 /** Cabeçalho do card: foto com troca/remoção e nome do perfil. */
@@ -34,8 +40,14 @@ export const ProfilePhotoSection = ({
   onConfirmPhoto,
   onCancelPhoto,
   onRemovePhoto,
+  onSelectAvatar,
 }: ProfilePhotoSectionProps) => {
   const avatarUrl = useAvatarResolver();
+  // Tocar na foto (botão da câmera) abre o painel de avatar
+  // (#1166): enviar foto ou escolher um da biblioteca. A escolha
+  // salva na hora; o "Enviar foto" do painel cai no seletor de
+  // arquivo de sempre.
+  const [panelOpen, setPanelOpen] = useState(false);
   return (
     <Styled.ProfileHead>
       <Styled.AvatarWrap>
@@ -52,7 +64,7 @@ export const ProfilePhotoSection = ({
           aria-label="Trocar foto de perfil"
           title="Trocar foto de perfil"
           disabled={photoBusy}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => setPanelOpen(true)}
         >
           <FaCamera aria-hidden />
         </Styled.CameraButton>
@@ -100,6 +112,17 @@ export const ProfilePhotoSection = ({
           </Styled.PhotoActions>
         ) : null}
       </div>
+      {panelOpen && (
+        <AvatarPickerPanel
+          value={parseAvatarChoice((account ?? fallbackUser)?.avatarChoice)}
+          onSelect={onSelectAvatar}
+          onUploadPhoto={() => {
+            setPanelOpen(false);
+            inputRef.current?.click();
+          }}
+          onClose={() => setPanelOpen(false)}
+        />
+      )}
     </Styled.ProfileHead>
   );
 };

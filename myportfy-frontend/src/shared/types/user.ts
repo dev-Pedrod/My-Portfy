@@ -11,6 +11,12 @@ export type User = {
   genderDescription?: string;
   email: string;
   profilePictureURL?: string;
+  /**
+   * Escolha de avatar (#1166): documento JSON da biblioteca
+   * Personas (id da galeria) ou dos parâmetros do montador, como
+   * a API devolve e aceita. Ausente = avatar padrão (bolinha).
+   */
+  avatarChoice?: string;
   /** Quem olha segue este usuário (botão Seguir/Seguindo). */
   followedByMe?: boolean;
   /** Quem olha silenciou/bloqueou este usuário (só a própria direção). */

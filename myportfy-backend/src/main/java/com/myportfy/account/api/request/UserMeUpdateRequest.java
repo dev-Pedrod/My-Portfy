@@ -70,6 +70,16 @@ public class UserMeUpdateRequest {
     private String biography;
 
     /**
+     * Escolha de avatar (#1166); null = não altera, string vazia =
+     * limpa a escolha (volta ao avatar padrão, a bolinha) e um
+     * documento JSON válido grava a escolha nova. Quem valida o
+     * documento é o caso de uso ({@code AvatarChoice}), como o nome
+     * e o username acima.
+     */
+    @Length(max = 400, message = "A escolha de avatar é inválida.")
+    private String avatarChoice;
+
+    /**
      * Versão que a tela carregou no GET /users/me (#665). Opcional:
      * cliente antigo não manda e a edição segue sem a checagem dele —
      * o {@code @Version} da entidade continua protegendo no flush.

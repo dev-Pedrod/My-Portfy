@@ -6,6 +6,7 @@ public record UserResult(
         String fullName,
         String profilePictureURL,
         String gender,
+        String avatarChoice,
         String headline,
         boolean followedByMe,
         boolean mutedByMe,
